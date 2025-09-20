@@ -14,18 +14,29 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "lint-staged": {
-      "ignore": [
-        "convex/_generated/**"
-      ],
-      "*.{ts,tsx,js,jsx}": [
-        "eslint --fix",
-        "prettier --write"
-      ],
-      "*.{json,md,yml,yaml}": [
-        "prettier --write"
-      ]
-    }
+    "src/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "app/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "pages/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "components/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "lib/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   },
   "dependencies": {
     "convex": "^1.27.1",
