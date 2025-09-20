@@ -46,10 +46,13 @@ export default defineSchema({
     width: v.optional(v.number()),
     height: v.optional(v.number()),
     content_hash: v.optional(v.string()),
+    original_name: v.optional(v.string()),
+    file_size: v.optional(v.number()),
     metadata: v.optional(v.any()),
   })
     .index('by_content_hash', ['content_hash'])
-    .index('by_mime', ['mime']),
+    .index('by_mime', ['mime'])
+    .index('by_file_size', ['file_size']),
 
   effects: defineTable({
     name: v.string(),

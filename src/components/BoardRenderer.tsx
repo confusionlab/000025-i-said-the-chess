@@ -16,6 +16,7 @@ import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 
 import { InteractionManager } from '@/lib/interactionLayer';
 import { coordsToSquare } from '@/lib/serialization';
+import { tintingEngine, TintingOptions } from '@/lib/tintingEngine';
 
 import styles from './BoardRenderer.module.css';
 
@@ -36,6 +37,12 @@ export interface BoardRendererProps {
   highlightColor?: string;
   legalMoveColor?: string;
   selectionColor?: string;
+
+  // Tinting options
+  pieceTinting?: {
+    white?: { color: string; options?: TintingOptions };
+    black?: { color: string; options?: TintingOptions };
+  };
 
   // Event handlers
   onSquareClick?: (square: string) => void;
@@ -69,6 +76,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   highlightColor = '#ffff00',
   legalMoveColor = '#00ff00',
   selectionColor = '#ff0000',
+  pieceTinting,
   onSquareClick,
   onSquareHover,
   onSquareDoubleTap,
@@ -406,8 +414,8 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   const svgWidth = boardSize.cols * squareSize;
   const svgHeight = boardSize.rows * squareSize;
 
-  // Render pieces with proper symbols
-  const renderPiece = (piece: string) => {
+  // Render pieces with proper symbols and tinting
+  const renderPiece = (piece: string, color: string) => {
     const pieceMap: Record<string, string> = {
       K: '♔',
       Q: '♕',
@@ -423,7 +431,22 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
       p: '♟',
     };
 
-    return pieceMap[piece] || piece;
+    const symbol = pieceMap[piece] || piece;
+
+    // Apply tinting if configured
+    let tintingFilter = '';
+    if (pieceTinting) {
+      const tintingConfig =
+        color === 'white' ? pieceTinting.white : pieceTinting.black;
+      if (tintingConfig?.color) {
+        tintingFilter = tintingEngine.generateCSSFilter(
+          tintingConfig.color,
+          tintingConfig.options || {}
+        );
+      }
+    }
+
+    return { symbol, tintingFilter };
   };
 
   return (
@@ -501,6 +524,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
             const centerX = squareData.x + squareSize / 2;
             const centerY = squareData.y + squareSize / 2;
+            const { symbol, tintingFilter } = renderPiece(
+              piece.symbol,
+              piece.color
+            );
 
             return (
               <text
@@ -519,9 +546,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 style={{
                   pointerEvents: 'none',
                   userSelect: 'none',
+                  filter: tintingFilter || undefined,
                 }}
               >
-                {renderPiece(piece.symbol)}
+                {symbol}
               </text>
             );
           })}
