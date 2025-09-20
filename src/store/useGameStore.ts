@@ -12,6 +12,7 @@ import {
   Move,
   squareToCoords,
   encodePiece,
+  decodePiece,
 } from '@/lib/serialization';
 
 export interface GameBoard {
@@ -239,10 +240,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     console.log(`Square ${square} clicked - piece: ${piece} (${pieceType})`);
 
     // Check if it's the current player's piece
-    const isWhitePiece = piece === piece.toUpperCase();
+    const { color: pieceColor } = decodePiece(piece);
     const isCurrentPlayerPiece =
-      (isWhitePiece && state.gameCoreState.position.currentTurn === 'white') ||
-      (!isWhitePiece && state.gameCoreState.position.currentTurn === 'black');
+      pieceColor === state.gameCoreState.position.currentTurn;
 
     if (!isCurrentPlayerPiece) {
       console.log(
