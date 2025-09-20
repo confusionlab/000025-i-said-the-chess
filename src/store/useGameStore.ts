@@ -6,7 +6,7 @@ import {
   gameReducer,
 } from '@/lib/gameCore';
 import { Position, Move, squareToCoords } from '@/lib/serialization';
-import { validateMove, GameRules } from '@/lib/rulesEngine';
+import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
 
 export interface GameBoard {
   id: Id<'boards'>;
@@ -123,9 +123,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       const gameCoreState = createInitialGameState(rules);
       gameCoreState.position = position;
 
-      // Skip legal moves generation during initialization to avoid infinite recursion
-      // We'll generate them when needed
-      gameCoreState.legalMoves = [];
+      // Generate legal moves for the initial position
+      gameCoreState.legalMoves = generateLegalMoves(position, position.currentTurn, rules);
 
       set({
         gameCoreState,
@@ -482,8 +481,9 @@ function getLegalMovesForSquare(
   gameCoreState: GameCoreState,
   square: string
 ): Move[] {
-  // Get all legal moves and filter for the specific square
-  return gameCoreState.legalMoves.filter(move => move.from === square);
+  // Generate all legal moves and filter for the specific square
+  const allLegalMoves = generateLegalMoves(gameCoreState.position, gameCoreState.position.currentTurn, gameCoreState.rules);
+  return allLegalMoves.filter(move => move.from === square);
 }
 
 function getGameStatusMessage(gameCoreState: GameCoreState): string {

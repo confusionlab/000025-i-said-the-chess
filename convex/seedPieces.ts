@@ -14,9 +14,13 @@ export const seedPieces = mutation({
       {
         name: 'Pawn',
         movement: {
-          pattern: Array(5)
-            .fill(null)
-            .map(() => Array(5).fill(0)),
+          pattern: [
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 0], // Can move forward 1 square normally
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+          ],
           infiniteRays: false,
           canJump: false,
           firstMove: [
