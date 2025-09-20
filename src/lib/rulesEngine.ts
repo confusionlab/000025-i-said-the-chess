@@ -188,9 +188,18 @@ function isValidPieceMovement(
   const fromCoords = squareToCoords(move.from);
   const toCoords = squareToCoords(move.to);
 
+  // Get the piece to determine its color
+  const piece = position.board[fromCoords.row][fromCoords.col];
+  const isBlack = piece ? piece === piece.toLowerCase() : false;
+
   // Calculate relative movement
-  const deltaRow = toCoords.row - fromCoords.row;
+  let deltaRow = toCoords.row - fromCoords.row;
   const deltaCol = toCoords.col - fromCoords.col;
+
+  // For black pieces, invert the row direction
+  if (isBlack) {
+    deltaRow = -deltaRow;
+  }
 
   // Convert to pattern coordinates (center is 2,2)
   const patternRow = deltaRow + 2;
@@ -483,6 +492,15 @@ function generatePieceMoves(
   const piece = position.board[fromCoords.row][fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
+  console.log(
+    'generatePieceMoves - piece:',
+    piece,
+    'isBlack:',
+    isBlack,
+    'fromSquare:',
+    fromSquare
+  );
+
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
     return generatePieceMovesWithFirstMove(
@@ -499,9 +517,17 @@ function generatePieceMoves(
         let deltaRow = row - 2;
         const deltaCol = col - 2;
 
+        console.log(
+          'Pattern movement - original deltaRow:',
+          deltaRow,
+          'isBlack:',
+          isBlack
+        );
+
         // For black pieces, invert the row direction
         if (isBlack) {
           deltaRow = -deltaRow;
+          console.log('Inverted deltaRow for black piece:', deltaRow);
         }
 
         if (pieceRule.movement.infiniteRays) {
@@ -545,6 +571,7 @@ function generatePieceMoves(
     }
   }
 
+  console.log('Generated possible moves for', fromSquare, ':', possibleMoves);
   return possibleMoves;
 }
 

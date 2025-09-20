@@ -536,7 +536,8 @@ function getLegalMovesForSquare(
     gameCoreState.position.currentTurn,
     gameCoreState.rules
   );
-  return allLegalMoves.filter(move => move.from === square);
+  const filteredMoves = allLegalMoves.filter(move => move.from === square);
+  return filteredMoves;
 }
 
 function getGameStatusMessage(gameCoreState: GameCoreState): string {
