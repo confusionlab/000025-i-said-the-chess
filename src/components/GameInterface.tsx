@@ -110,18 +110,31 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   // Handle square clicks
   const handleSquareClick = useCallback(
     (square: string) => {
-      if (!isGameActive || pendingPromotion) return;
+      console.log('Square clicked:', square, {
+        selectedSquare,
+        legalMoves,
+        isGameActive,
+        pendingPromotion,
+      });
+
+      if (!isGameActive || pendingPromotion) {
+        console.log('Early return: game not active or promotion pending');
+        return;
+      }
 
       if (selectedSquare) {
         // Try to make a move
         if (legalMoves.includes(square)) {
+          console.log('Making move from', selectedSquare, 'to', square);
           makeMove(selectedSquare, square);
         } else {
           // Select a different piece or deselect
+          console.log('Selecting different piece:', square);
           selectSquare(square);
         }
       } else {
         // Select a piece
+        console.log('Selecting piece:', square);
         selectSquare(square);
       }
     },
