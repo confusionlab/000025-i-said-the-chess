@@ -32,7 +32,7 @@ export default defineSchema({
         initial_status: v.optional(v.string()),
       })
     ),
-    promotion_rules: v.object({}), // Map of pieceTypeId -> pieceTypeId[]
+    promotion_rules: v.optional(v.record(v.string(), v.array(v.string()))), // Map of pieceTypeId -> pieceTypeId[]
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])

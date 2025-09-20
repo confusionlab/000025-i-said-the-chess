@@ -27,7 +27,6 @@ export interface AssetMetadata {
   mimeType: string;
   contentHash: string;
   originalName: string;
-  uploadedAt: Date;
 }
 
 export interface ThumbnailInfo {
@@ -234,7 +233,6 @@ export class AssetManager {
       mimeType: file.type,
       contentHash,
       originalName: file.name,
-      uploadedAt: new Date(),
     };
 
     return {
