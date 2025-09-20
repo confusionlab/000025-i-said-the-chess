@@ -285,8 +285,9 @@ function isValidPieceMovement(
 
   // For non-infinite ray pieces, check pattern at specific distance
   // Convert to pattern coordinates (center is 2,2)
-  // Use the original deltaRow and deltaCol for distance calculation
-  const specificPatternRow = originalDeltaRow + 2;
+  // IMPORTANT: For black, invert row to match how generatePieceMoves interprets pattern
+  const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
+  const specificPatternRow = adjustedDeltaRow + 2;
   const specificPatternCol = originalDeltaCol + 2;
 
   // Check if movement is within pattern bounds
@@ -590,7 +591,7 @@ export function generateLegalMoves(
             } else {
               console.log(
                 `Move ${move.from}-${move.to} is invalid:`,
-                validation.error
+                (validation as any).reason ?? validation
               );
             }
           }
