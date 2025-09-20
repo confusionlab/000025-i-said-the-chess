@@ -285,8 +285,9 @@ export function createGameStateFromBoard(board: PersistedBoard): GameState {
       coords.col < board.size.cols
     ) {
       // This is a simplified mapping - in reality, you'd need to map piece_type_id to actual piece symbols
+      // For now, using a generic placeholder - this should be replaced with proper piece symbol mapping
       position.board[coords.row][coords.col] =
-        piece.color === 'white' ? 'P' : 'p';
+        piece.color === 'white' ? 'X' : 'x';
     }
   }
 
