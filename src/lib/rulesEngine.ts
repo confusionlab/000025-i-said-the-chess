@@ -201,6 +201,49 @@ function isValidPieceMovement(
     deltaRow = -deltaRow;
   }
 
+  // Get pattern for validation
+  const pattern = pieceRule.movement.pattern;
+
+  // For infinite rays, check pattern in the direction only (not at specific distance)
+  if (pieceRule.movement.infiniteRays) {
+    // Use original deltaRow and deltaCol before black piece inversion
+    const originalDeltaRow = toCoords.row - fromCoords.row;
+    const originalDeltaCol = toCoords.col - fromCoords.col;
+
+    // Normalize the direction vector to get unit direction
+    const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+    const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+
+    // For black pieces, invert the row direction when checking pattern
+    let patternRow = stepRow;
+    if (isBlack) {
+      patternRow = -patternRow;
+    }
+
+    // Check if pattern allows movement in this direction (at distance 1)
+    const directionPatternRow = patternRow + 2;
+    const directionPatternCol = stepCol + 2;
+
+    // Check if movement is within pattern bounds
+    if (
+      directionPatternRow < 0 ||
+      directionPatternRow >= 5 ||
+      directionPatternCol < 0 ||
+      directionPatternCol >= 5
+    ) {
+      return false;
+    }
+
+    // Check if pattern allows this direction
+    if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
+      return false;
+    }
+
+    // Check for blocking pieces along the path
+    return !isPathBlocked(position, move.from, move.to);
+  }
+
+  // For non-infinite ray pieces, check pattern at specific distance
   // Convert to pattern coordinates (center is 2,2)
   const patternRow = deltaRow + 2;
   const patternCol = deltaCol + 2;
@@ -211,14 +254,8 @@ function isValidPieceMovement(
   }
 
   // Check if pattern allows this movement
-  const pattern = pieceRule.movement.pattern;
-  if (pattern[patternRow][patternCol] === 0) {
+  if (pattern[patternRow]?.[patternCol] === 0) {
     return false;
-  }
-
-  // For infinite rays, check for blocking pieces
-  if (pieceRule.movement.infiniteRays) {
-    return !isPathBlocked(position, move.from, move.to);
   }
 
   // For jumping pieces, no path checking needed
@@ -372,12 +409,46 @@ function canAttackSquare(
 
   // Check if pattern allows this movement
   const pattern = pieceRule.movement.pattern;
-  if (pattern[patternRow][patternCol] === 0) {
+  if (pattern[patternRow]?.[patternCol] === 0) {
     return false;
   }
 
-  // For infinite rays, check for blocking pieces
+  // For infinite rays, check pattern in the direction only (not at specific distance)
   if (pieceRule.movement.infiniteRays) {
+    // Use original deltaRow and deltaCol before black piece inversion
+    const originalDeltaRow = toCoords.row - fromCoords.row;
+    const originalDeltaCol = toCoords.col - fromCoords.col;
+
+    // Normalize the direction vector to get unit direction
+    const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+    const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+
+    // For black pieces, invert the row direction when checking pattern
+    let patternRow = stepRow;
+    if (isBlack) {
+      patternRow = -patternRow;
+    }
+
+    // Check if pattern allows movement in this direction (at distance 1)
+    const directionPatternRow = patternRow + 2;
+    const directionPatternCol = stepCol + 2;
+
+    // Check if movement is within pattern bounds
+    if (
+      directionPatternRow < 0 ||
+      directionPatternRow >= 5 ||
+      directionPatternCol < 0 ||
+      directionPatternCol >= 5
+    ) {
+      return false;
+    }
+
+    // Check if pattern allows this direction
+    if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
+      return false;
+    }
+
+    // Check for blocking pieces along the path
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
@@ -492,15 +563,6 @@ function generatePieceMoves(
   const piece = position.board[fromCoords.row][fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
-  console.log(
-    'generatePieceMoves - piece:',
-    piece,
-    'isBlack:',
-    isBlack,
-    'fromSquare:',
-    fromSquare
-  );
-
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
     return generatePieceMovesWithFirstMove(
@@ -513,21 +575,18 @@ function generatePieceMoves(
 
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
-      if (pieceRule.movement.pattern[row][col] === 1) {
+      if (pieceRule.movement.pattern[row]?.[col] === 1) {
         let deltaRow = row - 2;
         const deltaCol = col - 2;
 
-        console.log(
-          'Pattern movement - original deltaRow:',
-          deltaRow,
-          'isBlack:',
-          isBlack
-        );
+        // Skip the center position (current piece location)
+        if (deltaRow === 0 && deltaCol === 0) {
+          continue;
+        }
 
         // For black pieces, invert the row direction
         if (isBlack) {
           deltaRow = -deltaRow;
-          console.log('Inverted deltaRow for black piece:', deltaRow);
         }
 
         if (pieceRule.movement.infiniteRays) {
@@ -544,8 +603,8 @@ function generatePieceMoves(
             const toSquare = coordsToSquare(currentRow, currentCol);
             possibleMoves.push(toSquare);
 
-            // Stop if we hit a piece
-            if (position.board[currentRow][currentCol] !== null) {
+            // Stop if we hit a piece (but include the capture square)
+            if (position.board[currentRow]?.[currentCol] !== null) {
               break;
             }
 
@@ -571,7 +630,6 @@ function generatePieceMoves(
     }
   }
 
-  console.log('Generated possible moves for', fromSquare, ':', possibleMoves);
   return possibleMoves;
 }
 
@@ -631,7 +689,7 @@ function generatePieceMovesWithFirstMove(
             const toSquare = coordsToSquare(currentRow, currentCol);
             possibleMoves.push(toSquare);
 
-            // Stop if we hit a piece
+            // Stop if we hit a piece (but include the capture square)
             if (position.board[currentRow][currentCol] !== null) {
               break;
             }
