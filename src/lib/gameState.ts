@@ -2,6 +2,7 @@
  * Game state management and move validation utilities
  */
 
+import { generateLegalMoves, GameRules } from './rulesEngine';
 import {
   Position,
   Move,
@@ -316,23 +317,22 @@ export function deserializeGameState(serialized: string): GameState {
  */
 export function getLegalMoves(
   gameState: GameState,
+  rules: GameRules,
   fromSquare?: string
 ): Move[] {
-  // This is a placeholder - in a real implementation, this would:
-  // 1. Generate all possible moves for the current player
-  // 2. Filter out moves that would put the king in check
-  // 3. Return the legal moves
+  const position = gameState.position;
 
-  const legalMoves: Move[] = [];
+  // Get all legal moves for the current player
+  const allLegalMoves = generateLegalMoves(
+    position,
+    position.currentTurn,
+    rules
+  );
 
-  // Simplified implementation - would need proper piece movement logic
+  // If fromSquare is specified, filter to only moves from that square
   if (fromSquare) {
-    // Return moves for a specific square
-    // This would check the piece type and generate valid moves
-  } else {
-    // Return all legal moves for the current player
-    // This would iterate through all pieces and generate moves
+    return allLegalMoves.filter(move => move.from === fromSquare);
   }
 
-  return legalMoves;
+  return allLegalMoves;
 }

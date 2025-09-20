@@ -6,7 +6,7 @@ import {
   gameReducer,
 } from '@/lib/gameCore';
 import { Position, Move, squareToCoords } from '@/lib/serialization';
-import { validateMove, createDefaultRules } from '@/lib/rulesEngine';
+import { validateMove, GameRules } from '@/lib/rulesEngine';
 
 export interface GameBoard {
   id: Id<'boards'>;
@@ -116,9 +116,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         moveNumber: position.moveNumber,
       });
 
-      // Create custom rules for this board
-      const rules = createDefaultRules();
-      rules.boardSize = board.size;
+      // Build rules from board + pieces (custom rules required)
+      const rules: GameRules = buildRulesFromBoard(board, pieceMap);
 
       // Create initial game state with custom rules
       const gameCoreState = createInitialGameState(rules);
@@ -174,8 +173,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     // Validate move using rules engine
-    const rules = createDefaultRules();
-    const validation = validateMove(state.gameCoreState.position, move, rules);
+    const validation = validateMove(
+      state.gameCoreState.position,
+      move,
+      state.gameCoreState.rules
+    );
 
     if (!validation.isValid) {
       if (validation.isPromotion) {
@@ -435,6 +437,45 @@ function convertBoardToPosition(
       black: { kingside: true, queenside: true },
     },
   };
+}
+
+function buildRulesFromBoard(
+  board: GameBoard,
+  pieces: Map<Id<'piece_types'>, GamePiece>
+): GameRules {
+  const pieceRules = new Map<string, any>();
+
+  // Map each piece type to an uppercase symbol (first letter by default, 'K' if is_king)
+  pieces.forEach(piece => {
+    const baseSymbol = piece.is_king
+      ? 'K'
+      : (piece.name?.[0] || 'P').toUpperCase();
+
+    pieceRules.set(baseSymbol, {
+      name: piece.name,
+      symbol: baseSymbol,
+      movement: {
+        pattern: piece.movement.pattern,
+        infiniteRays: piece.movement.infiniteRays,
+        canJump: piece.movement.canJump,
+        firstMove: piece.movement.firstMove,
+      },
+      isKing: piece.is_king,
+      canPromote: true,
+    });
+  });
+
+  return {
+    boardSize: board.size,
+    pieceRules,
+    turnOrder: ['white', 'black'],
+    allowCastling: false,
+    allowEnPassant: false,
+    allowPromotion: true,
+    checkmateCondition: true,
+    stalemateCondition: true,
+    drawConditions: [],
+  } as GameRules;
 }
 
 function getLegalMovesForSquare(

@@ -68,9 +68,9 @@ export interface CheckResult {
 export function createDefaultRules(): GameRules {
   const pieceRules = new Map<string, PieceRule>();
 
-  // Pawn
+  // Basic piece with first move capability
   pieceRules.set('P', {
-    name: 'Pawn',
+    name: 'Basic Piece',
     symbol: 'P',
     movement: {
       pattern: [
@@ -95,9 +95,9 @@ export function createDefaultRules(): GameRules {
     promotionOptions: ['Q', 'R', 'B', 'N'],
   });
 
-  // Rook
+  // Linear piece
   pieceRules.set('R', {
-    name: 'Rook',
+    name: 'Linear Piece',
     symbol: 'R',
     movement: {
       pattern: [
@@ -114,9 +114,9 @@ export function createDefaultRules(): GameRules {
     canPromote: false,
   });
 
-  // Knight
+  // Jumping piece
   pieceRules.set('N', {
-    name: 'Knight',
+    name: 'Jumping Piece',
     symbol: 'N',
     movement: {
       pattern: [
@@ -133,9 +133,9 @@ export function createDefaultRules(): GameRules {
     canPromote: false,
   });
 
-  // Bishop
+  // Diagonal piece
   pieceRules.set('B', {
-    name: 'Bishop',
+    name: 'Diagonal Piece',
     symbol: 'B',
     movement: {
       pattern: [
@@ -152,9 +152,9 @@ export function createDefaultRules(): GameRules {
     canPromote: false,
   });
 
-  // Queen
+  // Universal piece
   pieceRules.set('Q', {
-    name: 'Queen',
+    name: 'Universal Piece',
     symbol: 'Q',
     movement: {
       pattern: [
@@ -171,7 +171,7 @@ export function createDefaultRules(): GameRules {
     canPromote: false,
   });
 
-  // King
+  // King (only piece that keeps traditional name for checkmate)
   pieceRules.set('K', {
     name: 'King',
     symbol: 'K',
@@ -190,17 +190,11 @@ export function createDefaultRules(): GameRules {
     canPromote: false,
   });
 
-  return {
-    boardSize: { rows: 8, cols: 8 },
-    pieceRules,
-    turnOrder: ['white', 'black'],
-    allowCastling: false, // v1 doesn't support castling
-    allowEnPassant: false, // v1 doesn't support en passant
-    allowPromotion: true,
-    checkmateCondition: true,
-    stalemateCondition: true,
-    drawConditions: ['50-move rule', 'insufficient material', 'repetition'],
-  };
+  // Deprecated: default rules are no longer supported. This function will throw
+  // to enforce explicit rule provision at call sites.
+  throw new Error(
+    'createDefaultRules() has been removed. Provide GameRules explicitly.'
+  );
 }
 
 /**
@@ -552,7 +546,7 @@ export function generateLegalMoves(
   for (let row = 0; row < rules.boardSize.rows; row++) {
     for (let col = 0; col < rules.boardSize.cols; col++) {
       const piece = position.board[row][col];
-      if (piece && isSameColor(piece, color === 'white' ? 'P' : 'p')) {
+      if (piece && isPieceOfCurrentPlayer(piece, color)) {
         const fromSquare = coordsToSquare(row, col);
         const pieceRule = rules.pieceRules.get(piece.toUpperCase());
 
@@ -601,9 +595,100 @@ function generatePieceMoves(
   const fromCoords = squareToCoords(fromSquare);
   const possibleMoves: string[] = [];
 
+  // Special handling for pieces with firstMove pattern
+  if (pieceRule.movement.firstMove) {
+    return generatePieceMovesWithFirstMove(
+      position,
+      fromSquare,
+      pieceRule,
+      rules
+    );
+  }
+
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
       if (pieceRule.movement.pattern[row][col] === 1) {
+        const deltaRow = row - 2;
+        const deltaCol = col - 2;
+
+        if (pieceRule.movement.infiniteRays) {
+          // Generate moves along the ray
+          let currentRow = fromCoords.row + deltaRow;
+          let currentCol = fromCoords.col + deltaCol;
+
+          while (
+            currentRow >= 0 &&
+            currentRow < rules.boardSize.rows &&
+            currentCol >= 0 &&
+            currentCol < rules.boardSize.cols
+          ) {
+            const toSquare = coordsToSquare(currentRow, currentCol);
+            possibleMoves.push(toSquare);
+
+            // Stop if we hit a piece
+            if (position.board[currentRow][currentCol] !== null) {
+              break;
+            }
+
+            currentRow += deltaRow;
+            currentCol += deltaCol;
+          }
+        } else {
+          // Single square move
+          const toRow = fromCoords.row + deltaRow;
+          const toCol = fromCoords.col + deltaCol;
+
+          if (
+            toRow >= 0 &&
+            toRow < rules.boardSize.rows &&
+            toCol >= 0 &&
+            toCol < rules.boardSize.cols
+          ) {
+            const toSquare = coordsToSquare(toRow, toCol);
+            possibleMoves.push(toSquare);
+          }
+        }
+      }
+    }
+  }
+
+  return possibleMoves;
+}
+
+/**
+ * Generate possible moves for a piece with firstMove pattern
+ */
+function generatePieceMovesWithFirstMove(
+  position: Position,
+  fromSquare: string,
+  pieceRule: PieceRule,
+  rules: GameRules
+): string[] {
+  const fromCoords = squareToCoords(fromSquare);
+  const possibleMoves: string[] = [];
+  const piece = position.board[fromCoords.row][fromCoords.col];
+
+  if (!piece) {
+    return possibleMoves;
+  }
+
+  const isWhite = piece === piece.toUpperCase();
+
+  // Check if this is the piece's first move
+  // For white pieces, first move is from row 6 (7th rank), for black pieces from row 1 (2nd rank)
+  const isFirstMove =
+    (isWhite && fromCoords.row === 6) || (!isWhite && fromCoords.row === 1);
+
+  // Use firstMove pattern if it's the first move, otherwise use normal pattern
+  const patternToUse =
+    isFirstMove && pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove
+      : pieceRule.movement.pattern;
+
+  // Generate moves based on the appropriate pattern
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (patternToUse[row][col] === 1) {
         const deltaRow = row - 2;
         const deltaCol = col - 2;
 
@@ -713,6 +798,20 @@ function isSameColor(piece1: string, piece2: string): boolean {
   const isUpper1 = piece1 === piece1.toUpperCase();
   const isUpper2 = piece2 === piece2.toUpperCase();
   return isUpper1 === isUpper2;
+}
+
+/**
+ * Check if a piece belongs to the current player
+ */
+function isPieceOfCurrentPlayer(
+  piece: string,
+  currentTurn: 'white' | 'black'
+): boolean {
+  const isWhitePiece = piece === piece.toUpperCase();
+  return (
+    (isWhitePiece && currentTurn === 'white') ||
+    (!isWhitePiece && currentTurn === 'black')
+  );
 }
 
 /**

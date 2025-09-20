@@ -15,12 +15,154 @@ import {
   getPieceAt,
   positionToFlat,
 } from '@/lib/gameState';
+import { GameRules } from '@/lib/rulesEngine';
 import { MoveVisualizationManager } from '@/lib/moveVisualization';
 import { Move } from '@/lib/serialization';
 
 import BoardRenderer from './BoardRenderer';
 
 const ChessGameDemo: React.FC = () => {
+  // Demo-only rules (since engine no longer has defaults)
+  const demoRules: GameRules = {
+    boardSize: { rows: 8, cols: 8 },
+    pieceRules: new Map([
+      [
+        'P',
+        {
+          name: 'Basic Piece',
+          symbol: 'P',
+          movement: {
+            pattern: [
+              [0, 0, 0, 0, 0],
+              [0, 0, 1, 0, 0],
+              [0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0],
+            ],
+            infiniteRays: false,
+            canJump: false,
+            firstMove: [
+              [0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0],
+              [0, 0, 1, 0, 0],
+              [0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0],
+            ],
+          },
+          isKing: false,
+          canPromote: true,
+          promotionOptions: ['Q', 'R', 'B', 'N'],
+        },
+      ],
+      [
+        'R',
+        {
+          name: 'Linear Piece',
+          symbol: 'R',
+          movement: {
+            pattern: [
+              [0, 0, 1, 0, 0],
+              [0, 0, 1, 0, 0],
+              [1, 1, 0, 1, 1],
+              [0, 0, 1, 0, 0],
+              [0, 0, 1, 0, 0],
+            ],
+            infiniteRays: true,
+            canJump: false,
+          },
+          isKing: false,
+          canPromote: false,
+        },
+      ],
+      [
+        'N',
+        {
+          name: 'Jumping Piece',
+          symbol: 'N',
+          movement: {
+            pattern: [
+              [0, 1, 0, 1, 0],
+              [1, 0, 0, 0, 1],
+              [0, 0, 0, 0, 0],
+              [1, 0, 0, 0, 1],
+              [0, 1, 0, 1, 0],
+            ],
+            infiniteRays: false,
+            canJump: true,
+          },
+          isKing: false,
+          canPromote: false,
+        },
+      ],
+      [
+        'B',
+        {
+          name: 'Diagonal Piece',
+          symbol: 'B',
+          movement: {
+            pattern: [
+              [1, 0, 0, 0, 1],
+              [0, 1, 0, 1, 0],
+              [0, 0, 0, 0, 0],
+              [0, 1, 0, 1, 0],
+              [1, 0, 0, 0, 1],
+            ],
+            infiniteRays: true,
+            canJump: false,
+          },
+          isKing: false,
+          canPromote: false,
+        },
+      ],
+      [
+        'Q',
+        {
+          name: 'Universal Piece',
+          symbol: 'Q',
+          movement: {
+            pattern: [
+              [1, 0, 1, 0, 1],
+              [0, 1, 1, 1, 0],
+              [1, 1, 0, 1, 1],
+              [0, 1, 1, 1, 0],
+              [1, 0, 1, 0, 1],
+            ],
+            infiniteRays: true,
+            canJump: false,
+          },
+          isKing: false,
+          canPromote: false,
+        },
+      ],
+      [
+        'K',
+        {
+          name: 'King',
+          symbol: 'K',
+          movement: {
+            pattern: [
+              [0, 0, 0, 0, 0],
+              [0, 1, 1, 1, 0],
+              [0, 1, 0, 1, 0],
+              [0, 1, 1, 1, 0],
+              [0, 0, 0, 0, 0],
+            ],
+            infiniteRays: false,
+            canJump: false,
+          },
+          isKing: true,
+          canPromote: false,
+        },
+      ],
+    ]),
+    turnOrder: ['white', 'black'],
+    allowCastling: false,
+    allowEnPassant: false,
+    allowPromotion: true,
+    checkmateCondition: true,
+    stalemateCondition: true,
+    drawConditions: [],
+  };
   const [gameState, setGameState] = useState<GameState>(() =>
     createGameState()
   );
@@ -63,7 +205,7 @@ const ChessGameDemo: React.FC = () => {
             (!isWhitePiece && !isWhiteTurn)
           ) {
             setSelectedSquare(square);
-            const moves = getLegalMoves(gameState, square);
+            const moves = getLegalMoves(gameState, demoRules, square);
             setLegalMoves(moves.map(move => move.to));
             setGameMessage(
               `Selected ${piece} on ${square}. ${moves.length} legal moves.`
@@ -147,7 +289,7 @@ const ChessGameDemo: React.FC = () => {
               (!isWhitePiece && !isWhiteTurn)
             ) {
               setSelectedSquare(square);
-              const moves = getLegalMoves(gameState, square);
+              const moves = getLegalMoves(gameState, demoRules, square);
               const legalMoveSquares = moves.map(move => move.to);
               const captureMoveSquares = moves
                 .filter(move => move.capturedPiece)
@@ -156,11 +298,13 @@ const ChessGameDemo: React.FC = () => {
               setLegalMoves(legalMoveSquares);
               setCaptureMoves(captureMoveSquares);
 
-              // Show move visualizations
-              moveVisualizationRef.current?.showLegalMoves(
-                legalMoveSquares,
-                captureMoveSquares
-              );
+              // Show move visualizations with a small delay to ensure DOM is ready
+              setTimeout(() => {
+                moveVisualizationRef.current?.showLegalMoves(
+                  legalMoveSquares,
+                  captureMoveSquares
+                );
+              }, 100);
 
               setGameMessage(
                 `Selected ${piece} on ${square}. ${moves.length} legal moves.`

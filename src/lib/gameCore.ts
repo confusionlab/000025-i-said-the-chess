@@ -3,7 +3,7 @@
  * Handles applyMove, undo, capture, promotion with pure functions
  */
 
-import { validateMove, createDefaultRules, GameRules } from './rulesEngine';
+import { validateMove, GameRules } from './rulesEngine';
 import {
   Position,
   Move,
@@ -84,7 +84,7 @@ export type GameAction =
  * Create initial game core state
  */
 export function createInitialGameState(
-  rules: GameRules = createDefaultRules(),
+  rules: GameRules,
   gameId?: string
 ): GameCoreState {
   const initialPosition = createInitialPosition(rules);
