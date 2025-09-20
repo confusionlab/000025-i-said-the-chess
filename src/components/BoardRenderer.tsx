@@ -14,16 +14,20 @@
 
 import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 
+import { Id } from '@/convex/_generated/dataModel';
 import { InteractionManager } from '@/lib/interactionLayer';
 import { coordsToSquare } from '@/lib/serialization';
 import { tintingEngine, TintingOptions } from '@/lib/tintingEngine';
 
 import styles from './BoardRenderer.module.css';
+import PieceImage from './PieceImage';
 
 export interface BoardRendererProps {
   // Board configuration
   boardSize: { rows: number; cols: number };
   position: Record<string, string>;
+  // Piece mapping for images
+  squareToPieceTypeId?: Map<string, Id<'piece_types'>>;
 
   // Interaction state
   selectedSquare?: string | null;
@@ -67,6 +71,7 @@ interface GridCache {
 const BoardRenderer: React.FC<BoardRendererProps> = ({
   boardSize,
   position,
+  squareToPieceTypeId,
   selectedSquare = null,
   legalMoves = [],
   highlightedSquares = [],
@@ -86,12 +91,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   enableAnimations = true,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
-  const gridCacheRef = useRef<GridCache>({
-    squares: new Map(),
-    pieces: new Map(),
-    highlights: new Map(),
-    lastUpdate: 0,
-  });
 
   const animationFrameRef = useRef<number | undefined>(undefined);
   const lastRenderTimeRef = useRef<number>(0);
@@ -128,10 +127,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
   // Derive pieces from position
   const piecesEntries = useMemo(() => {
-    const entries: Array<[
-      string,
-      { symbol: string; color: string }
-    ]> = [];
+    const entries: Array<[string, { symbol: string; color: string }]> = [];
     for (const [square, piece] of Object.entries(position)) {
       if (piece && piece !== '--' && typeof piece === 'string') {
         entries.push([
@@ -487,28 +483,26 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
         {/* Highlight layer */}
         <g className={styles['highlights']}>
-          {highlightsEntries.map(
-            ([square, color]) => {
-              const squareData = gridCache.squares.get(square);
-              if (!squareData) return null;
+          {highlightsEntries.map(([square, color]) => {
+            const squareData = gridCache.squares.get(square);
+            if (!squareData) return null;
 
-              return (
-                <rect
-                  key={`highlight-${square}`}
-                  x={squareData.x}
-                  y={squareData.y}
-                  width={squareSize}
-                  height={squareSize}
-                  fill={color}
-                  fillOpacity={0.3}
-                  stroke={color}
-                  strokeWidth={2}
-                  className={styles['squareHighlight']}
-                  data-square={square}
-                />
-              );
-            }
-          )}
+            return (
+              <rect
+                key={`highlight-${square}`}
+                x={squareData.x}
+                y={squareData.y}
+                width={squareSize}
+                height={squareSize}
+                fill={color}
+                fillOpacity={0.3}
+                stroke={color}
+                strokeWidth={2}
+                className={styles['squareHighlight']}
+                data-square={square}
+              />
+            );
+          })}
         </g>
 
         {/* Pieces */}
@@ -519,6 +513,37 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
             const centerX = squareData.x + squareSize / 2;
             const centerY = squareData.y + squareSize / 2;
+            const pieceTypeId = squareToPieceTypeId?.get(square);
+
+            // Use PieceImage if we have piece type ID, otherwise fallback to text
+            if (pieceTypeId) {
+              return (
+                <foreignObject
+                  key={`piece-${square}`}
+                  x={centerX - squareSize * 0.3}
+                  y={centerY - squareSize * 0.3}
+                  width={squareSize * 0.6}
+                  height={squareSize * 0.6}
+                  className={styles['chessPiece']}
+                  data-square={square}
+                  data-piece={piece.symbol}
+                  style={{
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                  }}
+                >
+                  <div className="w-full h-full flex items-center justify-center">
+                    <PieceImage
+                      pieceTypeId={pieceTypeId}
+                      color={piece.color as 'white' | 'black'}
+                      size="large"
+                    />
+                  </div>
+                </foreignObject>
+              );
+            }
+
+            // Fallback to text symbols
             const { symbol, tintingFilter } = renderPiece(
               piece.symbol,
               piece.color

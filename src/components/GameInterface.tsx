@@ -35,7 +35,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   const {
     gameCoreState,
     board: gameBoard,
-    pieces: gamePieces,
+    // pieces: gamePieces,
     selectedSquare,
     legalMoves,
     gameMessage,
@@ -48,7 +48,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     undoMove,
     resign,
     resetGame,
-    setGameMessage,
+    // setGameMessage,
     setPendingPromotion,
     promotePiece,
   } = useGameStore();
@@ -92,7 +92,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     if (haveAllPieces) {
       console.log('Initializing game with board and pieces');
       try {
-        initializeGame(board, pieces as any);
+        initializeGame(board as any, pieces as any);
         setIsLoading(false);
         console.log('Game initialized successfully');
       } catch (err) {
@@ -152,7 +152,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   );
 
   // Handle long press (for mobile context menu)
-  const handleLongPress = useCallback((square: string) => {
+  const handleLongPress = useCallback((_square: string) => {
     // Could add context menu functionality here
   }, []);
 
@@ -338,6 +338,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         <BoardRenderer
           boardSize={gameBoard.size}
           position={convertPositionToFlat(gameCoreState.position)}
+          squareToPieceTypeId={createSquareToPieceTypeMap(gameBoard)}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
@@ -412,6 +413,19 @@ function convertPositionToFlat(position: any): Record<string, string> {
   }
 
   return flat;
+}
+
+// Helper function to create square-to-piece-type mapping
+function createSquareToPieceTypeMap(
+  board: any
+): Map<string, Id<'piece_types'>> {
+  const map = new Map<string, Id<'piece_types'>>();
+
+  board.layout.forEach((layoutPiece: any) => {
+    map.set(layoutPiece.square, layoutPiece.piece_type_id);
+  });
+
+  return map;
 }
 
 export default GameInterface;
