@@ -1,3 +1,4 @@
+import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
@@ -11,6 +12,8 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
 });
+
+const convex = new ConvexReactClient(process.env['NEXT_PUBLIC_CONVEX_URL']!);
 
 export const metadata: Metadata = {
   title: 'I Said The Chess',
@@ -27,7 +30,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <ConvexProvider client={convex}>{children}</ConvexProvider>
       </body>
     </html>
   );
