@@ -520,43 +520,52 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
         {/* Pieces */}
         <g className={styles['pieces']}>
-          {Array.from(gridCacheRef.current.pieces.entries()).map(
-            ([square, piece]) => {
-              const squareData = gridCache.squares.get(square);
-              if (!squareData) return null;
+          {(() => {
+            const pieces = Array.from(gridCacheRef.current.pieces.entries());
+            console.log('BoardRenderer rendering pieces:', {
+              piecesCount: pieces.length,
+              pieces: pieces.map(([square, piece]) => ({
+                square,
+                symbol: piece.symbol,
+                color: piece.color,
+              })),
+            });
+            return pieces;
+          })().map(([square, piece]) => {
+            const squareData = gridCache.squares.get(square);
+            if (!squareData) return null;
 
-              const centerX = squareData.x + squareSize / 2;
-              const centerY = squareData.y + squareSize / 2;
-              const { symbol, tintingFilter } = renderPiece(
-                piece.symbol,
-                piece.color
-              );
+            const centerX = squareData.x + squareSize / 2;
+            const centerY = squareData.y + squareSize / 2;
+            const { symbol, tintingFilter } = renderPiece(
+              piece.symbol,
+              piece.color
+            );
 
-              return (
-                <text
-                  key={`piece-${square}`}
-                  x={centerX}
-                  y={centerY}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={squareSize * 0.6}
-                  fill={piece.color === 'white' ? '#ffffff' : '#000000'}
-                  stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
-                  strokeWidth="0.5"
-                  className={styles['chessPiece']}
-                  data-square={square}
-                  data-piece={piece.symbol}
-                  style={{
-                    pointerEvents: 'none',
-                    userSelect: 'none',
-                    filter: tintingFilter || undefined,
-                  }}
-                >
-                  {symbol}
-                </text>
-              );
-            }
-          )}
+            return (
+              <text
+                key={`piece-${square}`}
+                x={centerX}
+                y={centerY}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={squareSize * 0.6}
+                fill={piece.color === 'white' ? '#ffffff' : '#000000'}
+                stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
+                strokeWidth="0.5"
+                className={styles['chessPiece']}
+                data-square={square}
+                data-piece={piece.symbol}
+                style={{
+                  pointerEvents: 'none',
+                  userSelect: 'none',
+                  filter: tintingFilter || undefined,
+                }}
+              >
+                {symbol}
+              </text>
+            );
+          })}
         </g>
 
         {/* Coordinate labels (optional) */}

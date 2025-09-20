@@ -85,6 +85,14 @@ export const useGameStore = create<GameState>((set, get) => ({
   originalMove: null,
 
   initializeGame: (board, pieces) => {
+    console.log('useGameStore.initializeGame called with:', {
+      boardId: (board as any)._id,
+      boardSize: board.size,
+      layoutLength: board.layout.length,
+      piecesCount: pieces.length,
+      pieces: pieces.map((p: any) => ({ id: p._id ?? p.id, name: p.name })),
+    });
+
     try {
       // Create piece map for quick lookup
       const pieceMap = new Map<Id<'piece_types'>, GamePiece>();
@@ -95,8 +103,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
       });
 
+      console.log('Piece map created:', {
+        mapSize: pieceMap.size,
+        mapKeys: Array.from(pieceMap.keys()),
+      });
+
       // Convert board layout to position
       const position = convertBoardToPosition(board, pieceMap);
+      console.log('Position converted:', {
+        boardSize: position.board.length,
+        currentTurn: position.currentTurn,
+        moveNumber: position.moveNumber,
+      });
 
       // Create custom rules for this board
       const rules = createDefaultRules();
@@ -327,6 +345,12 @@ function convertBoardToPosition(
   board: GameBoard,
   pieces: Map<Id<'piece_types'>, GamePiece>
 ): Position {
+  console.log('convertBoardToPosition called with:', {
+    boardSize: board.size,
+    layoutLength: board.layout.length,
+    piecesMapSize: pieces.size,
+  });
+
   const boardArray: (string | null)[][] = [];
 
   // Initialize empty board
@@ -334,8 +358,19 @@ function convertBoardToPosition(
     boardArray[row] = new Array(board.size.cols).fill(null);
   }
 
+  console.log('Empty board initialized:', {
+    rows: boardArray.length,
+    cols: boardArray[0]?.length,
+  });
+
   // Place pieces
-  board.layout.forEach(layoutPiece => {
+  board.layout.forEach((layoutPiece, index) => {
+    console.log(`Processing layout piece ${index}:`, {
+      square: layoutPiece.square,
+      pieceTypeId: layoutPiece.piece_type_id,
+      color: layoutPiece.color,
+    });
+
     const piece = pieces.get(layoutPiece.piece_type_id);
     if (!piece) {
       console.warn(
@@ -386,6 +421,8 @@ function convertBoardToPosition(
       );
     }
   });
+
+  console.log('Final board array:', boardArray);
 
   return {
     board: boardArray,

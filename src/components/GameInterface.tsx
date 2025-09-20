@@ -53,12 +53,48 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     promotePiece,
   } = useGameStore();
 
-  // Initialize game when data is loaded
+  // Initialize game when board and all referenced piece types are loaded
   useEffect(() => {
-    if (board && pieces && !gameCoreState) {
+    console.log('GameInterface useEffect triggered:', {
+      hasBoard: !!board,
+      hasPieces: !!pieces,
+      hasGameCoreState: !!gameCoreState,
+      boardId,
+      piecesLength: pieces?.length,
+      boardLayoutLength: board?.layout?.length,
+    });
+
+    if (!board || !pieces || gameCoreState) {
+      console.log('Early return:', {
+        noBoard: !board,
+        noPieces: !pieces,
+        hasGameCoreState: !!gameCoreState,
+      });
+      return;
+    }
+
+    const neededIds = Array.from(
+      new Set(board.layout.map(p => p.piece_type_id))
+    );
+    const haveAllPieces =
+      Array.isArray(pieces) &&
+      neededIds.every(id => pieces.some((p: any) => (p?._id ?? p?.id) === id));
+
+    console.log('Piece loading check:', {
+      neededIds,
+      piecesIds: pieces.map((p: any) => p?._id ?? p?.id),
+      haveAllPieces,
+      missingIds: neededIds.filter(
+        id => !pieces.some((p: any) => (p?._id ?? p?.id) === id)
+      ),
+    });
+
+    if (haveAllPieces) {
+      console.log('Initializing game with board and pieces');
       try {
-        initializeGame(board, pieces);
+        initializeGame(board, pieces as any);
         setIsLoading(false);
+        console.log('Game initialized successfully');
       } catch (err) {
         console.error('Game initialization error:', err);
         setError(
@@ -66,8 +102,10 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         );
         setIsLoading(false);
       }
+    } else {
+      console.log('Not all pieces loaded yet, waiting...');
     }
-  }, [board, pieces, gameCoreState, initializeGame]);
+  }, [board, pieces, gameCoreState, initializeGame, boardId]);
 
   // Handle square clicks
   const handleSquareClick = useCallback(
