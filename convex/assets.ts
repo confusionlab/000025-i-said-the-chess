@@ -44,6 +44,68 @@ export const create = mutation({
   },
 });
 
+export const generateUploadUrl = mutation({
+  args: {},
+  handler: async ctx => {
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const saveStorageId = mutation({
+  args: {
+    storageId: v.id('_storage'),
+    thumb256StorageId: v.optional(v.id('_storage')),
+    thumb128StorageId: v.optional(v.id('_storage')),
+    mime: v.optional(v.string()),
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
+    contentHash: v.optional(v.string()),
+    originalName: v.optional(v.string()),
+    fileSize: v.optional(v.number()),
+    metadata: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    // Check for existing asset with same content hash (deduplication)
+    if (args.contentHash) {
+      const existingAsset = await ctx.db
+        .query('assets')
+        .filter(q => q.eq(q.field('content_hash'), args.contentHash))
+        .first();
+
+      if (existingAsset) {
+        return existingAsset._id;
+      }
+    }
+
+    // Get URLs for the stored files
+    const url = await ctx.storage.getUrl(args.storageId);
+    const thumb256Url = args.thumb256StorageId
+      ? await ctx.storage.getUrl(args.thumb256StorageId)
+      : undefined;
+    const thumb128Url = args.thumb128StorageId
+      ? await ctx.storage.getUrl(args.thumb128StorageId)
+      : undefined;
+
+    if (!url) {
+      throw new Error('Failed to get URL for uploaded file');
+    }
+
+    const assetId = await ctx.db.insert('assets', {
+      url: url,
+      thumb_256_url: thumb256Url || undefined,
+      thumb_128_url: thumb128Url || undefined,
+      mime: args.mime,
+      width: args.width,
+      height: args.height,
+      content_hash: args.contentHash,
+      original_name: args.originalName,
+      file_size: args.fileSize,
+      metadata: args.metadata,
+    });
+    return assetId;
+  },
+});
+
 export const get = query({
   args: { id: v.id('assets') },
   handler: async (ctx, args) => {
@@ -146,11 +208,11 @@ export const getByFileSize = query({
     let query = ctx.db.query('assets');
 
     if (args.minSize !== undefined) {
-      query = query.filter(q => q.gte(q.field('file_size'), args.minSize));
+      query = query.filter(q => q.gte(q.field('file_size'), args.minSize!));
     }
 
     if (args.maxSize !== undefined) {
-      query = query.filter(q => q.lte(q.field('file_size'), args.maxSize));
+      query = query.filter(q => q.lte(q.field('file_size'), args.maxSize!));
     }
 
     return await query.collect();

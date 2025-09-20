@@ -47,6 +47,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     null
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [tintingOptions, setTintingOptions] = useState<TintingOptions>({
     mode: 'overlay',
     intensity: 0.7,
@@ -64,7 +65,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   );
   const createPiece = useMutation(api.pieces.create);
   const updatePiece = useMutation(api.pieces.update);
-  const createAsset = useMutation(api.assets.create);
+  const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
+  const saveStorageId = useMutation(api.assets.saveStorageId);
 
   // Load existing piece data
   useEffect(() => {
@@ -112,29 +114,106 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     async (asset: ProcessedAsset) => {
       setUploadError(null);
       setSelectedAsset(asset);
+      setIsUploading(true);
 
       try {
-        // Create asset in Convex
-        const assetId = await createAsset({
-          url: asset.url,
-          thumb256Url: asset.thumbnails.find(t => t.size.width === 256)?.url,
-          thumb128Url: asset.thumbnails.find(t => t.size.width === 128)?.url,
+        // Get upload URLs from Convex
+        const uploadUrl = await generateUploadUrl();
+        const thumb256UploadUrl = asset.thumbnails.find(
+          t => t.size.width === 256
+        )?.dataUrl
+          ? await generateUploadUrl()
+          : null;
+        const thumb128UploadUrl = asset.thumbnails.find(
+          t => t.size.width === 128
+        )?.dataUrl
+          ? await generateUploadUrl()
+          : null;
+
+        // Convert blob URL to file for upload
+        const fileResponse = await fetch(asset.url);
+        const fileBlob = await fileResponse.blob();
+        const file = new File([fileBlob], asset.metadata.originalName, {
+          type: asset.metadata.mimeType,
+        });
+
+        // Upload main file
+        const mainUploadResult = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        });
+        const mainStorageIdResponse = await mainUploadResult.json();
+        const mainStorageId = mainStorageIdResponse.storageId;
+
+        // Upload thumbnails
+        let thumb256StorageId = null;
+        let thumb128StorageId = null;
+
+        if (
+          thumb256UploadUrl &&
+          asset.thumbnails.find(t => t.size.width === 256)?.dataUrl
+        ) {
+          const thumb256DataUrl = asset.thumbnails.find(
+            t => t.size.width === 256
+          )!.dataUrl!;
+          const thumb256Response = await fetch(thumb256DataUrl);
+          const thumb256Blob = await thumb256Response.blob();
+          const thumb256UploadResult = await fetch(thumb256UploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/png' },
+            body: thumb256Blob,
+          });
+          const thumb256StorageIdResponse = await thumb256UploadResult.json();
+          thumb256StorageId = thumb256StorageIdResponse.storageId;
+        }
+
+        if (
+          thumb128UploadUrl &&
+          asset.thumbnails.find(t => t.size.width === 128)?.dataUrl
+        ) {
+          const thumb128DataUrl = asset.thumbnails.find(
+            t => t.size.width === 128
+          )!.dataUrl!;
+          const thumb128Response = await fetch(thumb128DataUrl);
+          const thumb128Blob = await thumb128Response.blob();
+          const thumb128UploadResult = await fetch(thumb128UploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/png' },
+            body: thumb128Blob,
+          });
+          const thumb128StorageIdResponse = await thumb128UploadResult.json();
+          thumb128StorageId = thumb128StorageIdResponse.storageId;
+        }
+
+        // Save storage IDs to database
+        const assetId = await saveStorageId({
+          storageId: mainStorageId,
+          thumb256StorageId,
+          thumb128StorageId,
           mime: asset.metadata.mimeType,
-          width: asset.metadata.width,
-          height: asset.metadata.height,
+          ...(asset.metadata.width !== undefined && {
+            width: asset.metadata.width,
+          }),
+          ...(asset.metadata.height !== undefined && {
+            height: asset.metadata.height,
+          }),
           contentHash: asset.metadata.contentHash,
           originalName: asset.metadata.originalName,
           fileSize: asset.metadata.fileSize,
           metadata: asset.metadata,
         });
 
+        console.log('Asset uploaded successfully, ID:', assetId);
         setArtAssetId(assetId);
+        setIsUploading(false);
       } catch (error) {
-        console.error('Error creating asset:', error);
+        console.error('Error uploading asset:', error);
         setUploadError('Failed to upload asset. Please try again.');
+        setIsUploading(false);
       }
     },
-    [createAsset]
+    [generateUploadUrl, saveStorageId]
   );
 
   const handleAssetError = useCallback((error: string) => {
@@ -147,14 +226,24 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       return;
     }
 
+    if (isUploading) {
+      alert(
+        'Please wait for the image upload to complete before saving the piece.'
+      );
+      return;
+    }
+
     try {
       const pieceData = {
         name: name.trim(),
         movement,
-        art_asset_id: artAssetId,
+        ...(artAssetId !== undefined && { art_asset_id: artAssetId }),
         effect_triggers: effectTriggers,
         is_king: isKing,
       };
+
+      console.log('Saving piece with data:', pieceData);
+      console.log('Current artAssetId:', artAssetId);
 
       if (pieceId) {
         await updatePiece({ id: pieceId, ...pieceData });
@@ -243,9 +332,18 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           </button>
           <button
             onClick={handleSave}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            disabled={isUploading}
+            className={`px-4 py-2 rounded-lg transition-colors font-medium ${
+              isUploading
+                ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                : 'bg-amber-600 hover:bg-amber-700 text-white'
+            }`}
           >
-            {pieceId ? 'Update Piece' : 'Create Piece'}
+            {isUploading
+              ? 'Uploading Image...'
+              : pieceId
+                ? 'Update Piece'
+                : 'Create Piece'}
           </button>
         </div>
       </div>
@@ -416,11 +514,13 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                           onChange={e =>
                             setMovement(prev => ({
                               ...prev,
-                              firstMove: e.target.checked
-                                ? Array(5)
-                                    .fill(null)
-                                    .map(() => Array(5).fill(0))
-                                : undefined,
+                              ...(e.target.checked
+                                ? {
+                                    firstMove: Array(5)
+                                      .fill(0)
+                                      .map(() => Array(5).fill(0)),
+                                  }
+                                : {}),
                             }))
                           }
                           className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
@@ -513,6 +613,17 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
                 </h5>
 
+                {isUploading && (
+                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                    <div className="flex items-center space-x-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                      <p className="text-sm text-blue-700 dark:text-blue-300">
+                        Uploading image and generating thumbnails...
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <AssetUploader
                   onUpload={handleAssetUpload}
                   onError={handleAssetError}
@@ -576,7 +687,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       onChange={e =>
                         setTintingOptions(prev => ({
                           ...prev,
-                          mode: e.target.value as TintingOptions['mode'],
+                          mode: e.target.value as NonNullable<
+                            TintingOptions['mode']
+                          >,
                         }))
                       }
                       className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
