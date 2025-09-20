@@ -227,7 +227,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     // Get piece type information for logging
-    const pieceRule = state.gameCoreState.rules.pieceRules.get(piece.toUpperCase());
+    const pieceRule = state.gameCoreState.rules.pieceRules.get(
+      piece.toUpperCase()
+    );
     const pieceType = pieceRule?.name || 'Unknown';
     console.log(`Square ${square} clicked - piece: ${piece} (${pieceType})`);
 
@@ -238,14 +240,18 @@ export const useGameStore = create<GameState>((set, get) => ({
       (!isWhitePiece && state.gameCoreState.position.currentTurn === 'black');
 
     if (!isCurrentPlayerPiece) {
-      console.log(`Square ${square} clicked - not current player's piece (${piece})`);
+      console.log(
+        `Square ${square} clicked - not current player's piece (${piece})`
+      );
       set({ selectedSquare: null, legalMoves: [] });
       return;
     }
 
     // Get legal moves for this piece
     const legalMoves = getLegalMovesForSquare(state.gameCoreState, square);
-    console.log(`Square ${square} selected - ${pieceType} (${piece}) has ${legalMoves.length} legal moves`);
+    console.log(
+      `Square ${square} selected - ${pieceType} (${piece}) has ${legalMoves.length} legal moves`
+    );
 
     set({
       selectedSquare: square,

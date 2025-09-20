@@ -599,7 +599,6 @@ function generatePieceMoves(
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
-
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
     return generatePieceMovesWithFirstMove(
@@ -776,7 +775,7 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   const piece = newBoard[fromCoords.row]?.[fromCoords.col];
   const fromRow = newBoard[fromCoords.row];
   const toRow = newBoard[toCoords.row];
-  
+
   if (fromRow && piece !== undefined) {
     fromRow[fromCoords.col] = null;
   }
