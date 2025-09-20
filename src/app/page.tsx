@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from 'next/link';
 
 export default function Home() {
   return (
@@ -9,7 +9,8 @@ export default function Home() {
             I Said The Chess
           </h1>
           <p className="text-xl text-amber-700 dark:text-amber-300 max-w-2xl mx-auto">
-            A customizable chess app where you can create custom pieces, design unique boards, and play with your own rules.
+            A customizable chess app where you can create custom pieces, design
+            unique boards, and play with your own rules.
           </p>
         </header>
 
@@ -61,7 +62,8 @@ export default function Home() {
                   Boards Library
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Design custom boards with different sizes and piece arrangements
+                  Design custom boards with different sizes and piece
+                  arrangements
                 </p>
               </div>
             </Link>

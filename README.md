@@ -23,16 +23,19 @@ A customizable chess app where you can create custom pieces, design unique board
 ## Getting Started
 
 1. Install dependencies:
+
    ```bash
    pnpm install
    ```
 
 2. Set up Convex (when ready):
+
    ```bash
    npx convex dev
    ```
 
 3. Run the development server:
+
    ```bash
    pnpm dev
    ```

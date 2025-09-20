@@ -1,0 +1,16 @@
+# Global owners
+* @kihaahn
+
+# Core application files
+/src/ @kihaahn
+/convex/ @kihaahn
+
+# Configuration files
+package.json @kihaahn
+tsconfig.json @kihaahn
+next.config.ts @kihaahn
+vercel.json @kihaahn
+
+# Documentation
+README.md @kihaahn
+.github/ @kihaahn
