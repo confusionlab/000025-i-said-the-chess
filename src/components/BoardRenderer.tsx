@@ -14,6 +14,7 @@
 
 import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 
+import { InteractionManager } from '@/lib/interactionLayer';
 import { Position, coordsToSquare } from '@/lib/serialization';
 
 import styles from './BoardRenderer.module.css';
@@ -39,6 +40,10 @@ export interface BoardRendererProps {
   // Event handlers
   onSquareClick?: (square: string) => void;
   onSquareHover?: (square: string | null) => void;
+  onSquareDoubleTap?: (square: string) => void;
+  onSquareLongPress?: (square: string) => void;
+  onDragStart?: (square: string) => void;
+  onDragEnd?: (square: string) => void;
 
   // Animation control
   enableAnimations?: boolean;
@@ -66,6 +71,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   selectionColor = '#ff0000',
   onSquareClick,
   onSquareHover,
+  onSquareDoubleTap,
+  onSquareLongPress,
+  onDragStart,
+  onDragEnd,
   enableAnimations = true,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -78,6 +87,9 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
   const animationFrameRef = useRef<number>();
   const lastRenderTimeRef = useRef<number>(0);
+
+  // Interaction manager for unified pointer handling
+  const interactionManagerRef = useRef<InteractionManager | null>(null);
 
   // Generate grid cache when board size or colors change
   const gridCache = useMemo(() => {
@@ -155,18 +167,80 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     highlightColor,
   ]);
 
-  // Handle square clicks
-  const handleSquareClick = useCallback(
-    (event: React.MouseEvent) => {
+  // Initialize interaction manager
+  useEffect(() => {
+    if (!interactionManagerRef.current) {
+      interactionManagerRef.current = new InteractionManager({
+        dragThreshold: 8,
+        hoverDelay: 300,
+        doubleTapDelay: 300,
+        doubleTapThreshold: 20,
+        longPressDelay: 500,
+        longPressThreshold: 10,
+      });
+
+      interactionManagerRef.current.setCallbacks({
+        onPointerStart: () => {
+          // Handle pointer start
+        },
+        onPointerMove: () => {
+          // Handle pointer move
+        },
+        onPointerEnd: (event, square) => {
+          if (!event.isDrag && square) {
+            onSquareClick?.(square);
+          }
+        },
+        onHover: square => {
+          onSquareHover?.(square);
+        },
+        onDoubleTap: square => {
+          if (square) {
+            onSquareDoubleTap?.(square);
+          }
+        },
+        onLongPress: square => {
+          if (square) {
+            onSquareLongPress?.(square);
+          }
+        },
+        onDragStart: (event, square) => {
+          if (square) {
+            onDragStart?.(square);
+          }
+        },
+        onDragEnd: (event, square) => {
+          if (square) {
+            onDragEnd?.(square);
+          }
+        },
+      });
+    }
+
+    return () => {
+      interactionManagerRef.current?.cleanup();
+    };
+  }, [
+    onSquareClick,
+    onSquareHover,
+    onSquareDoubleTap,
+    onSquareLongPress,
+    onDragStart,
+    onDragEnd,
+  ]);
+
+  // Get square from coordinates
+  const getSquareFromCoords = useCallback(
+    (x: number, y: number): string | null => {
       const svg = svgRef.current;
-      if (!svg || !onSquareClick) return;
+      if (!svg) return null;
 
       const rect = svg.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
+      const relativeX = x - rect.left;
+      const relativeY = y - rect.top;
 
-      const col = Math.floor(x / squareSize);
-      const row = Math.floor(y / squareSize);
+      const col = Math.floor(relativeX / squareSize);
+      const row = Math.floor(relativeY / squareSize);
 
       if (
         row >= 0 &&
@@ -174,39 +248,113 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         col >= 0 &&
         col < boardSize.cols
       ) {
-        const square = coordsToSquare(row, col);
-        onSquareClick(square);
+        return coordsToSquare(row, col);
       }
+      return null;
     },
-    [onSquareClick, squareSize, boardSize]
+    [squareSize, boardSize]
   );
 
-  // Handle square hover
-  const handleSquareHover = useCallback(
-    (event: React.MouseEvent) => {
-      const svg = svgRef.current;
-      if (!svg || !onSquareHover) return;
-
-      const rect = svg.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-
-      const col = Math.floor(x / squareSize);
-      const row = Math.floor(y / squareSize);
-
-      if (
-        row >= 0 &&
-        row < boardSize.rows &&
-        col >= 0 &&
-        col < boardSize.cols
-      ) {
-        const square = coordsToSquare(row, col);
-        onSquareHover(square);
-      } else {
-        onSquareHover(null);
-      }
+  // Handle pointer events
+  const handlePointerStart = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerStart(event, square);
     },
-    [onSquareHover, squareSize, boardSize]
+    [getSquareFromCoords]
+  );
+
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerMove(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handlePointerEnd = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerEnd(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerCancel(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  // Mouse event handlers for fallback
+  const handleMouseDown = useCallback(
+    (event: React.MouseEvent) => {
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerStart(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handleMouseMove = useCallback(
+    (event: React.MouseEvent) => {
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerMove(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handleMouseUp = useCallback(
+    (event: React.MouseEvent) => {
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerEnd(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  // Touch event handlers for fallback
+  const handleTouchStart = useCallback(
+    (event: React.TouchEvent) => {
+      event.preventDefault();
+      const touch = event.touches[0];
+      const square = getSquareFromCoords(touch.clientX, touch.clientY);
+      interactionManagerRef.current?.handlePointerStart(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handleTouchMove = useCallback(
+    (event: React.TouchEvent) => {
+      event.preventDefault();
+      const touch = event.touches[0];
+      const square = getSquareFromCoords(touch.clientX, touch.clientY);
+      interactionManagerRef.current?.handlePointerMove(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handleTouchEnd = useCallback(
+    (event: React.TouchEvent) => {
+      event.preventDefault();
+      const touch = event.changedTouches[0];
+      const square = getSquareFromCoords(touch.clientX, touch.clientY);
+      interactionManagerRef.current?.handlePointerEnd(event, square);
+    },
+    [getSquareFromCoords]
+  );
+
+  const handleTouchCancel = useCallback(
+    (event: React.TouchEvent) => {
+      event.preventDefault();
+      const square = getSquareFromCoords(event.clientX, event.clientY);
+      interactionManagerRef.current?.handlePointerCancel(event, square);
+    },
+    [getSquareFromCoords]
   );
 
   // 60fps render loop
@@ -277,12 +425,23 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         height={svgHeight}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         className={styles.chessBoard}
-        onClick={handleSquareClick}
-        onMouseMove={handleSquareHover}
+        onPointerDown={handlePointerStart}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerCancel}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         style={{
           cursor: 'pointer',
           userSelect: 'none',
           touchAction: 'none',
+          touchCallout: 'none',
+          WebkitTouchCallout: 'none',
         }}
       >
         {/* Board squares */}

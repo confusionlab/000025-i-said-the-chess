@@ -5,10 +5,11 @@
 
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 
 import { createGameState, applyMove, getLegalMoves } from '@/lib/gameState';
 import { GameState, Move } from '@/lib/gameState';
+import { MoveVisualizationManager } from '@/lib/moveVisualization';
 
 import BoardRenderer from './BoardRenderer';
 
@@ -18,7 +19,27 @@ const ChessGameDemo: React.FC = () => {
   );
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalMoves, setLegalMoves] = useState<string[]>([]);
+  const [, setCaptureMoves] = useState<string[]>([]);
   const [gameMessage, setGameMessage] = useState<string>('');
+
+  // Move visualization manager
+  const moveVisualizationRef = useRef<MoveVisualizationManager | null>(null);
+
+  // Initialize move visualization
+  useEffect(() => {
+    moveVisualizationRef.current = new MoveVisualizationManager({
+      moveDuration: 200,
+      captureDuration: 300,
+      shakeDuration: 150,
+      highlightDuration: 500,
+      legalMoveDotColor: '#4ade80',
+      captureRingColor: '#ef4444',
+    });
+
+    return () => {
+      moveVisualizationRef.current?.cleanup();
+    };
+  }, []);
 
   // Handle square clicks
   const handleSquareClick = useCallback(
@@ -46,6 +67,8 @@ const ChessGameDemo: React.FC = () => {
         } else {
           setSelectedSquare(null);
           setLegalMoves([]);
+          setCaptureMoves([]);
+          moveVisualizationRef.current?.clearHighlights();
           setGameMessage('');
         }
       } else {
@@ -65,10 +88,23 @@ const ChessGameDemo: React.FC = () => {
               timestamp: Date.now(),
             };
 
+            // Clear visualizations
+            moveVisualizationRef.current?.clearHighlights();
+
+            // Animate the move
+            const isCapture = toPiece !== '--';
+            await moveVisualizationRef.current?.animateMove(
+              selectedSquare,
+              square,
+              fromPiece,
+              isCapture
+            );
+
             const newGameState = applyMove(gameState, move);
             setGameState(newGameState);
             setSelectedSquare(null);
             setLegalMoves([]);
+            setCaptureMoves([]);
 
             // Check for game end conditions
             if (newGameState.gameStatus === 'checkmate') {
@@ -85,6 +121,8 @@ const ChessGameDemo: React.FC = () => {
               );
             }
           } catch (error) {
+            // Show invalid move shake
+            moveVisualizationRef.current?.showInvalidMoveShake(square);
             setGameMessage(
               `Invalid move: ${error instanceof Error ? error.message : 'Unknown error'}`
             );
@@ -102,18 +140,35 @@ const ChessGameDemo: React.FC = () => {
             ) {
               setSelectedSquare(square);
               const moves = getLegalMoves(gameState, square);
-              setLegalMoves(moves.map(move => move.to));
+              const legalMoveSquares = moves.map(move => move.to);
+              const captureMoveSquares = moves
+                .filter(move => move.capture)
+                .map(move => move.to);
+
+              setLegalMoves(legalMoveSquares);
+              setCaptureMoves(captureMoveSquares);
+
+              // Show move visualizations
+              moveVisualizationRef.current?.showLegalMoves(
+                legalMoveSquares,
+                captureMoveSquares
+              );
+
               setGameMessage(
                 `Selected ${piece} on ${square}. ${moves.length} legal moves.`
               );
             } else {
               setSelectedSquare(null);
               setLegalMoves([]);
+              setCaptureMoves([]);
+              moveVisualizationRef.current?.clearHighlights();
               setGameMessage("It's not your turn!");
             }
           } else {
             setSelectedSquare(null);
             setLegalMoves([]);
+            setCaptureMoves([]);
+            moveVisualizationRef.current?.clearHighlights();
             setGameMessage('');
           }
         }
@@ -129,11 +184,37 @@ const ChessGameDemo: React.FC = () => {
 
   // Reset game
   const resetGame = useCallback(() => {
+    moveVisualizationRef.current?.cleanup();
     setGameState(createGameState());
     setSelectedSquare(null);
     setLegalMoves([]);
+    setCaptureMoves([]);
     setGameMessage('');
   }, []);
+
+  // Handle double tap (for mobile)
+  const handleDoubleTap = useCallback(
+    (square: string) => {
+      if (selectedSquare === square) {
+        // Double tap on selected piece - confirm move to first legal move
+        if (legalMoves.length > 0) {
+          handleSquareClick(legalMoves[0]);
+        }
+      }
+    },
+    [selectedSquare, legalMoves, handleSquareClick]
+  );
+
+  // Handle long press (for mobile context menu)
+  const handleLongPress = useCallback(
+    (square: string) => {
+      const piece = gameState.position[square];
+      if (piece && piece !== '--') {
+        setGameMessage(`Long press: ${piece} on ${square}`);
+      }
+    },
+    [gameState.position]
+  );
 
   return (
     <div className="chess-game-demo">
@@ -166,6 +247,8 @@ const ChessGameDemo: React.FC = () => {
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
           onSquareHover={handleSquareHover}
+          onSquareDoubleTap={handleDoubleTap}
+          onSquareLongPress={handleLongPress}
           enableAnimations={true}
           animationDuration={200}
         />

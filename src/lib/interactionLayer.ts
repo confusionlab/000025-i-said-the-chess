@@ -1,0 +1,308 @@
+/**
+ * Interaction Layer: Pointer unification, drag thresholds, hover-intent, debounce double-taps
+ *
+ * Features:
+ * - Unified pointer events for mouse and touch
+ * - Drag thresholds to prevent accidental drags
+ * - Hover-intent detection for desktop
+ * - Debounced double-tap handling
+ * - Touch gesture support
+ */
+
+export interface PointerEvent {
+  type: 'start' | 'move' | 'end' | 'cancel';
+  x: number;
+  y: number;
+  button?: number;
+  touches?: number;
+  timestamp: number;
+  isTouch: boolean;
+  isDrag: boolean;
+  dragDistance: number;
+}
+
+export interface InteractionConfig {
+  dragThreshold: number; // Minimum distance to start a drag
+  hoverDelay: number; // Delay before hover is considered intentional
+  doubleTapDelay: number; // Maximum time between taps for double-tap
+  doubleTapThreshold: number; // Maximum distance between taps for double-tap
+  longPressDelay: number; // Time to hold for long press
+  longPressThreshold: number; // Maximum movement for long press
+}
+
+export interface InteractionState {
+  isDragging: boolean;
+  dragStartPos: { x: number; y: number } | null;
+  hoverTimeout: number | null;
+  lastTap: { x: number; y: number; timestamp: number } | null;
+  longPressTimeout: number | null;
+  currentHover: string | null;
+}
+
+export class InteractionManager {
+  private config: InteractionConfig;
+  private state: InteractionState;
+  private callbacks: {
+    onPointerStart?: (event: PointerEvent, square: string | null) => void;
+    onPointerMove?: (event: PointerEvent, square: string | null) => void;
+    onPointerEnd?: (event: PointerEvent, square: string | null) => void;
+    onHover?: (square: string | null) => void;
+    onDoubleTap?: (square: string | null) => void;
+    onLongPress?: (square: string | null) => void;
+    onDragStart?: (event: PointerEvent, square: string | null) => void;
+    onDrag?: (event: PointerEvent, square: string | null) => void;
+    onDragEnd?: (event: PointerEvent, square: string | null) => void;
+  };
+
+  constructor(config: Partial<InteractionConfig> = {}) {
+    this.config = {
+      dragThreshold: 8,
+      hoverDelay: 300,
+      doubleTapDelay: 300,
+      doubleTapThreshold: 20,
+      longPressDelay: 500,
+      longPressThreshold: 10,
+      ...config,
+    };
+
+    this.state = {
+      isDragging: false,
+      dragStartPos: null,
+      hoverTimeout: null,
+      lastTap: null,
+      longPressTimeout: null,
+      currentHover: null,
+    };
+
+    this.callbacks = {};
+  }
+
+  setCallbacks(callbacks: typeof this.callbacks) {
+    this.callbacks = { ...this.callbacks, ...callbacks };
+  }
+
+  handlePointerStart = (
+    event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    square: string | null
+  ) => {
+    const pointerEvent = this.createPointerEvent(event, 'start');
+
+    // Clear any existing hover timeout
+    if (this.state.hoverTimeout) {
+      clearTimeout(this.state.hoverTimeout);
+      this.state.hoverTimeout = null;
+    }
+
+    // Set up drag detection
+    this.state.dragStartPos = { x: pointerEvent.x, y: pointerEvent.y };
+    this.state.isDragging = false;
+
+    // Set up long press detection
+    this.state.longPressTimeout = window.setTimeout(() => {
+      if (
+        !this.state.isDragging &&
+        this.state.dragStartPos &&
+        this.config.longPressThreshold >
+          this.getDistance(this.state.dragStartPos, pointerEvent)
+      ) {
+        this.callbacks.onLongPress?.(square);
+      }
+    }, this.config.longPressDelay);
+
+    // Set up hover intent for mouse events
+    if (!pointerEvent.isTouch) {
+      this.state.hoverTimeout = window.setTimeout(() => {
+        this.state.currentHover = square;
+        this.callbacks.onHover?.(square);
+      }, this.config.hoverDelay);
+    }
+
+    this.callbacks.onPointerStart?.(pointerEvent, square);
+  };
+
+  handlePointerMove = (
+    event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    square: string | null
+  ) => {
+    const pointerEvent = this.createPointerEvent(event, 'move');
+
+    // Check for drag start
+    if (this.state.dragStartPos && !this.state.isDragging) {
+      const distance = this.getDistance(this.state.dragStartPos, pointerEvent);
+
+      if (distance >= this.config.dragThreshold) {
+        this.state.isDragging = true;
+
+        // Clear long press timeout since we're dragging
+        if (this.state.longPressTimeout) {
+          clearTimeout(this.state.longPressTimeout);
+          this.state.longPressTimeout = null;
+        }
+
+        this.callbacks.onDragStart?.(pointerEvent, square);
+      }
+    }
+
+    // Update drag state
+    if (this.state.isDragging) {
+      pointerEvent.isDrag = true;
+      pointerEvent.dragDistance = this.state.dragStartPos
+        ? this.getDistance(this.state.dragStartPos, pointerEvent)
+        : 0;
+
+      this.callbacks.onDrag?.(pointerEvent, square);
+    }
+
+    // Update hover for mouse events
+    if (!pointerEvent.isTouch && this.state.currentHover !== square) {
+      // Clear existing hover timeout
+      if (this.state.hoverTimeout) {
+        clearTimeout(this.state.hoverTimeout);
+      }
+
+      // Set new hover timeout
+      this.state.hoverTimeout = window.setTimeout(() => {
+        this.state.currentHover = square;
+        this.callbacks.onHover?.(square);
+      }, this.config.hoverDelay);
+    }
+
+    this.callbacks.onPointerMove?.(pointerEvent, square);
+  };
+
+  handlePointerEnd = (
+    event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    square: string | null
+  ) => {
+    const pointerEvent = this.createPointerEvent(event, 'end');
+
+    // Clear timeouts
+    if (this.state.hoverTimeout) {
+      clearTimeout(this.state.hoverTimeout);
+      this.state.hoverTimeout = null;
+    }
+
+    if (this.state.longPressTimeout) {
+      clearTimeout(this.state.longPressTimeout);
+      this.state.longPressTimeout = null;
+    }
+
+    // Handle double-tap detection
+    if (pointerEvent.isTouch && this.state.lastTap) {
+      const timeDiff = pointerEvent.timestamp - this.state.lastTap.timestamp;
+      const distance = this.getDistance(this.state.lastTap, pointerEvent);
+
+      if (
+        timeDiff <= this.config.doubleTapDelay &&
+        distance <= this.config.doubleTapThreshold
+      ) {
+        this.callbacks.onDoubleTap?.(square);
+        this.state.lastTap = null; // Prevent triple-tap
+        return;
+      }
+    }
+
+    // Update last tap for double-tap detection
+    if (pointerEvent.isTouch) {
+      this.state.lastTap = {
+        x: pointerEvent.x,
+        y: pointerEvent.y,
+        timestamp: pointerEvent.timestamp,
+      };
+    }
+
+    // Handle drag end
+    if (this.state.isDragging) {
+      pointerEvent.isDrag = true;
+      pointerEvent.dragDistance = this.state.dragStartPos
+        ? this.getDistance(this.state.dragStartPos, pointerEvent)
+        : 0;
+
+      this.callbacks.onDragEnd?.(pointerEvent, square);
+    }
+
+    // Reset drag state
+    this.state.isDragging = false;
+    this.state.dragStartPos = null;
+
+    this.callbacks.onPointerEnd?.(pointerEvent, square);
+  };
+
+  handlePointerCancel = (
+    event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    square: string | null
+  ) => {
+    const pointerEvent = this.createPointerEvent(event, 'cancel');
+
+    // Clear all timeouts
+    if (this.state.hoverTimeout) {
+      clearTimeout(this.state.hoverTimeout);
+      this.state.hoverTimeout = null;
+    }
+
+    if (this.state.longPressTimeout) {
+      clearTimeout(this.state.longPressTimeout);
+      this.state.longPressTimeout = null;
+    }
+
+    // Reset drag state
+    this.state.isDragging = false;
+    this.state.dragStartPos = null;
+
+    this.callbacks.onPointerEnd?.(pointerEvent, square);
+  };
+
+  private createPointerEvent(
+    event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
+    type: PointerEvent['type']
+  ): PointerEvent {
+    const isTouch = 'touches' in event;
+    let x = 0,
+      y = 0;
+    let touches = 0;
+
+    if (isTouch) {
+      const touchEvent = event as React.TouchEvent;
+      const touch = touchEvent.touches[0] || touchEvent.changedTouches[0];
+      if (touch) {
+        x = touch.clientX;
+        y = touch.clientY;
+      }
+      touches = touchEvent.touches.length;
+    } else {
+      const mouseEvent = event as React.MouseEvent;
+      x = mouseEvent.clientX;
+      y = mouseEvent.clientY;
+    }
+
+    return {
+      type,
+      x,
+      y,
+      button: 'button' in event ? event.button : 0,
+      touches,
+      timestamp: Date.now(),
+      isTouch,
+      isDrag: false,
+      dragDistance: 0,
+    };
+  }
+
+  private getDistance(
+    pos1: { x: number; y: number },
+    pos2: { x: number; y: number }
+  ): number {
+    const dx = pos2.x - pos1.x;
+    const dy = pos2.y - pos1.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  cleanup() {
+    if (this.state.hoverTimeout) {
+      clearTimeout(this.state.hoverTimeout);
+    }
+    if (this.state.longPressTimeout) {
+      clearTimeout(this.state.longPressTimeout);
+    }
+  }
+}

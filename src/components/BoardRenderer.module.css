@@ -116,12 +116,127 @@
 }
 
 /* Invalid move shake animation */
-.invalid-move {
-  animation: shake 0.1s ease-in-out 3;
+.invalid-move-shake {
+  animation: shake 0.15s ease-in-out 3;
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-2px); }
-  75% { transform: translateX(2px); }
+  0%, 100% { 
+    transform: translateX(0) translateY(0); 
+  }
+  25% { 
+    transform: translateX(-4px) translateY(-2px); 
+  }
+  50% { 
+    transform: translateX(4px) translateY(2px); 
+  }
+  75% { 
+    transform: translateX(-2px) translateY(-1px); 
+  }
+}
+
+/* Check and checkmate visualizations */
+.check-glow {
+  animation: check-pulse 1s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px #ff4444);
+}
+
+@keyframes check-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px #ff4444);
+  }
+  50% {
+    filter: drop-shadow(0 0 16px #ff4444) drop-shadow(0 0 24px #ff4444);
+  }
+}
+
+.checkmate-glow {
+  animation: checkmate-flash 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px #ff0000);
+}
+
+@keyframes checkmate-flash {
+  0%, 100% {
+    filter: drop-shadow(0 0 12px #ff0000);
+    opacity: 1;
+  }
+  50% {
+    filter: drop-shadow(0 0 20px #ff0000) drop-shadow(0 0 30px #ff0000);
+    opacity: 0.8;
+  }
+}
+
+/* Legal move dots */
+.legal-move-dot {
+  pointer-events: none;
+  animation: dot-appear 0.2s ease-out;
+}
+
+@keyframes dot-appear {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+}
+
+/* Capture rings */
+.capture-ring {
+  pointer-events: none;
+  animation: ring-appear 0.3s ease-out;
+}
+
+@keyframes ring-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+}
+
+/* Animated pieces during moves */
+.animated-piece {
+  pointer-events: none;
+  z-index: 1000;
+  transition: none;
+}
+
+/* Enhanced board square interactions */
+.boardSquare {
+  transition: all 0.1s ease;
+}
+
+.boardSquare:hover {
+  filter: brightness(1.05) saturate(1.1);
+}
+
+.boardSquare:active {
+  transform: scale(0.98);
+}
+
+/* Touch device optimizations for interactions */
+@media (hover: none) and (pointer: coarse) {
+  .boardSquare:hover {
+    filter: none;
+  }
+  
+  .boardSquare:active {
+    transform: scale(0.95);
+    filter: brightness(1.1);
+  }
+  
+  /* Larger touch targets */
+  .legal-move-dot {
+    r: 12;
+  }
+  
+  .capture-ring {
+    stroke-width: 4;
+  }
 }
