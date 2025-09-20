@@ -172,28 +172,25 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
+    const gameCore = state.gameCoreState as GameCoreState;
+
     // Create move object
     const fromCoords = squareToCoords(from);
-    const piece =
-      state.gameCoreState.position.board[fromCoords.row]?.[fromCoords.col];
+    const piece = gameCore.position.board[fromCoords.row]?.[fromCoords.col];
 
     const move: Move = {
       from,
       to,
       piece: piece || '',
-      color: state.gameCoreState.position.currentTurn,
-      moveNumber: state.gameCoreState.position.moveNumber,
+      color: gameCore.position.currentTurn,
+      moveNumber: gameCore.position.moveNumber,
       notation: `${piece}${from}-${to}`,
     };
 
     console.log('Move object created:', move);
 
     // Validate move using rules engine
-    const validation = validateMove(
-      state.gameCoreState.position,
-      move,
-      state.gameCoreState.rules
-    );
+    const validation = validateMove(gameCore.position, move, gameCore.rules);
 
     console.log('Move validation result:', validation);
 
@@ -203,10 +200,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         // Use promotion options from validation, or fallback to available piece types
         const promotionOptions =
           validation.promotionOptions ||
-          (state.gameCoreState
-            ? Array.from(state.gameCoreState.rules.pieceRules.keys()).filter(
-                symbol =>
-                  !state.gameCoreState.rules.pieceRules.get(symbol)?.isKing
+          (gameCore
+            ? Array.from(gameCore.rules.pieceRules.keys()).filter(
+                symbol => !gameCore.rules.pieceRules.get(symbol)?.isKing
               )
             : []);
         set({
@@ -230,7 +226,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Apply move through reducer
     console.log('Applying move through reducer...');
-    const newGameCoreState = gameReducer(state.gameCoreState, {
+    const newGameCoreState = gameReducer(gameCore, {
       type: 'MAKE_MOVE',
       move,
     });
@@ -437,9 +433,18 @@ function convertBoardToPosition(
     }
 
     // Convert square notation to coordinates
-    // Square notation uses 1-based rows, but we need 0-based for array indexing
-    const col = layoutPiece.square.charCodeAt(0) - 'a'.charCodeAt(0);
-    const row = parseInt(layoutPiece.square[1] || '1', 10) - 1;
+    // Support multi-digit ranks and align top visual row with row index 0
+    const match = (layoutPiece.square || '').match(/^([a-z])(\d+)$/i);
+    if (!match) {
+      console.warn('Invalid square format:', layoutPiece.square, 'skipping');
+      return;
+    }
+    const file: string = (match[1] as string).toLowerCase();
+    const rank: number = parseInt(match[2] as string, 10);
+
+    const col = file.charCodeAt(0) - 'a'.charCodeAt(0);
+    // Builder uses top row = highest rank. Internal row 0 should be the top.
+    const row = board.size.rows - rank;
 
     // Ensure coordinates are within bounds
     if (
