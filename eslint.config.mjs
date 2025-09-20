@@ -20,6 +20,7 @@ const eslintConfig = [
       'coverage/**/*',
       '*.config.js',
       '*.config.mjs',
+      'convex/_generated/**/*',
     ],
   },
   {
