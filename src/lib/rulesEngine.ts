@@ -160,7 +160,7 @@ export function validateMove(
       isValid: false,
       reason: 'Promotion required',
       isPromotion: true,
-      promotionOptions: pieceRule.promotionOptions || ['Q', 'R', 'B', 'N'],
+      promotionOptions: pieceRule.promotionOptions || [],
     };
   }
 
@@ -345,16 +345,18 @@ function checkPromotion(
     return false;
   }
 
-  // Check if pawn reaches the end of the board
+  // Check if piece reaches the end of the board for promotion
   const toCoords = squareToCoords(move.to);
-  const isWhitePawn = move.piece === 'P' && move.color === 'white';
-  const isBlackPawn = move.piece === 'p' && move.color === 'black';
+  const isWhitePiece =
+    move.piece === move.piece.toUpperCase() && move.color === 'white';
+  const isBlackPiece =
+    move.piece === move.piece.toLowerCase() && move.color === 'black';
 
-  if (isWhitePawn && toCoords.row === 0) {
+  if (isWhitePiece && toCoords.row === 0) {
     return true;
   }
 
-  if (isBlackPawn && toCoords.row === rules.boardSize.rows - 1) {
+  if (isBlackPiece && toCoords.row === rules.boardSize.rows - 1) {
     return true;
   }
 

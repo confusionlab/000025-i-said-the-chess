@@ -466,11 +466,9 @@ function applyMoveToPosition(position: Position, move: Move): Position {
       ? position.moveNumber + 1
       : position.moveNumber;
 
-  // Update half move clock
-  const newHalfMoveClock =
-    move.capturedPiece || move.piece.toLowerCase() === 'p'
-      ? 0
-      : position.halfMoveClock + 1;
+  // Update half move clock (reset on capture)
+  // Note: In a full implementation, you'd need access to rules to check for pawn moves
+  const newHalfMoveClock = move.capturedPiece ? 0 : position.halfMoveClock + 1;
 
   return {
     board: newBoard,
@@ -603,7 +601,7 @@ function determineGameStatus(
   // Check for checkmate or stalemate
   if (legalMoves.length === 0) {
     // Determine if king is in check
-    const kingSquare = findKing(position, position.currentTurn);
+    const kingSquare = findKing(position, position.currentTurn, rules);
     if (
       kingSquare &&
       isSquareUnderAttack(position, kingSquare, position.currentTurn, rules)
@@ -615,7 +613,7 @@ function determineGameStatus(
   }
 
   // Check for check
-  const kingSquare = findKing(position, position.currentTurn);
+  const kingSquare = findKing(position, position.currentTurn, rules);
   if (
     kingSquare &&
     isSquareUnderAttack(position, kingSquare, position.currentTurn, rules)
@@ -634,13 +632,24 @@ function determineGameStatus(
 /**
  * Find the king of a specific color
  */
-function findKing(position: Position, color: 'white' | 'black'): string | null {
-  const kingSymbol = color === 'white' ? 'K' : 'k';
-
+function findKing(
+  position: Position,
+  color: 'white' | 'black',
+  rules: GameRules
+): string | null {
+  // Find any piece that is marked as a king in the rules
   for (let row = 0; row < position.board.length; row++) {
     for (let col = 0; col < position.board[row].length; col++) {
-      if (position.board[row][col] === kingSymbol) {
-        return coordsToSquare(row, col);
+      const piece = position.board[row][col];
+      if (piece) {
+        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
+        const isCorrectColor =
+          (color === 'white' && piece === piece.toUpperCase()) ||
+          (color === 'black' && piece === piece.toLowerCase());
+
+        if (pieceRule?.isKing && isCorrectColor) {
+          return coordsToSquare(row, col);
+        }
       }
     }
   }
@@ -801,16 +810,8 @@ function createInitialPosition(rules: GameRules): Position {
     board[row] = new Array(rules.boardSize.cols).fill(null);
   }
 
-  // For standard 8x8, set up initial pieces
-  if (rules.boardSize.rows === 8 && rules.boardSize.cols === 8) {
-    // Black pieces
-    board[0] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
-    board[1] = ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'];
-
-    // White pieces
-    board[6] = ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'];
-    board[7] = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
-  }
+  // Board setup should be handled by the modular board system
+  // This function now only creates an empty board
 
   return {
     board,

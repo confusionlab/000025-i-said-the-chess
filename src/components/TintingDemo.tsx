@@ -25,40 +25,40 @@ const TintingDemo: React.FC = () => {
   const [tintingIntensity, setTintingIntensity] = useState(0.7);
   const [showMimeValidation, setShowMimeValidation] = useState(false);
 
-  // Sample chess position
+  // Sample position for tinting demo (using generic piece symbols)
   const samplePosition = {
-    a1: 'R',
-    b1: 'N',
-    c1: 'B',
-    d1: 'Q',
-    e1: 'K',
-    f1: 'B',
-    g1: 'N',
-    h1: 'R',
-    a2: 'P',
-    b2: 'P',
-    c2: 'P',
-    d2: 'P',
-    e2: 'P',
-    f2: 'P',
-    g2: 'P',
-    h2: 'P',
-    a7: 'p',
-    b7: 'p',
-    c7: 'p',
-    d7: 'p',
-    e7: 'p',
-    f7: 'p',
-    g7: 'p',
-    h7: 'p',
-    a8: 'r',
-    b8: 'n',
-    c8: 'b',
-    d8: 'q',
-    e8: 'k',
-    f8: 'b',
-    g8: 'n',
-    h8: 'r',
+    a1: 'A', // Generic piece A
+    b1: 'B', // Generic piece B
+    c1: 'C', // Generic piece C
+    d1: 'D', // Generic piece D
+    e1: 'E', // Generic piece E
+    f1: 'F', // Generic piece F
+    g1: 'G', // Generic piece G
+    h1: 'H', // Generic piece H
+    a2: 'a', // Generic piece a (lowercase)
+    b2: 'b', // Generic piece b (lowercase)
+    c2: 'c', // Generic piece c (lowercase)
+    d2: 'd', // Generic piece d (lowercase)
+    e2: 'e', // Generic piece e (lowercase)
+    f2: 'f', // Generic piece f (lowercase)
+    g2: 'g', // Generic piece g (lowercase)
+    h2: 'h', // Generic piece h (lowercase)
+    a7: 'a', // Generic piece a (lowercase)
+    b7: 'b', // Generic piece b (lowercase)
+    c7: 'c', // Generic piece c (lowercase)
+    d7: 'd', // Generic piece d (lowercase)
+    e7: 'e', // Generic piece e (lowercase)
+    f7: 'f', // Generic piece f (lowercase)
+    g7: 'g', // Generic piece g (lowercase)
+    h7: 'h', // Generic piece h (lowercase)
+    a8: 'A', // Generic piece A
+    b8: 'B', // Generic piece B
+    c8: 'C', // Generic piece C
+    d8: 'D', // Generic piece D
+    e8: 'E', // Generic piece E
+    f8: 'F', // Generic piece F
+    g8: 'G', // Generic piece G
+    h8: 'H', // Generic piece H
   };
 
   const tintingOptions: TintingOptions = {

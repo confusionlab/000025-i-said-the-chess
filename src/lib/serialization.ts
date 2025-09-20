@@ -279,26 +279,12 @@ export function validateFEN(fen: string): { isValid: boolean; error?: string } {
 
 /**
  * Create initial position for a standard 8x8 chess board
+ * @deprecated This function uses hardcoded chess setup. Use modular board system instead.
  */
 export function createInitialPosition(): Position {
-  return {
-    board: [
-      ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
-      ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
-      [null, null, null, null, null, null, null, null],
-      [null, null, null, null, null, null, null, null],
-      [null, null, null, null, null, null, null, null],
-      [null, null, null, null, null, null, null, null],
-      ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
-      ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'],
-    ],
-    currentTurn: 'white',
-    moveNumber: 1,
-    halfMoveClock: 0,
-    enPassantTarget: null,
-    castlingRights: {
-      white: { kingside: true, queenside: true },
-      black: { kingside: true, queenside: true },
-    },
-  };
+  // This function is deprecated and should not be used
+  // Board setup should be handled by the modular board system
+  throw new Error(
+    'createInitialPosition() is deprecated. Use modular board system instead.'
+  );
 }
