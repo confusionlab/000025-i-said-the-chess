@@ -14,13 +14,18 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,yml,yaml}": [
-      "prettier --write"
-    ]
+    "lint-staged": {
+      "ignore": [
+        "convex/_generated/**"
+      ],
+      "*.{ts,tsx,js,jsx}": [
+        "eslint --fix",
+        "prettier --write"
+      ],
+      "*.{json,md,yml,yaml}": [
+        "prettier --write"
+      ]
+    }
   },
   "dependencies": {
     "convex": "^1.27.1",
@@ -40,6 +45,7 @@
     "@typescript-eslint/parser": "^8.44.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.3",
+    "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.6",
     "prettier": "^3.6.2",

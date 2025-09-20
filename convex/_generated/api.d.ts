@@ -12,15 +12,15 @@ import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
-} from 'convex/server';
-import type * as assets from '../assets.js';
-import type * as boards from '../boards.js';
-import type * as effects from '../effects.js';
-import type * as featureFlags from '../featureFlags.js';
-import type * as gameStates from '../gameStates.js';
-import type * as pieces from '../pieces.js';
-import type * as seedEffects from '../seedEffects.js';
-import type * as seedPieces from '../seedPieces.js';
+} from "convex/server";
+import type * as assets from "../assets.js";
+import type * as boards from "../boards.js";
+import type * as effects from "../effects.js";
+import type * as featureFlags from "../featureFlags.js";
+import type * as gameStates from "../gameStates.js";
+import type * as pieces from "../pieces.js";
+import type * as seedEffects from "../seedEffects.js";
+import type * as seedPieces from "../seedPieces.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -42,9 +42,9 @@ declare const fullApi: ApiFromModules<{
 }>;
 export declare const api: FilterApi<
   typeof fullApi,
-  FunctionReference<any, 'public'>
+  FunctionReference<any, "public">
 >;
 export declare const internal: FilterApi<
   typeof fullApi,
-  FunctionReference<any, 'internal'>
+  FunctionReference<any, "internal">
 >;
