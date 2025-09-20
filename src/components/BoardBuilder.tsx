@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation } from 'convex/react';
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
@@ -14,9 +14,9 @@ interface BoardBuilderProps {
 
 interface BoardLayout {
   square: string;
-  pieceTypeId: Id<'piece_types'>;
+  piece_type_id: Id<'piece_types'>;
   color: 'white' | 'black';
-  initialStatus?: string;
+  initial_status?: string;
 }
 
 interface BoardSize {
@@ -35,9 +35,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   const [promotionRules, setPromotionRules] = useState<
     Record<string, string[]>
   >({});
-  const [selectedPiece, setSelectedPiece] = useState<Id<'piece_types'> | null>(
-    null
-  );
   const [draggedPiece, setDraggedPiece] = useState<{
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black';
@@ -61,18 +58,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       setPromotionRules(existingBoard.promotion_rules || {});
     }
   }, [existingBoard]);
-
-  // Generate board squares
-  const boardSquares = useMemo(() => {
-    const squares: string[] = [];
-    for (let row = 0; row < boardSize.rows; row++) {
-      for (let col = 0; col < boardSize.cols; col++) {
-        const square = `${String.fromCharCode(97 + col)}${boardSize.rows - row}`;
-        squares.push(square);
-      }
-    }
-    return squares;
-  }, [boardSize]);
 
   // Get piece at square
   const getPieceAtSquare = useCallback(
@@ -100,8 +85,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
     // Check for exactly one king per color
     if (pieces) {
-      const kingPieces = pieces.filter(piece => piece.is_king);
-
       for (const color of ['white', 'black'] as const) {
         const colorKings = layout.filter(piece => {
           const pieceType = pieces.find(p => p._id === piece.piece_type_id);
@@ -134,7 +117,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         // Add new piece
         const newPiece: BoardLayout = {
           square,
-          pieceTypeId: draggedPiece.pieceTypeId,
+          piece_type_id: draggedPiece.pieceTypeId,
           color: draggedPiece.color,
         };
         setLayout(prev => [...prev, newPiece]);
@@ -150,11 +133,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     },
     []
   );
-
-  // Handle piece drag end
-  const handlePieceDragEnd = useCallback(() => {
-    setDraggedPiece(null);
-  }, []);
 
   // Handle save
   const handleSave = useCallback(async () => {
@@ -193,6 +171,31 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     validateBoard,
   ]);
 
+  // Get piece symbol
+  const getPieceSymbol = useCallback(
+    (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
+      if (!pieces) return '?';
+
+      const pieceType = pieces.find(p => p._id === pieceTypeId);
+      if (!pieceType) return '?';
+
+      // Use piece symbols from the piece definition or fallback to chess symbols
+      const symbols: Record<string, { white: string; black: string }> = {
+        King: { white: '♔', black: '♚' },
+        Queen: { white: '♕', black: '♛' },
+        Rook: { white: '♖', black: '♜' },
+        Bishop: { white: '♗', black: '♝' },
+        Knight: { white: '♘', black: '♞' },
+        Pawn: { white: '♙', black: '♟' },
+      };
+
+      return (
+        symbols[pieceType.name]?.[color] || (color === 'white' ? '♔' : '♚')
+      );
+    },
+    [pieces]
+  );
+
   // Render board square
   const renderSquare = (square: string, row: number, col: number) => {
     const piece = getPieceAtSquare(square);
@@ -211,11 +214,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         onClick={() => handleSquareClick(square)}
         title={square}
       >
-        {piece && pieces && (
-          <span className="text-2xl">
-            {pieces.find(p => p._id === piece.piece_type_id)?.is_king
-              ? '♔'
-              : '♟'}
+        {piece && (
+          <span
+            className="text-2xl"
+            title={`${piece.color} ${pieces?.find(p => p._id === piece.piece_type_id)?.name || 'piece'}`}
+          >
+            {getPieceSymbol(piece.piece_type_id, piece.color)}
           </span>
         )}
       </div>
@@ -398,10 +402,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                         key={piece._id}
                         className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
                         onClick={() => handlePieceDragStart(piece._id, 'white')}
-                        title={`Drag to place ${piece.name} on board`}
+                        title={`Click to place ${piece.name} on board`}
                       >
                         <div className="text-center">
-                          <div className="text-2xl mb-1">♔</div>
+                          <div className="text-2xl mb-1">
+                            {getPieceSymbol(piece._id, 'white')}
+                          </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
                             {piece.name}
                           </div>
@@ -421,10 +427,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                         key={`black-${piece._id}`}
                         className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
                         onClick={() => handlePieceDragStart(piece._id, 'black')}
-                        title={`Drag to place ${piece.name} on board`}
+                        title={`Click to place ${piece.name} on board`}
                       >
                         <div className="text-center">
-                          <div className="text-2xl mb-1">♚</div>
+                          <div className="text-2xl mb-1">
+                            {getPieceSymbol(piece._id, 'black')}
+                          </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
                             {piece.name}
                           </div>

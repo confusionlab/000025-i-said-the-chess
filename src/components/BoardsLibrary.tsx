@@ -23,6 +23,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   onEdit,
 }) => {
   const board = useQuery(api.boards.get, { id: boardId });
+  const pieces = useQuery(api.pieces.list);
   const removeBoard = useMutation(api.boards.remove);
 
   if (!board) {
@@ -141,24 +142,57 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
           Board Layout
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {board.layout.map((piece, index) => (
-            <div
-              key={index}
-              className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
-            >
-              <div className="w-8 h-8 bg-white dark:bg-gray-600 rounded flex items-center justify-center">
-                <span className="text-sm">♟</span>
+          {board.layout.map((piece, index) => {
+            // Get piece symbol using actual piece data
+            const getPieceSymbol = (
+              pieceTypeId: string,
+              color: 'white' | 'black'
+            ) => {
+              if (!pieces) return color === 'white' ? '♔' : '♚';
+
+              const pieceType = pieces.find(p => p._id === pieceTypeId);
+              if (!pieceType) return color === 'white' ? '♔' : '♚';
+
+              const symbols: Record<string, { white: string; black: string }> =
+                {
+                  King: { white: '♔', black: '♚' },
+                  Queen: { white: '♕', black: '♛' },
+                  Rook: { white: '♖', black: '♜' },
+                  Bishop: { white: '♗', black: '♝' },
+                  Knight: { white: '♘', black: '♞' },
+                  Pawn: { white: '♙', black: '♟' },
+                };
+
+              return (
+                symbols[pieceType.name]?.[color] ||
+                (color === 'white' ? '♔' : '♚')
+              );
+            };
+
+            const pieceType = pieces?.find(p => p._id === piece.piece_type_id);
+            const pieceName = pieceType?.name || 'Unknown';
+
+            return (
+              <div
+                key={index}
+                className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+              >
+                <div className="w-8 h-8 bg-white dark:bg-gray-600 rounded flex items-center justify-center">
+                  <span className="text-sm">
+                    {getPieceSymbol(piece.piece_type_id, piece.color)}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {piece.square}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {piece.color} {pieceName}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {piece.square}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {piece.color} piece
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
