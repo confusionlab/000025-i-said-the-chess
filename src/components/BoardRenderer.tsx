@@ -12,13 +12,7 @@
 
 'use client';
 
-import React, {
-  useRef,
-  useEffect,
-  useCallback,
-  useMemo,
-  useState,
-} from 'react';
+import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 
 import { InteractionManager } from '@/lib/interactionLayer';
 import { coordsToSquare } from '@/lib/serialization';
@@ -99,9 +93,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     lastUpdate: 0,
   });
 
-  // Force re-render when caches update
-  const [, setRenderTick] = useState(0);
-
   const animationFrameRef = useRef<number | undefined>(undefined);
   const lastRenderTimeRef = useRef<number>(0);
 
@@ -135,48 +126,39 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     return cache;
   }, [boardSize, squareSize, darkSquareColor, lightSquareColor]);
 
-  // Update pieces cache when position changes
-  useEffect(() => {
-    const cache = gridCacheRef.current;
-    cache.pieces.clear();
-
+  // Derive pieces from position
+  const piecesEntries = useMemo(() => {
+    const entries: Array<[
+      string,
+      { symbol: string; color: string }
+    ]> = [];
     for (const [square, piece] of Object.entries(position)) {
       if (piece && piece !== '--' && typeof piece === 'string') {
-        cache.pieces.set(square, {
-          symbol: piece,
-          color: piece === piece.toUpperCase() ? 'white' : 'black',
-        });
+        entries.push([
+          square,
+          {
+            symbol: piece,
+            color: piece === piece.toUpperCase() ? 'white' : 'black',
+          },
+        ]);
       }
     }
-
-    cache.lastUpdate = Date.now();
-    setRenderTick(t => t + 1);
+    return entries;
   }, [position]);
 
-  // Update highlights cache
-  useEffect(() => {
-    const cache = gridCacheRef.current;
-    cache.highlights.clear();
-
-    // Selection highlight
+  // Derive highlights from props
+  const highlightsEntries = useMemo(() => {
+    const map = new Map<string, string>();
     if (selectedSquare) {
-      cache.highlights.set(selectedSquare, selectionColor);
+      map.set(selectedSquare, selectionColor);
     }
-
-    // Legal moves highlight
     legalMoves.forEach(square => {
-      if (!cache.highlights.has(square)) {
-        cache.highlights.set(square, legalMoveColor);
-      }
+      if (!map.has(square)) map.set(square, legalMoveColor);
     });
-
-    // Additional highlights
     highlightedSquares.forEach(square => {
-      cache.highlights.set(square, highlightColor);
+      map.set(square, highlightColor);
     });
-
-    cache.lastUpdate = Date.now();
-    setRenderTick(t => t + 1);
+    return Array.from(map.entries());
   }, [
     selectedSquare,
     legalMoves,
@@ -505,7 +487,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
         {/* Highlight layer */}
         <g className={styles['highlights']}>
-          {Array.from(gridCacheRef.current.highlights.entries()).map(
+          {highlightsEntries.map(
             ([square, color]) => {
               const squareData = gridCache.squares.get(square);
               if (!squareData) return null;
@@ -531,18 +513,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
         {/* Pieces */}
         <g className={styles['pieces']}>
-          {(() => {
-            const pieces = Array.from(gridCacheRef.current.pieces.entries());
-            console.log('BoardRenderer rendering pieces:', {
-              piecesCount: pieces.length,
-              pieces: pieces.map(([square, piece]) => ({
-                square,
-                symbol: piece.symbol,
-                color: piece.color,
-              })),
-            });
-            return pieces;
-          })().map(([square, piece]) => {
+          {piecesEntries.map(([square, piece]) => {
             const squareData = gridCache.squares.get(square);
             if (!squareData) return null;
 
