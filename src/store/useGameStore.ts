@@ -385,8 +385,8 @@ function convertBoardToPosition(
     const rank: number = parseInt(match[2] as string, 10);
 
     const col = file.charCodeAt(0) - 'a'.charCodeAt(0);
-    // Align with squareToCoords/coordsToSquare: row index 0 corresponds to rank 1
-    const row = rank - 1;
+    // Builder uses top row = highest rank. Internal row 0 should be the top.
+    const row = board.size.rows - rank;
 
     // Ensure coordinates are within bounds
     if (
