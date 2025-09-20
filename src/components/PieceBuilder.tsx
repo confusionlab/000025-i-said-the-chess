@@ -4,6 +4,9 @@ import { useQuery, useMutation } from 'convex/react';
 import React, { useState, useCallback, useEffect } from 'react';
 
 import EffectsTab from './EffectsTab';
+import AssetUploader from './AssetUploader';
+import { ProcessedAsset } from '@/lib/assetManager';
+import { TintingOptions } from '@/lib/tintingEngine';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
@@ -40,13 +43,28 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
   const [artAssetId, setArtAssetId] = useState<Id<'assets'> | undefined>();
+  const [selectedAsset, setSelectedAsset] = useState<ProcessedAsset | null>(
+    null
+  );
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [tintingOptions, setTintingOptions] = useState<TintingOptions>({
+    mode: 'overlay',
+    intensity: 0.7,
+    preserveAlpha: true,
+    preserveSaturation: false,
+  });
 
   const existingPiece = useQuery(
     api.pieces.get,
     pieceId ? { id: pieceId } : 'skip'
   );
+  const existingAsset = useQuery(
+    api.assets.get,
+    artAssetId ? { id: artAssetId } : 'skip'
+  );
   const createPiece = useMutation(api.pieces.create);
   const updatePiece = useMutation(api.pieces.update);
+  const createAsset = useMutation(api.assets.create);
 
   // Load existing piece data
   useEffect(() => {
@@ -88,6 +106,39 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         firstMove: newFirstMove,
       };
     });
+  }, []);
+
+  const handleAssetUpload = useCallback(
+    async (asset: ProcessedAsset) => {
+      setUploadError(null);
+      setSelectedAsset(asset);
+
+      try {
+        // Create asset in Convex
+        const assetId = await createAsset({
+          url: asset.url,
+          thumb256Url: asset.thumbnails.find(t => t.size.width === 256)?.url,
+          thumb128Url: asset.thumbnails.find(t => t.size.width === 128)?.url,
+          mime: asset.metadata.mimeType,
+          width: asset.metadata.width,
+          height: asset.metadata.height,
+          contentHash: asset.metadata.contentHash,
+          originalName: asset.metadata.originalName,
+          fileSize: asset.metadata.fileSize,
+          metadata: asset.metadata,
+        });
+
+        setArtAssetId(assetId);
+      } catch (error) {
+        console.error('Error creating asset:', error);
+        setUploadError('Failed to upload asset. Please try again.');
+      }
+    },
+    [createAsset]
+  );
+
+  const handleAssetError = useCallback((error: string) => {
+    setUploadError(error);
   }, []);
 
   const handleSave = async () => {
@@ -421,24 +472,198 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   Piece Artwork
                 </h4>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Upload custom artwork or use the default piece symbol.
+                  Upload custom artwork for your piece. Supports PNG and SVG
+                  formats with automatic thumbnail generation.
                 </p>
               </div>
 
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-8 text-center">
-                <div className="w-32 h-32 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <span className="text-6xl">{isKing ? '♔' : '♟️'}</span>
+              {/* Current Asset Display */}
+              {existingAsset && (
+                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                      {existingAsset.thumb_128_url ? (
+                        <img
+                          src={existingAsset.thumb_128_url}
+                          alt="Piece artwork"
+                          className="w-full h-full object-contain rounded"
+                        />
+                      ) : (
+                        <span className="text-2xl">{isKing ? '♔' : '♟️'}</span>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <h5 className="font-medium text-green-900 dark:text-green-100">
+                        Current Artwork
+                      </h5>
+                      <p className="text-sm text-green-700 dark:text-green-300">
+                        {existingAsset.original_name || 'Custom artwork'}
+                        {existingAsset.width &&
+                          existingAsset.height &&
+                          ` (${existingAsset.width}×${existingAsset.height})`}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Art upload feature will be implemented in a future update
-                </p>
-                <button
-                  disabled
-                  className="bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400 px-4 py-2 rounded-lg cursor-not-allowed"
-                >
-                  Upload Artwork (Coming Soon)
-                </button>
+              )}
+
+              {/* Asset Uploader */}
+              <div className="space-y-4">
+                <h5 className="font-medium text-gray-900 dark:text-gray-100">
+                  {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
+                </h5>
+
+                <AssetUploader
+                  onUpload={handleAssetUpload}
+                  onError={handleAssetError}
+                  maxFileSize={5 * 1024 * 1024} // 5MB
+                  allowedMimeTypes={['image/png', 'image/svg+xml']}
+                  maxWidth={512}
+                  maxHeight={512}
+                  className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg"
+                />
+
+                {uploadError && (
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+                    <p className="text-sm text-red-700 dark:text-red-300">
+                      {uploadError}
+                    </p>
+                  </div>
+                )}
+
+                {selectedAsset && (
+                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                    <h6 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                      Upload Preview
+                    </h6>
+                    <div className="grid grid-cols-2 gap-4">
+                      {selectedAsset.thumbnails.map((thumb, index) => (
+                        <div key={index} className="space-y-2">
+                          <div className="w-full h-20 bg-white dark:bg-gray-700 rounded border flex items-center justify-center">
+                            <img
+                              src={thumb.dataUrl}
+                              alt={`Thumbnail ${thumb.size.width}x${thumb.size.height}`}
+                              className="max-w-full max-h-full object-contain"
+                            />
+                          </div>
+                          <p className="text-xs text-center text-blue-700 dark:text-blue-300">
+                            {thumb.size.width}×{thumb.size.height}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Tinting Controls */}
+              <div className="space-y-4">
+                <h5 className="font-medium text-gray-900 dark:text-gray-100">
+                  Piece Tinting (Optional)
+                </h5>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Apply color tinting to your piece artwork for team
+                  identification or visual effects.
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Tinting Mode
+                    </label>
+                    <select
+                      value={tintingOptions.mode}
+                      onChange={e =>
+                        setTintingOptions(prev => ({
+                          ...prev,
+                          mode: e.target.value as TintingOptions['mode'],
+                        }))
+                      }
+                      className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    >
+                      <option value="overlay">Overlay</option>
+                      <option value="multiply">Multiply</option>
+                      <option value="screen">Screen</option>
+                      <option value="soft-light">Soft Light</option>
+                      <option value="hard-light">Hard Light</option>
+                      <option value="color-dodge">Color Dodge</option>
+                      <option value="color-burn">Color Burn</option>
+                      <option value="darken">Darken</option>
+                      <option value="lighten">Lighten</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Intensity:{' '}
+                      {Math.round((tintingOptions.intensity || 0.7) * 100)}%
+                    </label>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={tintingOptions.intensity || 0.7}
+                      onChange={e =>
+                        setTintingOptions(prev => ({
+                          ...prev,
+                          intensity: parseFloat(e.target.value),
+                        }))
+                      }
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-4">
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={tintingOptions.preserveAlpha || true}
+                      onChange={e =>
+                        setTintingOptions(prev => ({
+                          ...prev,
+                          preserveAlpha: e.target.checked,
+                        }))
+                      }
+                      className="rounded"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      Preserve Alpha (transparency)
+                    </span>
+                  </label>
+
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={tintingOptions.preserveSaturation || false}
+                      onChange={e =>
+                        setTintingOptions(prev => ({
+                          ...prev,
+                          preserveSaturation: e.target.checked,
+                        }))
+                      }
+                      className="rounded"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      Preserve Saturation
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Default Piece Symbol */}
+              {!existingAsset && (
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 text-center">
+                  <div className="w-24 h-24 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center mx-auto mb-3">
+                    <span className="text-4xl">{isKing ? '♔' : '♟️'}</span>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Default piece symbol will be used if no custom artwork is
+                    uploaded
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
