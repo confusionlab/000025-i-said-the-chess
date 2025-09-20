@@ -218,31 +218,26 @@ function isValidPieceMovement(
   const piece = position.board[fromCoords.row][fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
-  // Calculate relative movement
-  let deltaRow = toCoords.row - fromCoords.row;
-  const deltaCol = toCoords.col - fromCoords.col;
-
-  // For black pieces, invert the row direction
-  if (isBlack) {
-    deltaRow = -deltaRow;
-  }
-
-  // Get pattern for validation
-  const pattern = pieceRule.movement.pattern;
-
-  // Use original deltaRow and deltaCol before black piece inversion
+  // Calculate relative movement (same as in generatePieceMoves)
   const originalDeltaRow = toCoords.row - fromCoords.row;
   const originalDeltaCol = toCoords.col - fromCoords.col;
 
-  // Normalize the direction vector to get unit direction
-  const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  // For infinite ray validation, we need to use the same direction logic as generatePieceMoves
+  // The key insight is that for black pieces, the pattern coordinates are inverted
+  // So we need to invert the direction for black pieces when checking infinite rays
+  let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+  let stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
 
-  // For black pieces, invert the row direction when checking pattern
-  let patternRow = stepRow;
+  // For black pieces, invert the row direction to match the pattern coordinate system
   if (isBlack) {
-    patternRow = -patternRow;
+    stepRow = -stepRow;
   }
+
+  // For pattern checking, use the same logic
+  let patternRow = stepRow;
+
+  // Get pattern for validation
+  const pattern = pieceRule.movement.pattern;
 
   // Check if pattern allows movement in this direction (at distance 1)
   const directionPatternRow = patternRow + 2;
@@ -265,18 +260,34 @@ function isValidPieceMovement(
 
   // Check if this direction has infinite rays enabled
   const directionIndex = getDirectionIndex(stepRow, stepCol);
+  console.log(
+    `isValidPieceMovement: move=${move.from}-${move.to}, stepRow=${stepRow}, stepCol=${stepCol}, directionIndex=${directionIndex}, isBlack=${isBlack}`
+  );
+  console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
+  if (directionIndex !== -1) {
+    console.log(
+      `Direction ${directionIndex} infinite ray enabled:`,
+      pieceRule.movement.infiniteRays[directionIndex]
+    );
+  }
   if (
     directionIndex !== -1 &&
     pieceRule.movement.infiniteRays[directionIndex]
   ) {
+    console.log(
+      `Infinite ray validation for ${move.from}-${move.to}: direction ${directionIndex} enabled`
+    );
+    const pathBlocked = isPathBlocked(position, move.from, move.to);
+    console.log(`Path blocked: ${pathBlocked}, returning ${!pathBlocked}`);
     // This is an infinite ray direction - check for blocking pieces along the path
-    return !isPathBlocked(position, move.from, move.to);
+    return !pathBlocked;
   }
 
   // For non-infinite ray pieces, check pattern at specific distance
   // Convert to pattern coordinates (center is 2,2)
-  const specificPatternRow = deltaRow + 2;
-  const specificPatternCol = deltaCol + 2;
+  // Use the original deltaRow and deltaCol for distance calculation
+  const specificPatternRow = originalDeltaRow + 2;
+  const specificPatternCol = originalDeltaCol + 2;
 
   // Check if movement is within pattern bounds
   if (
@@ -576,6 +587,11 @@ export function generateLegalMoves(
             });
             if (validation.isValid) {
               legalMoves.push(move);
+            } else {
+              console.log(
+                `Move ${move.from}-${move.to} is invalid:`,
+                validation.error
+              );
             }
           }
         }
@@ -602,6 +618,12 @@ function generatePieceMoves(
   const piece = position.board[fromCoords.row][fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
+  console.log(
+    `generatePieceMoves called for piece ${piece} at ${fromSquare}, isBlack=${isBlack}`
+  );
+  console.log(`PieceRule:`, pieceRule);
+  console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
+
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
     return generatePieceMovesWithFirstMove(
@@ -623,17 +645,33 @@ function generatePieceMoves(
           continue;
         }
 
-        // For black pieces, invert the row direction
+        // Store original deltaRow for direction index calculation
+        const originalDeltaRow = deltaRow;
+
+        // For black pieces, invert the row direction for movement
         if (isBlack) {
           deltaRow = -deltaRow;
         }
 
-        // Check if this direction has infinite rays enabled
-        const directionIndex = getDirectionIndex(deltaRow, deltaCol);
+        // Check if this direction has infinite rays enabled (use original direction)
+        const directionIndex = getDirectionIndex(originalDeltaRow, deltaCol);
+        console.log(
+          `Direction check: originalDeltaRow=${originalDeltaRow}, deltaCol=${deltaCol}, directionIndex=${directionIndex}, isBlack=${isBlack}`
+        );
+        console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
+        if (directionIndex !== -1) {
+          console.log(
+            `Direction ${directionIndex} infinite ray enabled:`,
+            pieceRule.movement.infiniteRays[directionIndex]
+          );
+        }
         if (
           directionIndex !== -1 &&
           pieceRule.movement.infiniteRays[directionIndex]
         ) {
+          console.log(
+            `Generating infinite ray moves for direction ${directionIndex}, deltaRow=${deltaRow}, deltaCol=${deltaCol}`
+          );
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
           let currentCol = fromCoords.col + deltaCol;
@@ -645,10 +683,12 @@ function generatePieceMoves(
             currentCol < rules.boardSize.cols
           ) {
             const toSquare = coordsToSquare(currentRow, currentCol);
+            console.log(`Adding infinite ray move: ${toSquare}`);
             possibleMoves.push(toSquare);
 
             // Stop if we hit a piece (but include the capture square)
             if (position.board[currentRow]?.[currentCol] !== null) {
+              console.log(`Hit piece at ${toSquare}, stopping ray`);
               break;
             }
 
@@ -674,6 +714,8 @@ function generatePieceMoves(
     }
   }
 
+  console.log(`Generated possible moves for ${fromSquare} :`, possibleMoves);
+  console.log(`Total moves generated: ${possibleMoves.length}`);
   return possibleMoves;
 }
 
