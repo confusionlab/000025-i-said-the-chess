@@ -6,7 +6,7 @@ export default defineSchema({
     name: v.string(),
     movement: v.object({
       pattern: v.array(v.array(v.number())), // 5x5 grid pattern
-      infiniteRays: v.boolean(),
+      infiniteRays: v.union(v.boolean(), v.array(v.boolean())), // Support both boolean and array formats during migration
       canJump: v.boolean(),
       firstMove: v.optional(v.array(v.array(v.number()))),
     }),

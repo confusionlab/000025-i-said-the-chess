@@ -10,7 +10,7 @@ interface PieceType {
   name: string;
   movement: {
     pattern: number[][];
-    infiniteRays: boolean;
+    infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
     canJump: boolean;
     firstMove?: number[][];
   };

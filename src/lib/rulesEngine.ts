@@ -11,6 +11,32 @@ import {
   coordsToSquare,
 } from './serialization';
 
+// Direction constants for infinite rays
+// [up, down, left, right, up-left, up-right, down-left, down-right]
+const DIRECTION_VECTORS = [
+  [-1, 0], // up
+  [1, 0], // down
+  [0, -1], // left
+  [0, 1], // right
+  [-1, -1], // up-left
+  [-1, 1], // up-right
+  [1, -1], // down-left
+  [1, 1], // down-right
+];
+
+/**
+ * Convert a direction vector to a direction index for infinite rays array
+ */
+function getDirectionIndex(stepRow: number, stepCol: number): number {
+  for (let i = 0; i < DIRECTION_VECTORS.length; i++) {
+    const [vectorRow, vectorCol] = DIRECTION_VECTORS[i];
+    if (vectorRow === stepRow && vectorCol === stepCol) {
+      return i;
+    }
+  }
+  return -1; // Invalid direction
+}
+
 export interface GameRules {
   // Board constraints
   boardSize: { rows: number; cols: number };
@@ -37,7 +63,7 @@ export interface PieceRule {
   symbol: string;
   movement: {
     pattern: number[][]; // 5x5 grid pattern
-    infiniteRays: boolean;
+    infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
     canJump: boolean;
     firstMove?: number[][];
   };
@@ -204,57 +230,66 @@ function isValidPieceMovement(
   // Get pattern for validation
   const pattern = pieceRule.movement.pattern;
 
-  // For infinite rays, check pattern in the direction only (not at specific distance)
-  if (pieceRule.movement.infiniteRays) {
-    // Use original deltaRow and deltaCol before black piece inversion
-    const originalDeltaRow = toCoords.row - fromCoords.row;
-    const originalDeltaCol = toCoords.col - fromCoords.col;
+  // Use original deltaRow and deltaCol before black piece inversion
+  const originalDeltaRow = toCoords.row - fromCoords.row;
+  const originalDeltaCol = toCoords.col - fromCoords.col;
 
-    // Normalize the direction vector to get unit direction
-    const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-    const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  // Normalize the direction vector to get unit direction
+  const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
 
-    // For black pieces, invert the row direction when checking pattern
-    let patternRow = stepRow;
-    if (isBlack) {
-      patternRow = -patternRow;
-    }
+  // For black pieces, invert the row direction when checking pattern
+  let patternRow = stepRow;
+  if (isBlack) {
+    patternRow = -patternRow;
+  }
 
-    // Check if pattern allows movement in this direction (at distance 1)
-    const directionPatternRow = patternRow + 2;
-    const directionPatternCol = stepCol + 2;
+  // Check if pattern allows movement in this direction (at distance 1)
+  const directionPatternRow = patternRow + 2;
+  const directionPatternCol = stepCol + 2;
 
-    // Check if movement is within pattern bounds
-    if (
-      directionPatternRow < 0 ||
-      directionPatternRow >= 5 ||
-      directionPatternCol < 0 ||
-      directionPatternCol >= 5
-    ) {
-      return false;
-    }
+  // Check if movement is within pattern bounds
+  if (
+    directionPatternRow < 0 ||
+    directionPatternRow >= 5 ||
+    directionPatternCol < 0 ||
+    directionPatternCol >= 5
+  ) {
+    return false;
+  }
 
-    // Check if pattern allows this direction
-    if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
-      return false;
-    }
+  // Check if pattern allows this direction
+  if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
+    return false;
+  }
 
-    // Check for blocking pieces along the path
+  // Check if this direction has infinite rays enabled
+  const directionIndex = getDirectionIndex(stepRow, stepCol);
+  if (
+    directionIndex !== -1 &&
+    pieceRule.movement.infiniteRays[directionIndex]
+  ) {
+    // This is an infinite ray direction - check for blocking pieces along the path
     return !isPathBlocked(position, move.from, move.to);
   }
 
   // For non-infinite ray pieces, check pattern at specific distance
   // Convert to pattern coordinates (center is 2,2)
-  const patternRow = deltaRow + 2;
-  const patternCol = deltaCol + 2;
+  const specificPatternRow = deltaRow + 2;
+  const specificPatternCol = deltaCol + 2;
 
   // Check if movement is within pattern bounds
-  if (patternRow < 0 || patternRow >= 5 || patternCol < 0 || patternCol >= 5) {
+  if (
+    specificPatternRow < 0 ||
+    specificPatternRow >= 5 ||
+    specificPatternCol < 0 ||
+    specificPatternCol >= 5
+  ) {
     return false;
   }
 
   // Check if pattern allows this movement
-  if (pattern[patternRow]?.[patternCol] === 0) {
+  if (pattern[specificPatternRow]?.[specificPatternCol] === 0) {
     return false;
   }
 
@@ -413,42 +448,46 @@ function canAttackSquare(
     return false;
   }
 
-  // For infinite rays, check pattern in the direction only (not at specific distance)
-  if (pieceRule.movement.infiniteRays) {
-    // Use original deltaRow and deltaCol before black piece inversion
-    const originalDeltaRow = toCoords.row - fromCoords.row;
-    const originalDeltaCol = toCoords.col - fromCoords.col;
+  // Use original deltaRow and deltaCol before black piece inversion
+  const originalDeltaRow = toCoords.row - fromCoords.row;
+  const originalDeltaCol = toCoords.col - fromCoords.col;
 
-    // Normalize the direction vector to get unit direction
-    const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-    const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  // Normalize the direction vector to get unit direction
+  const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
 
-    // For black pieces, invert the row direction when checking pattern
-    let patternRow = stepRow;
-    if (isBlack) {
-      patternRow = -patternRow;
-    }
+  // For black pieces, invert the row direction when checking pattern
+  let attackPatternRow = stepRow;
+  if (isBlack) {
+    attackPatternRow = -attackPatternRow;
+  }
 
-    // Check if pattern allows movement in this direction (at distance 1)
-    const directionPatternRow = patternRow + 2;
-    const directionPatternCol = stepCol + 2;
+  // Check if pattern allows movement in this direction (at distance 1)
+  const directionPatternRow = attackPatternRow + 2;
+  const directionPatternCol = stepCol + 2;
 
-    // Check if movement is within pattern bounds
-    if (
-      directionPatternRow < 0 ||
-      directionPatternRow >= 5 ||
-      directionPatternCol < 0 ||
-      directionPatternCol >= 5
-    ) {
-      return false;
-    }
+  // Check if movement is within pattern bounds
+  if (
+    directionPatternRow < 0 ||
+    directionPatternRow >= 5 ||
+    directionPatternCol < 0 ||
+    directionPatternCol >= 5
+  ) {
+    return false;
+  }
 
-    // Check if pattern allows this direction
-    if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
-      return false;
-    }
+  // Check if pattern allows this direction
+  if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
+    return false;
+  }
 
-    // Check for blocking pieces along the path
+  // Check if this direction has infinite rays enabled
+  const directionIndex = getDirectionIndex(stepRow, stepCol);
+  if (
+    directionIndex !== -1 &&
+    pieceRule.movement.infiniteRays[directionIndex]
+  ) {
+    // This is an infinite ray direction - check for blocking pieces along the path
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
@@ -589,7 +628,12 @@ function generatePieceMoves(
           deltaRow = -deltaRow;
         }
 
-        if (pieceRule.movement.infiniteRays) {
+        // Check if this direction has infinite rays enabled
+        const directionIndex = getDirectionIndex(deltaRow, deltaCol);
+        if (
+          directionIndex !== -1 &&
+          pieceRule.movement.infiniteRays[directionIndex]
+        ) {
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
           let currentCol = fromCoords.col + deltaCol;

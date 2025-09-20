@@ -11,6 +11,19 @@ import { TintingOptions } from '@/lib/tintingEngine';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
+// Direction constants for infinite rays
+// [up, down, left, right, up-left, up-right, down-left, down-right]
+const DIRECTION_NAMES = [
+  'Up',
+  'Down',
+  'Left',
+  'Right',
+  'Up-Left',
+  'Up-Right',
+  'Down-Left',
+  'Down-Right',
+];
+
 interface PieceBuilderProps {
   pieceId?: Id<'piece_types'> | null;
   onClose: () => void;
@@ -19,7 +32,7 @@ interface PieceBuilderProps {
 
 interface MovementPattern {
   pattern: number[][];
-  infiniteRays: boolean;
+  infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
   canJump: boolean;
   firstMove?: number[][];
 }
@@ -38,7 +51,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     pattern: Array(5)
       .fill(null)
       .map(() => Array(5).fill(0)),
-    infiniteRays: false,
+    infiniteRays: Array(8).fill(false), // 8 directions: [up, down, left, right, up-left, up-right, down-left, down-right]
     canJump: false,
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
@@ -73,7 +86,18 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     if (existingPiece) {
       setName(existingPiece.name);
       setIsKing(existingPiece.is_king);
-      setMovement(existingPiece.movement);
+
+      // Handle migration from boolean infiniteRays to array
+      const movementData = existingPiece.movement;
+      const infiniteRaysArray = Array.isArray(movementData.infiniteRays)
+        ? movementData.infiniteRays
+        : Array(8).fill(movementData.infiniteRays); // Migrate boolean to array
+
+      setMovement({
+        ...movementData,
+        infiniteRays: infiniteRaysArray,
+      });
+
       setEffectTriggers(existingPiece.effect_triggers);
       setArtAssetId(existingPiece.art_asset_id);
     }
@@ -454,26 +478,47 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     </h4>
 
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="space-y-3">
                         <div>
                           <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                             Infinite Rays
                           </label>
                           <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Can move indefinitely in 8 directions until blocked
+                            Select directions where the piece can move
+                            indefinitely until blocked
                           </p>
                         </div>
-                        <input
-                          type="checkbox"
-                          checked={movement.infiniteRays}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              infiniteRays: e.target.checked,
-                            }))
-                          }
-                          className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          {DIRECTION_NAMES.map((directionName, index) => (
+                            <div
+                              key={index}
+                              className="flex items-center space-x-2"
+                            >
+                              <input
+                                type="checkbox"
+                                id={`infinite-ray-${index}`}
+                                checked={movement.infiniteRays[index]}
+                                onChange={e => {
+                                  const newInfiniteRays = [
+                                    ...movement.infiniteRays,
+                                  ];
+                                  newInfiniteRays[index] = e.target.checked;
+                                  setMovement(prev => ({
+                                    ...prev,
+                                    infiniteRays: newInfiniteRays,
+                                  }));
+                                }}
+                                className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                              />
+                              <label
+                                htmlFor={`infinite-ray-${index}`}
+                                className="text-xs text-gray-600 dark:text-gray-400"
+                              >
+                                {directionName}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-between">
@@ -546,7 +591,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         </p>
                         <p>
                           <strong>Infinite Rays:</strong>{' '}
-                          {movement.infiniteRays ? 'Yes' : 'No'}
+                          {movement.infiniteRays.some(ray => ray)
+                            ? movement.infiniteRays
+                                .map((ray, index) =>
+                                  ray ? DIRECTION_NAMES[index] : null
+                                )
+                                .filter(Boolean)
+                                .join(', ')
+                            : 'None'}
                         </p>
                         <p>
                           <strong>Can Jump:</strong>{' '}

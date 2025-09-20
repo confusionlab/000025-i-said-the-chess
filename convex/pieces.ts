@@ -30,7 +30,7 @@ export const create = mutation({
     name: v.string(),
     movement: v.object({
       pattern: v.array(v.array(v.number())),
-      infiniteRays: v.boolean(),
+      infiniteRays: v.union(v.boolean(), v.array(v.boolean())), // Support both formats
       canJump: v.boolean(),
       firstMove: v.optional(v.array(v.array(v.number()))),
     }),
@@ -51,7 +51,7 @@ export const update = mutation({
     movement: v.optional(
       v.object({
         pattern: v.array(v.array(v.number())),
-        infiniteRays: v.boolean(),
+        infiniteRays: v.union(v.boolean(), v.array(v.boolean())), // Support both formats
         canJump: v.boolean(),
         firstMove: v.optional(v.array(v.array(v.number()))),
       })
@@ -71,5 +71,33 @@ export const remove = mutation({
   args: { id: v.id('piece_types') },
   handler: async (ctx, args) => {
     return await ctx.db.delete(args.id);
+  },
+});
+
+/**
+ * Migration function to convert boolean infiniteRays to array format
+ * This should be run once to migrate existing pieces
+ */
+export const migrateInfiniteRays = mutation({
+  args: {},
+  handler: async ctx => {
+    const pieces = await ctx.db.query('piece_types').collect();
+    let migratedCount = 0;
+
+    for (const piece of pieces) {
+      // Check if this piece has the old boolean format
+      if (typeof piece.movement.infiniteRays === 'boolean') {
+        const newInfiniteRays = Array(8).fill(piece.movement.infiniteRays);
+        await ctx.db.patch(piece._id, {
+          movement: {
+            ...piece.movement,
+            infiniteRays: newInfiniteRays,
+          },
+        });
+        migratedCount++;
+      }
+    }
+
+    return { migratedCount, totalPieces: pieces.length };
   },
 });
