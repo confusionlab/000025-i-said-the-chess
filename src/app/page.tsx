@@ -98,6 +98,16 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          {/* Admin Link */}
+          <div className="text-center mt-8">
+            <Link
+              href="/admin"
+              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+            >
+              Admin Panel
+            </Link>
+          </div>
         </main>
       </div>
     </div>
