@@ -156,7 +156,12 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   // Handle double tap (for mobile)
   const handleDoubleTap = useCallback(
     (square: string) => {
-      if (selectedSquare === square && legalMoves.length > 0) {
+      if (
+        selectedSquare === square &&
+        legalMoves.length > 0 &&
+        selectedSquare &&
+        legalMoves[0]
+      ) {
         // Double tap on selected piece - confirm move to first legal move
         makeMove(selectedSquare, legalMoves[0]);
       }
@@ -351,7 +356,11 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         <BoardRenderer
           boardSize={gameBoard.size}
           position={convertPositionToFlat(gameCoreState.position)}
-          squareToPieceTypeId={createSquareToPieceTypeMap(gameBoard)}
+          squareToPieceTypeId={createSquareToPieceTypeMap(
+            gameBoard,
+            gameCoreState.position,
+            pieces || []
+          )}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
@@ -430,15 +439,58 @@ function convertPositionToFlat(position: any): Record<string, string> {
 
 // Helper function to create square-to-piece-type mapping
 function createSquareToPieceTypeMap(
-  board: any
+  _board: any,
+  position: any,
+  pieces: any[]
 ): Map<string, Id<'piece_types'>> {
   const map = new Map<string, Id<'piece_types'>>();
 
-  board.layout.forEach((layoutPiece: any) => {
-    map.set(layoutPiece.square, layoutPiece.piece_type_id);
+  // Create a mapping from piece symbols to piece type IDs
+  const symbolToPieceTypeId = new Map<string, Id<'piece_types'>>();
+  pieces.forEach(piece => {
+    const pieceId = piece._id || piece.id;
+    const symbol = getPieceSymbol(piece, 'white'); // Default to white symbol
+    symbolToPieceTypeId.set(symbol, pieceId);
+    symbolToPieceTypeId.set(symbol.toLowerCase(), pieceId); // Also map lowercase
   });
 
+  // Map current position to piece type IDs
+  for (let row = 0; row < position.board.length; row++) {
+    for (let col = 0; col < position.board[row].length; col++) {
+      const piece = position.board[row][col];
+      if (piece) {
+        const square = String.fromCharCode(97 + col) + (row + 1);
+        const pieceTypeId = symbolToPieceTypeId.get(piece);
+        if (pieceTypeId) {
+          map.set(square, pieceTypeId);
+        }
+      }
+    }
+  }
+
   return map;
+}
+
+// Helper function to get piece symbol from piece data
+function getPieceSymbol(piece: any, color: 'white' | 'black'): string {
+  // This is a simplified mapping - you might need to adjust based on your piece data structure
+  const name = (piece.name || '').toLowerCase();
+  const nameToSymbol: Record<string, string> = {
+    pawn: 'P',
+    rook: 'R',
+    knight: 'N',
+    bishop: 'B',
+    queen: 'Q',
+    king: 'K',
+  };
+
+  let baseSymbol = nameToSymbol[name] || 'P';
+  if (!nameToSymbol[name]) {
+    // Fallback: use first letter, special-case if marked as king
+    baseSymbol = piece.is_king ? 'K' : name[0]?.toUpperCase() || 'P';
+  }
+
+  return color === 'white' ? baseSymbol : baseSymbol.toLowerCase();
 }
 
 export default GameInterface;
