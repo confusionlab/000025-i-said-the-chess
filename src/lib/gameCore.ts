@@ -514,7 +514,9 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
               notation: `${pieceRule.symbol}${fromSquare}-${toSquare}`,
             };
 
-            const validation = validateMove(position, move, rules);
+            const validation = validateMove(position, move, rules, {
+              evaluateEndState: false,
+            });
             if (validation.isValid) {
               legalMoves.push(move);
             }

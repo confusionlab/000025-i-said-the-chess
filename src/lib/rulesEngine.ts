@@ -209,8 +209,10 @@ export function createDefaultRules(): GameRules {
 export function validateMove(
   position: Position,
   move: Move,
-  rules: GameRules
+  rules: GameRules,
+  options?: { evaluateEndState?: boolean }
 ): MoveValidationResult {
+  const evaluateEndState = options?.evaluateEndState !== false;
   // Basic validation
   if (move.color !== position.currentTurn) {
     return { isValid: false, reason: 'Not your turn' };
@@ -275,7 +277,16 @@ export function validateMove(
     return { isValid: false, reason: 'Move would put own king in check' };
   }
 
-  // Check for check/checkmate/stalemate
+  // In lightweight mode (used during move generation), skip expensive end-state evaluation
+  if (!evaluateEndState) {
+    return {
+      isValid: true,
+      isPromotion,
+      promotionOptions: isPromotion ? pieceRule.promotionOptions : undefined,
+    };
+  }
+
+  // Full evaluation: check/checkmate/stalemate
   const opponentCheck = isInCheck(
     newPosition,
     move.color === 'white' ? 'black' : 'white',
@@ -563,7 +574,9 @@ export function generateLegalMoves(
               notation: `${pieceRule.symbol}${fromSquare}-${toSquare}`,
             };
 
-            const validation = validateMove(position, move, rules);
+            const validation = validateMove(position, move, rules, {
+              evaluateEndState: false,
+            });
             if (validation.isValid) {
               legalMoves.push(move);
             }

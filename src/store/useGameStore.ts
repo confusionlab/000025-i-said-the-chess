@@ -1,39 +1,409 @@
 import { create } from 'zustand';
+import { Id } from '@/convex/_generated/dataModel';
+import {
+  GameCoreState,
+  createInitialGameState,
+  gameReducer,
+} from '@/lib/gameCore';
+import { Position, Move, squareToCoords } from '@/lib/serialization';
+import { validateMove, createDefaultRules } from '@/lib/rulesEngine';
 
-interface GameState {
-  // Game state
-  currentPlayer: 'white' | 'black';
-  gameStatus: 'playing' | 'check' | 'checkmate' | 'stalemate';
-  selectedSquare: string | null;
-  legalMoves: string[];
-
-  // Actions
-  setCurrentPlayer: (player: 'white' | 'black') => void;
-  setGameStatus: (
-    status: 'playing' | 'check' | 'checkmate' | 'stalemate'
-  ) => void;
-  setSelectedSquare: (square: string | null) => void;
-  setLegalMoves: (moves: string[]) => void;
-  resetGame: () => void;
+export interface GameBoard {
+  id: Id<'boards'>;
+  name: string;
+  size: {
+    rows: number;
+    cols: number;
+  };
+  layout: Array<{
+    square: string;
+    piece_type_id: Id<'piece_types'>;
+    color: 'white' | 'black';
+    initial_status?: string;
+  }>;
+  promotion_rules?: Record<string, string[]>;
 }
 
-export const useGameStore = create<GameState>(set => ({
-  // Initial state
-  currentPlayer: 'white',
-  gameStatus: 'playing',
-  selectedSquare: null,
-  legalMoves: [],
+export interface GamePiece {
+  id: Id<'piece_types'>;
+  name: string;
+  movement: {
+    pattern: number[][];
+    infiniteRays: boolean;
+    canJump: boolean;
+    firstMove?: number[][];
+  };
+  art_asset_id?: Id<'assets'>;
+  effect_triggers: string[];
+  is_king: boolean;
+}
+
+interface GameState {
+  // Game data
+  gameCoreState: GameCoreState | null;
+  board: GameBoard | null;
+  pieces: Map<Id<'piece_types'>, GamePiece>;
+
+  // UI state
+  selectedSquare: string | null;
+  legalMoves: string[];
+  gameMessage: string;
+  isGameActive: boolean;
+  pendingPromotion: {
+    square: string;
+    piece: string;
+    options: string[];
+  } | null;
+  originalMove: {
+    from: string;
+    to: string;
+    piece: string;
+  } | null;
 
   // Actions
-  setCurrentPlayer: player => set({ currentPlayer: player }),
-  setGameStatus: status => set({ gameStatus: status }),
-  setSelectedSquare: square => set({ selectedSquare: square }),
-  setLegalMoves: moves => set({ legalMoves: moves }),
-  resetGame: () =>
+  initializeGame: (board: GameBoard, pieces: GamePiece[]) => void;
+  makeMove: (from: string, to: string) => void;
+  selectSquare: (square: string) => void;
+  deselectSquare: () => void;
+  undoMove: () => void;
+  resign: (color: 'white' | 'black') => void;
+  resetGame: () => void;
+  setGameMessage: (message: string) => void;
+  setPendingPromotion: (promotion: GameState['pendingPromotion']) => void;
+  promotePiece: (pieceType: string) => void;
+}
+
+export const useGameStore = create<GameState>((set, get) => ({
+  gameCoreState: null,
+  board: null,
+  pieces: new Map(),
+  selectedSquare: null,
+  legalMoves: [],
+  gameMessage: '',
+  isGameActive: false,
+  pendingPromotion: null,
+  originalMove: null,
+
+  initializeGame: (board, pieces) => {
+    try {
+      // Create piece map for quick lookup
+      const pieceMap = new Map<Id<'piece_types'>, GamePiece>();
+      pieces.forEach(piece => {
+        pieceMap.set(piece.id, piece);
+      });
+
+      // Convert board layout to position
+      const position = convertBoardToPosition(board, pieceMap);
+
+      // Create custom rules for this board
+      const rules = createDefaultRules();
+      rules.boardSize = board.size;
+
+      // Create initial game state with custom rules
+      const gameCoreState = createInitialGameState(rules);
+      gameCoreState.position = position;
+
+      // Skip legal moves generation during initialization to avoid infinite recursion
+      // We'll generate them when needed
+      gameCoreState.legalMoves = [];
+
+      set({
+        gameCoreState,
+        board,
+        pieces: pieceMap,
+        selectedSquare: null,
+        legalMoves: [],
+        gameMessage: `${position.currentTurn === 'white' ? 'White' : 'Black'} to move`,
+        isGameActive: true,
+        pendingPromotion: null,
+        originalMove: null,
+      });
+    } catch (error) {
+      console.error('Error initializing game:', error);
+      set({
+        gameCoreState: null,
+        board: null,
+        pieces: new Map(),
+        selectedSquare: null,
+        legalMoves: [],
+        gameMessage: 'Error initializing game',
+        isGameActive: false,
+        pendingPromotion: null,
+        originalMove: null,
+      });
+    }
+  },
+
+  makeMove: (from, to) => {
+    const state = get();
+    if (!state.gameCoreState || !state.isGameActive) return;
+
+    // Create move object
+    const fromCoords = squareToCoords(from);
+    const piece =
+      state.gameCoreState.position.board[fromCoords.row]?.[fromCoords.col];
+
+    const move: Move = {
+      from,
+      to,
+      piece: piece || '',
+      color: state.gameCoreState.position.currentTurn,
+      moveNumber: state.gameCoreState.position.moveNumber,
+      notation: `${piece}${from}-${to}`,
+    };
+
+    // Validate move using rules engine
+    const rules = createDefaultRules();
+    const validation = validateMove(state.gameCoreState.position, move, rules);
+
+    if (!validation.isValid) {
+      if (validation.isPromotion) {
+        // Handle promotion - store the original move
+        const promotionOptions = validation.promotionOptions || [
+          'Q',
+          'R',
+          'B',
+          'N',
+        ];
+        set({
+          pendingPromotion: {
+            square: to,
+            piece: piece || '',
+            options: promotionOptions,
+          },
+          // Store the original move for promotion
+          originalMove: { from, to, piece: piece || '' },
+        });
+        return;
+      } else {
+        // Invalid move
+        set({
+          gameMessage: `Invalid move: ${validation.reason}`,
+        });
+        return;
+      }
+    }
+
+    // Apply move through reducer
+    const newGameCoreState = gameReducer(state.gameCoreState, {
+      type: 'MAKE_MOVE',
+      move,
+    });
+
+    // Update UI state
     set({
-      currentPlayer: 'white',
-      gameStatus: 'playing',
+      gameCoreState: newGameCoreState,
       selectedSquare: null,
       legalMoves: [],
-    }),
+      gameMessage: getGameStatusMessage(newGameCoreState),
+    });
+  },
+
+  selectSquare: square => {
+    const state = get();
+    if (!state.gameCoreState || !state.isGameActive) return;
+
+    const coords = squareToCoords(square);
+    const piece = state.gameCoreState.position.board[coords.row]?.[coords.col];
+
+    if (!piece) {
+      set({ selectedSquare: null, legalMoves: [] });
+      return;
+    }
+
+    // Check if it's the current player's piece
+    const isWhitePiece = piece === piece.toUpperCase();
+    const isCurrentPlayerPiece =
+      (isWhitePiece && state.gameCoreState.position.currentTurn === 'white') ||
+      (!isWhitePiece && state.gameCoreState.position.currentTurn === 'black');
+
+    if (!isCurrentPlayerPiece) {
+      set({ selectedSquare: null, legalMoves: [] });
+      return;
+    }
+
+    // Get legal moves for this piece
+    const legalMoves = getLegalMovesForSquare(state.gameCoreState, square);
+
+    set({
+      selectedSquare: square,
+      legalMoves: legalMoves.map(move => move.to),
+    });
+  },
+
+  deselectSquare: () => {
+    set({ selectedSquare: null, legalMoves: [] });
+  },
+
+  undoMove: () => {
+    const state = get();
+    if (!state.gameCoreState || !state.isGameActive) return;
+
+    const newGameCoreState = gameReducer(state.gameCoreState, {
+      type: 'UNDO_MOVE',
+    });
+
+    set({
+      gameCoreState: newGameCoreState,
+      selectedSquare: null,
+      legalMoves: [],
+      gameMessage: getGameStatusMessage(newGameCoreState),
+    });
+  },
+
+  resign: color => {
+    const state = get();
+    if (!state.gameCoreState || !state.isGameActive) return;
+
+    const newGameCoreState = gameReducer(state.gameCoreState, {
+      type: 'RESIGN',
+      color,
+    });
+
+    set({
+      gameCoreState: newGameCoreState,
+      selectedSquare: null,
+      legalMoves: [],
+      gameMessage: `${color === 'white' ? 'Black' : 'White'} wins by resignation`,
+      isGameActive: false,
+    });
+  },
+
+  resetGame: () => {
+    const state = get();
+    if (!state.board || !state.pieces.size) return;
+
+    // Reinitialize with the same board
+    get().initializeGame(state.board, Array.from(state.pieces.values()));
+  },
+
+  setGameMessage: message => {
+    set({ gameMessage: message });
+  },
+
+  setPendingPromotion: promotion => {
+    set({ pendingPromotion: promotion });
+  },
+
+  promotePiece: pieceType => {
+    const state = get();
+    if (!state.gameCoreState || !state.pendingPromotion || !state.originalMove)
+      return;
+
+    // Create promotion move using the original move
+    const move: Move = {
+      from: state.originalMove.from,
+      to: state.originalMove.to,
+      piece: state.originalMove.piece,
+      color: state.gameCoreState.position.currentTurn,
+      moveNumber: state.gameCoreState.position.moveNumber,
+      notation: `${state.originalMove.piece}${state.originalMove.from}-${state.originalMove.to}=${pieceType}`,
+      promotion: pieceType,
+    };
+
+    // Apply move
+    const newGameCoreState = gameReducer(state.gameCoreState, {
+      type: 'MAKE_MOVE',
+      move,
+    });
+
+    set({
+      gameCoreState: newGameCoreState,
+      selectedSquare: null,
+      legalMoves: [],
+      gameMessage: getGameStatusMessage(newGameCoreState),
+      pendingPromotion: null,
+      originalMove: null,
+    });
+  },
 }));
+
+// Helper functions
+
+function convertBoardToPosition(
+  board: GameBoard,
+  pieces: Map<Id<'piece_types'>, GamePiece>
+): Position {
+  const boardArray: (string | null)[][] = [];
+
+  // Initialize empty board
+  for (let row = 0; row < board.size.rows; row++) {
+    boardArray[row] = new Array(board.size.cols).fill(null);
+  }
+
+  // Place pieces
+  board.layout.forEach(layoutPiece => {
+    const piece = pieces.get(layoutPiece.piece_type_id);
+    if (!piece) {
+      console.warn(
+        'Piece not found for ID:',
+        layoutPiece.piece_type_id,
+        'skipping piece'
+      );
+      return;
+    }
+
+    // Convert square notation to coordinates
+    // Square notation uses 1-based rows, but we need 0-based for array indexing
+    const col = layoutPiece.square.charCodeAt(0) - 'a'.charCodeAt(0);
+    const row = parseInt(layoutPiece.square[1] || '1', 10) - 1;
+
+    // Ensure coordinates are within bounds
+    if (
+      row >= 0 &&
+      row < board.size.rows &&
+      col >= 0 &&
+      col < board.size.cols
+    ) {
+      const pieceSymbol =
+        layoutPiece.color === 'white'
+          ? piece?.name.toUpperCase() || 'P'
+          : piece?.name.toLowerCase() || 'p';
+
+      if (boardArray[row]) {
+        boardArray[row][col] = pieceSymbol;
+      }
+    } else {
+      console.warn(
+        `Invalid coordinates for piece ${layoutPiece.square}: (${row},${col})`
+      );
+    }
+  });
+
+  return {
+    board: boardArray,
+    currentTurn: 'white',
+    moveNumber: 1,
+    halfMoveClock: 0,
+    enPassantTarget: null,
+    castlingRights: {
+      white: { kingside: true, queenside: true },
+      black: { kingside: true, queenside: true },
+    },
+  };
+}
+
+function getLegalMovesForSquare(
+  gameCoreState: GameCoreState,
+  square: string
+): Move[] {
+  // Get all legal moves and filter for the specific square
+  return gameCoreState.legalMoves.filter(move => move.from === square);
+}
+
+function getGameStatusMessage(gameCoreState: GameCoreState): string {
+  switch (gameCoreState.gameStatus) {
+    case 'checkmate':
+      return `Checkmate! ${gameCoreState.winner === 'white' ? 'White' : 'Black'} wins!`;
+    case 'stalemate':
+      return 'Stalemate! Game is a draw.';
+    case 'draw':
+      return 'Draw!';
+    case 'check':
+      return `Check! ${gameCoreState.position.currentTurn === 'white' ? 'White' : 'Black'} to move`;
+    case 'resigned':
+      return `${gameCoreState.winner === 'white' ? 'White' : 'Black'} wins by resignation`;
+    default:
+      return `${gameCoreState.position.currentTurn === 'white' ? 'White' : 'Black'} to move`;
+  }
+}
