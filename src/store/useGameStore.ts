@@ -294,6 +294,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       'Square selected, legal moves set:',
       legalMoves.map(move => move.to)
     );
+
+    // Check state after setting
+    const newState = get();
+    console.log('State after selection:', {
+      selectedSquare: newState.selectedSquare,
+      legalMoves: newState.legalMoves,
+    });
   },
 
   deselectSquare: () => {

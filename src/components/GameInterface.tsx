@@ -105,14 +105,21 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     } else {
       console.log('Not all pieces loaded yet, waiting...');
     }
-  }, [board, pieces, gameCoreState, initializeGame, boardId]);
+  }, [board, pieces, initializeGame, boardId]);
 
   // Handle square clicks
   const handleSquareClick = useCallback(
     (square: string) => {
+      // Get fresh state from store instead of relying on component state
+      const storeState = useGameStore.getState();
+      const {
+        selectedSquare: currentSelectedSquare,
+        legalMoves: currentLegalMoves,
+      } = storeState;
+
       console.log('Square clicked:', square, {
-        selectedSquare,
-        legalMoves,
+        selectedSquare: currentSelectedSquare,
+        legalMoves: currentLegalMoves,
         isGameActive,
         pendingPromotion,
       });
@@ -122,11 +129,11 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         return;
       }
 
-      if (selectedSquare) {
+      if (currentSelectedSquare) {
         // Try to make a move
-        if (legalMoves.includes(square)) {
-          console.log('Making move from', selectedSquare, 'to', square);
-          makeMove(selectedSquare, square);
+        if (currentLegalMoves.includes(square)) {
+          console.log('Making move from', currentSelectedSquare, 'to', square);
+          makeMove(currentSelectedSquare, square);
         } else {
           // Select a different piece or deselect
           console.log('Selecting different piece:', square);
@@ -138,14 +145,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         selectSquare(square);
       }
     },
-    [
-      selectedSquare,
-      legalMoves,
-      isGameActive,
-      pendingPromotion,
-      makeMove,
-      selectSquare,
-    ]
+    [isGameActive, pendingPromotion, makeMove, selectSquare]
   );
 
   // Handle square hover
