@@ -4,6 +4,7 @@ import { useQuery, useMutation } from 'convex/react';
 import React, { useState } from 'react';
 
 import BoardBuilder from './BoardBuilder';
+import PieceImage from './PieceImage';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
@@ -143,32 +144,6 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {board.layout.map((piece, index) => {
-            // Get piece symbol using actual piece data
-            const getPieceSymbol = (
-              pieceTypeId: string,
-              color: 'white' | 'black'
-            ) => {
-              if (!pieces) return color === 'white' ? '♔' : '♚';
-
-              const pieceType = pieces.find(p => p._id === pieceTypeId);
-              if (!pieceType) return color === 'white' ? '♔' : '♚';
-
-              const symbols: Record<string, { white: string; black: string }> =
-                {
-                  King: { white: '♔', black: '♚' },
-                  Queen: { white: '♕', black: '♛' },
-                  Rook: { white: '♖', black: '♜' },
-                  Bishop: { white: '♗', black: '♝' },
-                  Knight: { white: '♘', black: '♞' },
-                  Pawn: { white: '♙', black: '♟' },
-                };
-
-              return (
-                symbols[pieceType.name]?.[color] ||
-                (color === 'white' ? '♔' : '♚')
-              );
-            };
-
             const pieceType = pieces?.find(p => p._id === piece.piece_type_id);
             const pieceName = pieceType?.name || 'Unknown';
 
@@ -178,9 +153,11 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
               >
                 <div className="w-8 h-8 bg-white dark:bg-gray-600 rounded flex items-center justify-center">
-                  <span className="text-sm">
-                    {getPieceSymbol(piece.piece_type_id, piece.color)}
-                  </span>
+                  <PieceImage
+                    pieceTypeId={piece.piece_type_id}
+                    color={piece.color}
+                    size="small"
+                  />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900 dark:text-gray-100">

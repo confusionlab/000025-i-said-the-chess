@@ -3,6 +3,7 @@
 import React from 'react';
 
 import { Id } from '@/convex/_generated/dataModel';
+import PieceImage from './PieceImage';
 
 interface PieceType {
   _id: Id<'piece_types'>;
@@ -65,13 +66,7 @@ const PieceCard: React.FC<PieceCardProps> = ({
         <div onClick={onView} className="p-4">
           {/* Piece Visual */}
           <div className="w-full h-24 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3 group-hover:bg-gray-100 dark:group-hover:bg-gray-600 transition-colors">
-            {piece.art_asset_id ? (
-              <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
-                <span className="text-2xl">🎨</span>
-              </div>
-            ) : (
-              <span className="text-4xl">{piece.is_king ? '♔' : '♟️'}</span>
-            )}
+            <PieceImage pieceTypeId={piece._id} color="white" size="large" />
           </div>
 
           {/* Piece Info */}

@@ -5,6 +5,7 @@ import React from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import PieceImage from './PieceImage';
 
 interface PieceDetailsProps {
   pieceId: Id<'piece_types'>;
@@ -120,13 +121,12 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               Visual Preview
             </h3>
             <div className="w-full h-48 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-              {piece.art_asset_id ? (
-                <div className="w-24 h-24 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
-                  <span className="text-4xl">🎨</span>
-                </div>
-              ) : (
-                <span className="text-8xl">{piece.is_king ? '♔' : '♟️'}</span>
-              )}
+              <PieceImage
+                pieceTypeId={piece._id}
+                color="white"
+                size="large"
+                className="scale-150"
+              />
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
               {piece.art_asset_id

@@ -5,6 +5,7 @@ import React, { useState, useCallback } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import PieceImage from './PieceImage';
 
 interface BoardBuilderProps {
   boardId?: Id<'boards'> | null;
@@ -171,31 +172,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     validateBoard,
   ]);
 
-  // Get piece symbol
-  const getPieceSymbol = useCallback(
-    (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
-      if (!pieces) return '?';
-
-      const pieceType = pieces.find(p => p._id === pieceTypeId);
-      if (!pieceType) return '?';
-
-      // Use piece symbols from the piece definition or fallback to chess symbols
-      const symbols: Record<string, { white: string; black: string }> = {
-        King: { white: '♔', black: '♚' },
-        Queen: { white: '♕', black: '♛' },
-        Rook: { white: '♖', black: '♜' },
-        Bishop: { white: '♗', black: '♝' },
-        Knight: { white: '♘', black: '♞' },
-        Pawn: { white: '♙', black: '♟' },
-      };
-
-      return (
-        symbols[pieceType.name]?.[color] || (color === 'white' ? '♔' : '♚')
-      );
-    },
-    [pieces]
-  );
-
   // Render board square
   const renderSquare = (square: string, row: number, col: number) => {
     const piece = getPieceAtSquare(square);
@@ -215,12 +191,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         title={square}
       >
         {piece && (
-          <span
-            className="text-2xl"
-            title={`${piece.color} ${pieces?.find(p => p._id === piece.piece_type_id)?.name || 'piece'}`}
-          >
-            {getPieceSymbol(piece.piece_type_id, piece.color)}
-          </span>
+          <PieceImage
+            pieceTypeId={piece.piece_type_id}
+            color={piece.color}
+            size="medium"
+            className="flex items-center justify-center"
+          />
         )}
       </div>
     );
@@ -405,8 +381,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                         title={`Click to place ${piece.name} on board`}
                       >
                         <div className="text-center">
-                          <div className="text-2xl mb-1">
-                            {getPieceSymbol(piece._id, 'white')}
+                          <div className="mb-1 flex justify-center">
+                            <PieceImage
+                              pieceTypeId={piece._id}
+                              color="white"
+                              size="medium"
+                            />
                           </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
                             {piece.name}
@@ -430,8 +410,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                         title={`Click to place ${piece.name} on board`}
                       >
                         <div className="text-center">
-                          <div className="text-2xl mb-1">
-                            {getPieceSymbol(piece._id, 'black')}
+                          <div className="mb-1 flex justify-center">
+                            <PieceImage
+                              pieceTypeId={piece._id}
+                              color="black"
+                              size="medium"
+                            />
                           </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
                             {piece.name}
