@@ -443,28 +443,19 @@ function convertPositionToFlat(position: any): Record<string, string> {
 function createSquareToPieceTypeMap(
   _board: any,
   position: any,
-  pieces: any[]
+  _pieces: any[]
 ): Map<string, Id<'piece_types'>> {
   const map = new Map<string, Id<'piece_types'>>();
 
-  // Create a mapping from piece symbols to piece type IDs
-  const symbolToPieceTypeId = new Map<string, Id<'piece_types'>>();
-  pieces.forEach(piece => {
-    const pieceId = piece._id || piece.id;
-    const symbol = getPieceSymbol(piece, 'white'); // Default to white symbol
-    symbolToPieceTypeId.set(symbol, pieceId);
-    symbolToPieceTypeId.set(symbol.toLowerCase(), pieceId); // Also map lowercase
-  });
-
-  // Map current position to piece type IDs
+  // Board encodes pieces as "w:<id>" / "b:<id>". Extract IDs directly.
   for (let row = 0; row < position.board.length; row++) {
     for (let col = 0; col < position.board[row].length; col++) {
-      const piece = position.board[row][col];
-      if (piece) {
+      const cell = position.board[row][col] as string | null;
+      if (cell && typeof cell === 'string' && cell.includes(':')) {
         const square = String.fromCharCode(97 + col) + (row + 1);
-        const pieceTypeId = symbolToPieceTypeId.get(piece);
-        if (pieceTypeId) {
-          map.set(square, pieceTypeId);
+        const [, id] = cell.split(':');
+        if (id) {
+          map.set(square, id as Id<'piece_types'>);
         }
       }
     }
@@ -474,12 +465,10 @@ function createSquareToPieceTypeMap(
 }
 
 // Helper function to get piece symbol from piece data
-function getPieceSymbol(piece: any, color: 'white' | 'black'): string {
-  // Use piece name directly from database - completely modular
-  const pieceName = piece.name || 'Piece';
-  const firstLetter = pieceName[0]?.toUpperCase() || 'P';
-
-  return color === 'white' ? firstLetter : firstLetter.toLowerCase();
+function getPieceSymbol(piece: any, _color: 'white' | 'black'): string {
+  // Deprecated: symbols are no longer first-letter based; we use IDs in the board.
+  // Keep for compatibility where needed, but prefer PieceImage with pieceTypeId.
+  return String(piece._id || piece.id || '?');
 }
 
 export default GameInterface;

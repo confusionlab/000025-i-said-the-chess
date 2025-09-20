@@ -420,13 +420,14 @@ function buildRulesFromBoard(
 ): GameRules {
   const pieceRules = new Map<string, any>();
 
-  // Map each piece type to an uppercase symbol (first letter of piece name)
+  // Map each piece type by its Convex ID for robust identification
   pieces.forEach(piece => {
-    const baseSymbol = (piece.name?.[0] || 'P').toUpperCase();
+    const key =
+      (piece._id as unknown as string) || (piece.id as unknown as string);
 
-    pieceRules.set(baseSymbol, {
+    pieceRules.set(key, {
       name: piece.name,
-      symbol: baseSymbol,
+      symbol: key, // Use ID as symbol to avoid name collisions
       movement: {
         pattern: piece.movement.pattern,
         infiniteRays: piece.movement.infiniteRays,

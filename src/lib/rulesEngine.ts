@@ -9,6 +9,7 @@ import {
   Move,
   squareToCoords,
   coordsToSquare,
+  decodePiece,
 } from './serialization';
 
 // Direction constants for infinite rays
@@ -121,8 +122,9 @@ export function validateMove(
   }
 
   // Check if piece matches the move
-  const pieceRule = rules.pieceRules.get(piece.toUpperCase());
-  if (!pieceRule || pieceRule.symbol !== move.piece.toUpperCase()) {
+  const { pieceTypeId, color: pieceColor } = decodePiece(piece);
+  const pieceRule = rules.pieceRules.get(pieceTypeId);
+  if (!pieceRule || pieceTypeId !== move.piece || move.color !== pieceColor) {
     return { isValid: false, reason: 'Piece mismatch' };
   }
 
@@ -144,8 +146,11 @@ export function validateMove(
 
   // Check if destination has own piece
   const destinationPiece = position.board[toCoords.row]?.[toCoords.col];
-  if (destinationPiece && isSameColor(piece, destinationPiece)) {
-    return { isValid: false, reason: 'Cannot capture own piece' };
+  if (destinationPiece) {
+    const destDecoded = decodePiece(destinationPiece);
+    if (destDecoded.color === pieceColor) {
+      return { isValid: false, reason: 'Cannot capture own piece' };
+    }
   }
 
   // Validate piece movement pattern
@@ -216,7 +221,9 @@ function isValidPieceMovement(
 
   // Get the piece to determine its color
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
-  const isBlack = piece ? piece === piece.toLowerCase() : false;
+  if (!piece) return false;
+  const { color } = decodePiece(piece);
+  const isBlack = color === 'black';
 
   // Calculate relative movement (same as in generatePieceMoves)
   const originalDeltaRow = toCoords.row - fromCoords.row;
@@ -340,17 +347,17 @@ function checkPromotion(
     return false;
   }
 
-  const pieceRule = rules.pieceRules.get(move.piece.toUpperCase());
+  const { pieceTypeId } = decodePiece(move.piece);
+  const pieceRule = rules.pieceRules.get(pieceTypeId);
   if (!pieceRule?.canPromote) {
     return false;
   }
 
   // Check if piece reaches the end of the board for promotion
   const toCoords = squareToCoords(move.to);
-  const isWhitePiece =
-    move.piece === move.piece.toUpperCase() && move.color === 'white';
-  const isBlackPiece =
-    move.piece === move.piece.toLowerCase() && move.color === 'black';
+  const { color: pieceColor } = decodePiece(move.piece);
+  const isWhitePiece = pieceColor === 'white' && move.color === 'white';
+  const isBlackPiece = pieceColor === 'black' && move.color === 'black';
 
   if (isWhitePiece && toCoords.row === 0) {
     return true;
@@ -386,7 +393,8 @@ export function isInCheck(
       const piece = position.board[row]?.[col];
       if (piece && isOpponentPiece(piece, color)) {
         const pieceSquare = coordsToSquare(row, col);
-        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
+        const { pieceTypeId } = decodePiece(piece);
+        const pieceRule = rules.pieceRules.get(pieceTypeId);
 
         if (
           pieceRule &&
@@ -420,7 +428,9 @@ function canAttackSquare(
 
   // Get the piece to determine its color
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
-  const isBlack = piece ? piece === piece.toLowerCase() : false;
+  if (!piece) return false;
+  const { color } = decodePiece(piece);
+  const isBlack = color === 'black';
 
   // Calculate relative movement
   let deltaRow = toCoords.row - fromCoords.row;
@@ -550,7 +560,8 @@ export function generateLegalMoves(
       const piece = position.board[row]?.[col];
       if (piece && isPieceOfCurrentPlayer(piece, color)) {
         const fromSquare = coordsToSquare(row, col);
-        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
+        const { pieceTypeId } = decodePiece(piece);
+        const pieceRule = rules.pieceRules.get(pieceTypeId);
 
         if (pieceRule) {
           const possibleMoves = generatePieceMoves(
@@ -599,7 +610,9 @@ function generatePieceMoves(
 
   // Get the piece to determine its color
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
-  const isBlack = piece ? piece === piece.toLowerCase() : false;
+  if (!piece) return possibleMoves;
+  const { color } = decodePiece(piece);
+  const isBlack = color === 'black';
 
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
@@ -696,7 +709,8 @@ function generatePieceMovesWithFirstMove(
     return possibleMoves;
   }
 
-  const isWhite = piece === piece.toUpperCase();
+  const { color } = decodePiece(piece);
+  const isWhite = color === 'white';
 
   // Check if this is the piece's first move
   // For white pieces, first move is from row 6 (7th rank), for black pieces from row 1 (2nd rank)
@@ -817,12 +831,11 @@ function findKing(
   rules: GameRules
 ): string | null {
   // Find all pieces that are marked as kings in the rules
-  const kingSymbols = new Set<string>();
+  const kingPieceTypeIds = new Set<string>();
 
-  rules.pieceRules.forEach((pieceRule, symbol) => {
+  rules.pieceRules.forEach((pieceRule, pieceTypeId) => {
     if (pieceRule.isKing) {
-      kingSymbols.add(symbol); // uppercase version
-      kingSymbols.add(symbol.toLowerCase()); // lowercase version
+      kingPieceTypeIds.add(pieceTypeId);
     }
   });
 
@@ -831,13 +844,9 @@ function findKing(
     if (!boardRow) continue;
     for (let col = 0; col < boardRow.length; col++) {
       const piece = boardRow[col];
-      if (piece && kingSymbols.has(piece)) {
-        // Check if this piece belongs to the right color
-        const isWhitePiece = piece === piece.toUpperCase();
-        if (
-          (color === 'white' && isWhitePiece) ||
-          (color === 'black' && !isWhitePiece)
-        ) {
+      if (piece) {
+        const { pieceTypeId: pieceId, color: pieceColor } = decodePiece(piece);
+        if (kingPieceTypeIds.has(pieceId) && pieceColor === color) {
           return coordsToSquare(row, col);
         }
       }
@@ -848,32 +857,20 @@ function findKing(
 }
 
 /**
- * Check if two pieces are the same color
- */
-function isSameColor(piece1: string, piece2: string): boolean {
-  const isUpper1 = piece1 === piece1.toUpperCase();
-  const isUpper2 = piece2 === piece2.toUpperCase();
-  return isUpper1 === isUpper2;
-}
-
-/**
  * Check if a piece belongs to the current player
  */
 function isPieceOfCurrentPlayer(
   piece: string,
   currentTurn: 'white' | 'black'
 ): boolean {
-  const isWhitePiece = piece === piece.toUpperCase();
-  return (
-    (isWhitePiece && currentTurn === 'white') ||
-    (!isWhitePiece && currentTurn === 'black')
-  );
+  const { color } = decodePiece(piece);
+  return color === currentTurn;
 }
 
 /**
  * Check if a piece is an opponent piece
  */
 function isOpponentPiece(piece: string, color: 'white' | 'black'): boolean {
-  const isUpper = piece === piece.toUpperCase();
-  return (color === 'white' && !isUpper) || (color === 'black' && isUpper);
+  const { color: pieceColor } = decodePiece(piece);
+  return pieceColor !== color;
 }

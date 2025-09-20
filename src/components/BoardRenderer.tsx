@@ -127,16 +127,18 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
   // Derive pieces from position
   const piecesEntries = useMemo(() => {
-    const entries: Array<[string, { symbol: string; color: string }]> = [];
-    for (const [square, piece] of Object.entries(position)) {
-      if (piece && piece !== '--' && typeof piece === 'string') {
-        entries.push([
-          square,
-          {
-            symbol: piece,
-            color: piece === piece.toUpperCase() ? 'white' : 'black',
-          },
-        ]);
+    const entries: Array<
+      [string, { pieceTypeId: string; color: 'white' | 'black' }]
+    > = [];
+    for (const [square, encoded] of Object.entries(position)) {
+      if (encoded && typeof encoded === 'string' && encoded.includes(':')) {
+        const [prefix, id] = encoded.split(':');
+        if (id) {
+          entries.push([
+            square,
+            { pieceTypeId: id, color: prefix === 'w' ? 'white' : 'black' },
+          ]);
+        }
       }
     }
     return entries;
@@ -513,7 +515,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
             const centerX = squareData.x + squareSize / 2;
             const centerY = squareData.y + squareSize / 2;
-            const pieceTypeId = squareToPieceTypeId?.get(square);
+            // Prefer explicit mapping from parent; otherwise use encoded id from entries
+            const pieceTypeId =
+              (squareToPieceTypeId?.get(square) as any) ||
+              (piece.pieceTypeId as any);
 
             // Use PieceImage if we have piece type ID, otherwise fallback to text
             if (pieceTypeId) {
@@ -526,7 +531,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                   height={squareSize * 0.6}
                   className={styles['chessPiece']}
                   data-square={square}
-                  data-piece={piece.symbol}
+                  data-piece={pieceTypeId}
                   style={{
                     pointerEvents: 'none',
                     userSelect: 'none',
@@ -534,7 +539,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 >
                   <div className="w-full h-full flex items-center justify-center">
                     <PieceImage
-                      pieceTypeId={pieceTypeId}
+                      pieceTypeId={pieceTypeId as any}
                       color={piece.color as 'white' | 'black'}
                       size="large"
                     />
@@ -544,10 +549,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             }
 
             // Fallback to text symbols
-            const { symbol, tintingFilter } = renderPiece(
-              piece.symbol,
-              piece.color
-            );
+            const tintingFilter = undefined as string | undefined;
 
             return (
               <text
@@ -562,14 +564,14 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 strokeWidth="0.5"
                 className={styles['chessPiece']}
                 data-square={square}
-                data-piece={piece.symbol}
+                data-piece={pieceTypeId || ''}
                 style={{
                   pointerEvents: 'none',
                   userSelect: 'none',
                   filter: tintingFilter || undefined,
                 }}
               >
-                {symbol}
+                {pieceTypeId}
               </text>
             );
           })}

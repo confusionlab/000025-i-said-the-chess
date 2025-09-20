@@ -10,6 +10,8 @@ import {
   squareToCoords,
   coordsToSquare,
   positionToFEN,
+  encodePiece,
+  decodePiece,
 } from './serialization';
 
 export interface GameCoreState {
@@ -177,7 +179,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   // Handle captured piece
   let capturedPiece: CapturedPiece | undefined;
   const toCoords = squareToCoords(move.to);
-  const destinationPiece = state.position.board[toCoords.row][toCoords.col];
+  const destinationPiece = state.position.board[toCoords.row]?.[toCoords.col];
 
   if (destinationPiece) {
     capturedPiece = {
@@ -191,8 +193,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   // Update captured pieces
   const newCapturedPieces = { ...state.capturedPieces };
   if (capturedPiece && destinationPiece) {
-    const capturedColor =
-      destinationPiece.toUpperCase() === destinationPiece ? 'white' : 'black';
+    const { color: capturedColor } = decodePiece(destinationPiece);
     newCapturedPieces[capturedColor] = [
       ...newCapturedPieces[capturedColor],
       capturedPiece,
@@ -258,6 +259,10 @@ function handleUndoMove(state: GameCoreState): GameCoreState {
   const newIndex = state.currentHistoryIndex - 1;
   const previousSnapshot = state.history[newIndex];
 
+  if (!previousSnapshot) {
+    return state; // Invalid state
+  }
+
   // Rebuild captured pieces up to the new position
   const newCapturedPieces = rebuildCapturedPieces(state.history, newIndex);
 
@@ -292,6 +297,10 @@ function handleRedoMove(state: GameCoreState): GameCoreState {
   const newIndex = state.currentHistoryIndex + 1;
   const nextSnapshot = state.history[newIndex];
 
+  if (!nextSnapshot) {
+    return state; // Invalid state
+  }
+
   // Rebuild captured pieces up to the new position
   const newCapturedPieces = rebuildCapturedPieces(state.history, newIndex);
 
@@ -323,17 +332,15 @@ function handleSelectSquare(
   square: string
 ): GameCoreState {
   const coords = squareToCoords(square);
-  const piece = state.position.board[coords.row][coords.col];
+  const piece = state.position.board[coords.row]?.[coords.col];
 
   // Only allow selecting pieces of the current player
   if (!piece) {
     return { ...state, selectedSquare: undefined };
   }
 
-  const isWhitePiece = piece === piece.toUpperCase();
-  const isCurrentPlayerPiece =
-    (isWhitePiece && state.position.currentTurn === 'white') ||
-    (!isWhitePiece && state.position.currentTurn === 'black');
+  const { color } = decodePiece(piece);
+  const isCurrentPlayerPiece = color === state.position.currentTurn;
 
   if (!isCurrentPlayerPiece) {
     return { ...state, selectedSquare: undefined };
@@ -445,17 +452,19 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   const toCoords = squareToCoords(move.to);
 
   // Handle promotion
-  let piece = newBoard[fromCoords.row][fromCoords.col];
+  let piece = newBoard[fromCoords.row]?.[fromCoords.col];
   if (move.promotion && piece) {
-    const isWhite = piece === piece.toUpperCase();
-    piece = isWhite
-      ? move.promotion.toUpperCase()
-      : move.promotion.toLowerCase();
+    const { color } = decodePiece(piece);
+    piece = encodePiece(color, move.promotion);
   }
 
   // Move the piece
-  newBoard[fromCoords.row][fromCoords.col] = null;
-  newBoard[toCoords.row][toCoords.col] = piece;
+  if (newBoard[fromCoords.row]) {
+    newBoard[fromCoords.row][fromCoords.col] = null;
+  }
+  if (newBoard[toCoords.row] && piece) {
+    newBoard[toCoords.row][toCoords.col] = piece;
+  }
 
   // Update turn
   const newTurn = position.currentTurn === 'white' ? 'black' : 'white';
@@ -491,7 +500,8 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
       const piece = position.board[row][col];
       if (piece && isPieceOfCurrentPlayer(piece, position.currentTurn)) {
         const fromSquare = coordsToSquare(row, col);
-        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
+        const { pieceTypeId } = decodePiece(piece);
+        const pieceRule = rules.pieceRules.get(pieceTypeId);
 
         if (pieceRule) {
           // Generate all possible moves for this piece
@@ -506,10 +516,10 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
             const move: Move = {
               from: fromSquare,
               to: toSquare,
-              piece: pieceRule.symbol,
+              piece: pieceTypeId,
               color: position.currentTurn,
               moveNumber: position.moveNumber,
-              notation: `${pieceRule.symbol}${fromSquare}-${toSquare}`,
+              notation: `${fromSquare}-${toSquare}`,
             };
 
             const validation = validateMove(position, move, rules, {
@@ -639,15 +649,15 @@ function findKing(
 ): string | null {
   // Find any piece that is marked as a king in the rules
   for (let row = 0; row < position.board.length; row++) {
-    for (let col = 0; col < position.board[row].length; col++) {
-      const piece = position.board[row][col];
+    const boardRow = position.board[row];
+    if (!boardRow) continue;
+    for (let col = 0; col < boardRow.length; col++) {
+      const piece = boardRow[col];
       if (piece) {
-        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
-        const isCorrectColor =
-          (color === 'white' && piece === piece.toUpperCase()) ||
-          (color === 'black' && piece === piece.toLowerCase());
+        const { pieceTypeId, color: pieceColor } = decodePiece(piece);
+        const pieceRule = rules.pieceRules.get(pieceTypeId);
 
-        if (pieceRule?.isKing && isCorrectColor) {
+        if (pieceRule?.isKing && pieceColor === color) {
           return coordsToSquare(row, col);
         }
       }
@@ -669,11 +679,14 @@ function isSquareUnderAttack(
   const opponentColor = color === 'white' ? 'black' : 'white';
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
+    const boardRow = position.board[row];
+    if (!boardRow) continue;
     for (let col = 0; col < rules.boardSize.cols; col++) {
-      const piece = position.board[row][col];
+      const piece = boardRow[col];
       if (piece && isPieceOfCurrentPlayer(piece, opponentColor)) {
         const fromSquare = coordsToSquare(row, col);
-        const pieceRule = rules.pieceRules.get(piece.toUpperCase());
+        const { pieceTypeId } = decodePiece(piece);
+        const pieceRule = rules.pieceRules.get(pieceTypeId);
 
         if (
           pieceRule &&
@@ -771,11 +784,8 @@ function isPieceOfCurrentPlayer(
   piece: string,
   currentTurn: 'white' | 'black'
 ): boolean {
-  const isWhitePiece = piece === piece.toUpperCase();
-  return (
-    (isWhitePiece && currentTurn === 'white') ||
-    (!isWhitePiece && currentTurn === 'black')
-  );
+  const { color } = decodePiece(piece);
+  return color === currentTurn;
 }
 
 /**
@@ -789,9 +799,9 @@ function rebuildCapturedPieces(
 
   for (let i = 1; i <= upToIndex; i++) {
     const snapshot = history[i];
-    if (snapshot.capturedPiece) {
+    if (snapshot?.capturedPiece) {
       const piece = snapshot.capturedPiece.piece;
-      const capturedColor = piece.toUpperCase() === piece ? 'white' : 'black';
+      const { color: capturedColor } = decodePiece(piece);
       capturedPieces[capturedColor].push(snapshot.capturedPiece);
     }
   }

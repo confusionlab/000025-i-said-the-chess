@@ -6,7 +6,7 @@
 import { Id } from '../../convex/_generated/dataModel';
 
 import { GameState, createGameState } from './gameState';
-import { Position, Move, MoveDelta } from './serialization';
+import { Position, Move, MoveDelta, encodePiece } from './serialization';
 
 export interface PersistedGameState {
   _id: Id<'game_states'>;
@@ -133,7 +133,7 @@ export function deserializePosition(positionStr: string): Position {
   }
 
   const [boardStr, turn, moveNumber, halfMoveClock, enPassant, castling] =
-    parts;
+    parts as [string, string, string, string, string, string];
 
   return {
     board: parseBoardString(boardStr),
@@ -238,7 +238,7 @@ export function validatePersistedGameState(persisted: PersistedGameState): {
   for (let i = 0; i < persisted.move_history.length; i++) {
     try {
       deserializeMove(
-        persisted.move_history[i],
+        persisted.move_history[i] || '',
         i + 1,
         i % 2 === 0 ? 'white' : 'black'
       );
@@ -284,10 +284,14 @@ export function createGameStateFromBoard(board: PersistedBoard): GameState {
       coords.col >= 0 &&
       coords.col < board.size.cols
     ) {
-      // This is a simplified mapping - in reality, you'd need to map piece_type_id to actual piece symbols
-      // For now, using a generic placeholder - this should be replaced with proper piece symbol mapping
-      position.board[coords.row][coords.col] =
-        piece.color === 'white' ? 'X' : 'x';
+      // Encode piece using robust Convex ID-based representation
+      const boardRow = position.board[coords.row];
+      if (boardRow) {
+        boardRow[coords.col] = encodePiece(
+          piece.color,
+          piece.piece_type_id as unknown as string
+        );
+      }
     }
   }
 
@@ -328,7 +332,7 @@ function parseCastlingString(castling: string): Position['castlingRights'] {
 }
 
 /**
- * Parse board string from FEN format
+ * Parse board string from tokenized format
  */
 function parseBoardString(boardStr: string): (string | null)[][] {
   const rows = boardStr.split('/');
@@ -337,16 +341,25 @@ function parseBoardString(boardStr: string): (string | null)[][] {
   for (const row of rows) {
     const boardRow: (string | null)[] = [];
 
-    for (const char of row) {
-      if (char >= '1' && char <= '9') {
-        // Add empty squares
-        const count = parseInt(char, 10);
+    // Split by comma to get tokens
+    const tokens = row.split(',');
+
+    for (const token of tokens) {
+      if (token === '--') {
+        // Empty square
+        boardRow.push(null);
+      } else if (token.startsWith('w:') || token.startsWith('b:')) {
+        // Piece with color and ID
+        boardRow.push(token);
+      } else if (token >= '1' && token <= '9') {
+        // Legacy numeric empty squares
+        const count = parseInt(token, 10);
         for (let i = 0; i < count; i++) {
           boardRow.push(null);
         }
-      } else {
-        // Add piece
-        boardRow.push(char);
+      } else if (token.length === 1) {
+        // Legacy single character piece
+        boardRow.push(token);
       }
     }
 
@@ -387,6 +400,6 @@ function generateNotation(delta: MoveDelta): string {
  */
 function squareToCoords(square: string): { row: number; col: number } {
   const col = square.charCodeAt(0) - 'a'.charCodeAt(0);
-  const row = parseInt(square[1], 10) - 1;
+  const row = parseInt(square[1] || '0', 10) - 1;
   return { row, col };
 }

@@ -15,6 +15,36 @@ export interface Position {
   };
 }
 
+/**
+ * Encode a piece as a stable string using piece type ID
+ * Format: "w:<id>" or "b:<id>"
+ */
+export function encodePiece(
+  color: 'white' | 'black',
+  pieceTypeId: string
+): string {
+  const prefix = color === 'white' ? 'w' : 'b';
+  return `${prefix}:${pieceTypeId}`;
+}
+
+/**
+ * Decode an encoded piece string back to color and piece type ID
+ */
+export function decodePiece(encoded: string): {
+  color: 'white' | 'black';
+  pieceTypeId: string;
+} {
+  const i = encoded.indexOf(':');
+  if (i <= 0) {
+    // Fallback: treat as unknown white piece id
+    return { color: 'white', pieceTypeId: encoded };
+  }
+  const prefix = encoded.slice(0, i);
+  const pieceTypeId = encoded.slice(i + 1);
+  const color = prefix === 'w' ? 'white' : 'black';
+  return { color, pieceTypeId };
+}
+
 export interface Move {
   from: string; // e.g., "e2"
   to: string; // e.g., "e4"
@@ -63,7 +93,7 @@ export function parseFEN(fen: string): Position {
   }
 
   const [boardStr, turn, moveNumber, halfMoveClock, enPassant, castling] =
-    parts;
+    parts as [string, string, string, string, string, string];
 
   return {
     board: parseBoardString(boardStr),
@@ -79,31 +109,12 @@ export function parseFEN(fen: string): Position {
  * Convert board array to FEN string format
  */
 function boardToFENString(board: (string | null)[][]): string {
+  // Modular encoding: each square is a token, '-' for empty; squares separated by commas, rows by '/'
   const rows: string[] = [];
-
   for (const row of board) {
-    let rowStr = '';
-    let emptyCount = 0;
-
-    for (const square of row) {
-      if (square === null) {
-        emptyCount++;
-      } else {
-        if (emptyCount > 0) {
-          rowStr += emptyCount.toString();
-          emptyCount = 0;
-        }
-        rowStr += square;
-      }
-    }
-
-    if (emptyCount > 0) {
-      rowStr += emptyCount.toString();
-    }
-
-    rows.push(rowStr);
+    const tokens = row.map(cell => (cell === null ? '-' : cell));
+    rows.push(tokens.join(','));
   }
-
   return rows.join('/');
 }
 
@@ -111,28 +122,18 @@ function boardToFENString(board: (string | null)[][]): string {
  * Parse board string from FEN format
  */
 function parseBoardString(boardStr: string): (string | null)[][] {
-  const rows = boardStr.split('/');
+  // Parse tokens separated by commas; '-' denotes empty
+  const rowStrs = boardStr.split('/');
   const board: (string | null)[][] = [];
-
-  for (const row of rows) {
-    const boardRow: (string | null)[] = [];
-
-    for (const char of row) {
-      if (char >= '1' && char <= '9') {
-        // Add empty squares
-        const count = parseInt(char, 10);
-        for (let i = 0; i < count; i++) {
-          boardRow.push(null);
-        }
-      } else {
-        // Add piece
-        boardRow.push(char);
-      }
+  for (const rowStr of rowStrs) {
+    if (rowStr.trim() === '') {
+      board.push([]);
+      continue;
     }
-
-    board.push(boardRow);
+    const tokens = rowStr.split(',');
+    const row: (string | null)[] = tokens.map(t => (t === '-' ? null : t));
+    board.push(row);
   }
-
   return board;
 }
 
@@ -236,7 +237,7 @@ function generateNotation(delta: MoveDelta): string {
  */
 export function squareToCoords(square: string): { row: number; col: number } {
   const col = square.charCodeAt(0) - 'a'.charCodeAt(0);
-  const row = parseInt(square[1], 10) - 1;
+  const row = parseInt(square.slice(1), 10) - 1;
   return { row, col };
 }
 

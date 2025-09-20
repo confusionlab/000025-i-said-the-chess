@@ -9,6 +9,8 @@ import {
   Move,
   squareToCoords,
   coordsToSquare,
+  encodePiece,
+  decodePiece,
 } from './serialization';
 
 export interface EffectTrigger {
@@ -474,20 +476,24 @@ export class EffectsEngine {
     const squares = step.selector
       ? this.selectSquares(step.selector, context)
       : [];
-    const pieceType = (step.params?.['pieceType'] as string) || 'P';
-    const color = (step.params?.['color'] as 'white' | 'black') || 'white';
+    const pieceTypeId =
+      (step.params && (step.params['pieceTypeId'] as string)) || '';
+    const color =
+      (step.params && (step.params['color'] as 'white' | 'black')) || 'white';
 
     const affectedSquares: string[] = [];
     const messages: string[] = [];
 
-    for (const square of squares.slice(0, 1)) {
+    for (const square of (squares || []).slice(0, 1)) {
       // Only spawn on first selected square
       const coords = squareToCoords(square);
-      if (context.gameState.position.board[coords.row]?.[coords.col] === null) {
+      if (
+        context.gameState.position.board[coords.row]?.[coords.col] === null &&
+        pieceTypeId
+      ) {
         // Create new game state with spawned piece
         const newBoard = context.gameState.position.board.map(row => [...row]);
-        newBoard[coords.row]![coords.col] =
-          color === 'white' ? pieceType.toUpperCase() : pieceType.toLowerCase();
+        newBoard[coords.row]![coords.col] = encodePiece(color, pieceTypeId);
 
         const newPosition: Position = {
           ...context.gameState.position,
@@ -500,7 +506,7 @@ export class EffectsEngine {
         };
 
         affectedSquares.push(square);
-        messages.push(`Spawned ${color} ${pieceType} on ${square}`);
+        messages.push(`Spawned ${color} ${pieceTypeId} on ${square}`);
 
         return {
           success: true,
@@ -767,7 +773,9 @@ export class EffectsEngine {
     const board = context.gameState.position.board;
 
     for (let row = 0; row < board.length; row++) {
-      for (let col = 0; col < board[row].length; col++) {
+      const boardRow = board[row];
+      if (!boardRow) continue;
+      for (let col = 0; col < boardRow.length; col++) {
         const distance = Math.max(
           Math.abs(row - centerCoords.row),
           Math.abs(col - centerCoords.col)
@@ -808,7 +816,7 @@ export class EffectsEngine {
   ): boolean {
     if (!context.gameState) return false;
 
-    switch (condition.type) {
+    switch (condition['type']) {
       case 'PieceType':
         return this.evaluatePieceTypeCondition(condition, context);
 
@@ -827,23 +835,26 @@ export class EffectsEngine {
     condition: EffectCondition,
     context: Partial<EffectContext>
   ): boolean {
-    const expectedType = condition.params.type as string;
+    const expectedType = condition.params?.['type'] as string;
     const square =
-      (condition.params.square as string) || context.triggeringSquare;
+      (condition.params?.['square'] as string) || context.triggeringSquare;
 
-    if (!square || !context.gameState) return false;
+    if (!square || !context.gameState || !expectedType) return false;
 
     const coords = squareToCoords(square);
-    const piece = context.gameState.position.board[coords.row][coords.col];
+    const piece = context.gameState.position.board[coords.row]?.[coords.col];
 
-    return piece?.toUpperCase() === expectedType.toUpperCase();
+    if (!piece) return false;
+
+    const { pieceTypeId } = decodePiece(piece);
+    return pieceTypeId === expectedType;
   }
 
   /**
    * Evaluate random chance condition
    */
   private evaluateRandomChanceCondition(condition: EffectCondition): boolean {
-    const chance = (condition.params.chance as number) || 0.5;
+    const chance = (condition.params?.['chance'] as number) || 0.5;
     const rng = new SeededRNG();
 
     return rng.nextBoolean(chance);
@@ -909,7 +920,7 @@ export function createExampleEffects(): Effect[] {
         steps: [
           {
             op: 'SpawnPiece',
-            params: { pieceType: 'P', color: 'white' },
+            params: { pieceType: 'pawn', color: 'white' },
             selector: {
               type: 'RandomSquares',
               params: { count: 1 },
