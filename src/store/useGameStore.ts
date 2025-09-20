@@ -221,9 +221,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     const piece = state.gameCoreState.position.board[coords.row]?.[coords.col];
 
     if (!piece) {
+      console.log(`Square ${square} clicked - no piece`);
       set({ selectedSquare: null, legalMoves: [] });
       return;
     }
+
+    // Get piece type information for logging
+    const pieceRule = state.gameCoreState.rules.pieceRules.get(piece.toUpperCase());
+    const pieceType = pieceRule?.name || 'Unknown';
+    console.log(`Square ${square} clicked - piece: ${piece} (${pieceType})`);
 
     // Check if it's the current player's piece
     const isWhitePiece = piece === piece.toUpperCase();
@@ -232,12 +238,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       (!isWhitePiece && state.gameCoreState.position.currentTurn === 'black');
 
     if (!isCurrentPlayerPiece) {
+      console.log(`Square ${square} clicked - not current player's piece (${piece})`);
       set({ selectedSquare: null, legalMoves: [] });
       return;
     }
 
     // Get legal moves for this piece
     const legalMoves = getLegalMovesForSquare(state.gameCoreState, square);
+    console.log(`Square ${square} selected - ${pieceType} (${piece}) has ${legalMoves.length} legal moves`);
 
     set({
       selectedSquare: square,
@@ -338,7 +346,6 @@ function convertBoardToPosition(
   board: GameBoard,
   pieces: Map<Id<'piece_types'>, GamePiece>
 ): Position {
-
   const boardArray: (string | null)[][] = [];
 
   // Initialize empty board
@@ -347,7 +354,7 @@ function convertBoardToPosition(
   }
 
   // Place pieces
-  board.layout.forEach((layoutPiece) => {
+  board.layout.forEach(layoutPiece => {
     const piece = pieces.get(layoutPiece.piece_type_id);
     if (!piece) {
       return;
