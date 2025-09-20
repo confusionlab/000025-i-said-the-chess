@@ -229,28 +229,37 @@ function isValidPieceMovement(
   const originalDeltaRow = toCoords.row - fromCoords.row;
   const originalDeltaCol = toCoords.col - fromCoords.col;
 
-  // For infinite ray validation, we need to use the same direction logic as generatePieceMoves
-  // The key insight is that for black pieces, the pattern coordinates are inverted
-  // So we need to invert the direction for black pieces when checking infinite rays
-  let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
-
-  // For black pieces, invert the row direction to match the pattern coordinate system
-  if (isBlack) {
-    stepRow = -stepRow;
-  }
-
-  // For pattern checking, use the same logic
-  const patternRow = stepRow;
+  // Note: direction vectors will be computed later depending on jump/non-jump logic
 
   // Get pattern for validation
   const pattern = pieceRule.movement.pattern;
 
-  // Check if pattern allows movement in this direction (at distance 1)
-  const directionPatternRow = patternRow + 2;
-  const directionPatternCol = stepCol + 2;
+  // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
+  if (pieceRule.movement.canJump) {
+    const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
+    const targetPatternRow = adjustedDeltaRow + 2;
+    const targetPatternCol = originalDeltaCol + 2;
 
-  // Check if movement is within pattern bounds
+    if (
+      targetPatternRow < 0 ||
+      targetPatternRow >= 5 ||
+      targetPatternCol < 0 ||
+      targetPatternCol >= 5
+    ) {
+      return false;
+    }
+    return pattern[targetPatternRow]?.[targetPatternCol] === 1;
+  }
+
+  // Non-jumpers: first ensure the direction is allowed at distance 1
+  let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  if (isBlack) {
+    stepRow = -stepRow;
+  }
+
+  const directionPatternRow = stepRow + 2;
+  const directionPatternCol = stepCol + 2;
   if (
     directionPatternRow < 0 ||
     directionPatternRow >= 5 ||
@@ -259,50 +268,34 @@ function isValidPieceMovement(
   ) {
     return false;
   }
-
-  // Check if pattern allows this direction
   if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
     return false;
   }
 
-  // Check if this direction has infinite rays enabled
+  // If infinite rays are enabled in this direction, allow any distance with clear path
   const directionIndex = getDirectionIndex(stepRow, stepCol);
   if (
     directionIndex !== -1 &&
     pieceRule.movement.infiniteRays[directionIndex]
   ) {
-    // This is an infinite ray direction - check for blocking pieces along the path
     return !isPathBlocked(position, move.from, move.to);
   }
 
-  // For non-infinite ray pieces, check pattern at specific distance
-  // Convert to pattern coordinates (center is 2,2)
-  // IMPORTANT: For black, invert row to match how generatePieceMoves interprets pattern
+  // Otherwise, require the specific destination cell to be allowed and path to be clear
   const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
-  const specificPatternRow = adjustedDeltaRow + 2;
-  const specificPatternCol = originalDeltaCol + 2;
-
-  // Check if movement is within pattern bounds
+  const targetPatternRow = adjustedDeltaRow + 2;
+  const targetPatternCol = originalDeltaCol + 2;
   if (
-    specificPatternRow < 0 ||
-    specificPatternRow >= 5 ||
-    specificPatternCol < 0 ||
-    specificPatternCol >= 5
+    targetPatternRow < 0 ||
+    targetPatternRow >= 5 ||
+    targetPatternCol < 0 ||
+    targetPatternCol >= 5
   ) {
     return false;
   }
-
-  // Check if pattern allows this movement
-  if (pattern[specificPatternRow]?.[specificPatternCol] === 0) {
+  if (pattern[targetPatternRow]?.[targetPatternCol] !== 1) {
     return false;
   }
-
-  // For jumping pieces, no path checking needed
-  if (pieceRule.movement.canJump) {
-    return true;
-  }
-
-  // For regular pieces, check if path is clear
   return !isPathBlocked(position, move.from, move.to);
 }
 
@@ -442,40 +435,33 @@ function canAttackSquare(
     deltaRow = -deltaRow;
   }
 
-  // Convert to pattern coordinates
-  const patternRow = deltaRow + 2;
-  const patternCol = deltaCol + 2;
-
-  // Check if movement is within pattern bounds
-  if (patternRow < 0 || patternRow >= 5 || patternCol < 0 || patternCol >= 5) {
-    return false;
-  }
-
-  // Check if pattern allows this movement
   const pattern = pieceRule.movement.pattern;
-  if (pattern[patternRow]?.[patternCol] === 0) {
-    return false;
+
+  // Jumpers: destination must be explicitly allowed in pattern (no adjacency requirement)
+  if (pieceRule.movement.canJump) {
+    const patternRow = deltaRow + 2;
+    const patternCol = deltaCol + 2;
+    if (
+      patternRow < 0 ||
+      patternRow >= 5 ||
+      patternCol < 0 ||
+      patternCol >= 5
+    ) {
+      return false;
+    }
+    return pattern[patternRow]?.[patternCol] === 1;
   }
 
-  // Use original deltaRow and deltaCol before black piece inversion
+  // Non-jumpers: direction must be allowed at distance 1
   const originalDeltaRow = toCoords.row - fromCoords.row;
   const originalDeltaCol = toCoords.col - fromCoords.col;
-
-  // Normalize the direction vector to get unit direction
-  const stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
+  let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
   const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
-
-  // For black pieces, invert the row direction when checking pattern
-  let attackPatternRow = stepRow;
   if (isBlack) {
-    attackPatternRow = -attackPatternRow;
+    stepRow = -stepRow;
   }
-
-  // Check if pattern allows movement in this direction (at distance 1)
-  const directionPatternRow = attackPatternRow + 2;
+  const directionPatternRow = stepRow + 2;
   const directionPatternCol = stepCol + 2;
-
-  // Check if movement is within pattern bounds
   if (
     directionPatternRow < 0 ||
     directionPatternRow >= 5 ||
@@ -484,28 +470,34 @@ function canAttackSquare(
   ) {
     return false;
   }
-
-  // Check if pattern allows this direction
   if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
     return false;
   }
 
-  // Check if this direction has infinite rays enabled
+  // If infinite ray in this direction, allow any distance with clear path
   const directionIndex = getDirectionIndex(stepRow, stepCol);
   if (
     directionIndex !== -1 &&
     pieceRule.movement.infiniteRays[directionIndex]
   ) {
-    // This is an infinite ray direction - check for blocking pieces along the path
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
-  // For jumping pieces, no path checking needed
-  if (pieceRule.movement.canJump) {
-    return true;
+  // Otherwise require the specific destination cell to be allowed and path clear
+  const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
+  const targetPatternRow = adjustedDeltaRow + 2;
+  const targetPatternCol = originalDeltaCol + 2;
+  if (
+    targetPatternRow < 0 ||
+    targetPatternRow >= 5 ||
+    targetPatternCol < 0 ||
+    targetPatternCol >= 5
+  ) {
+    return false;
   }
-
-  // For regular pieces, check if path is clear
+  if (pattern[targetPatternRow]?.[targetPatternCol] !== 1) {
+    return false;
+  }
   return !isPathBlocked(position, fromSquare, toSquare);
 }
 
