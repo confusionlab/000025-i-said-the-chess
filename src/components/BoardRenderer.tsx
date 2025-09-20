@@ -12,7 +12,13 @@
 
 'use client';
 
-import React, { useRef, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 
 import { InteractionManager } from '@/lib/interactionLayer';
 import { coordsToSquare } from '@/lib/serialization';
@@ -93,6 +99,9 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     lastUpdate: 0,
   });
 
+  // Force re-render when caches update
+  const [, setRenderTick] = useState(0);
+
   const animationFrameRef = useRef<number | undefined>(undefined);
   const lastRenderTimeRef = useRef<number>(0);
 
@@ -141,6 +150,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     }
 
     cache.lastUpdate = Date.now();
+    setRenderTick(t => t + 1);
   }, [position]);
 
   // Update highlights cache
@@ -166,6 +176,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     });
 
     cache.lastUpdate = Date.now();
+    setRenderTick(t => t + 1);
   }, [
     selectedSquare,
     legalMoves,
@@ -212,12 +223,12 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             onSquareLongPress?.(square);
           }
         },
-        onDragStart: (event, square) => {
+        onDragStart: (_event, square) => {
           if (square) {
             onDragStart?.(square);
           }
         },
-        onDragEnd: (event, square) => {
+        onDragEnd: (_event, square) => {
           if (square) {
             onDragEnd?.(square);
           }
