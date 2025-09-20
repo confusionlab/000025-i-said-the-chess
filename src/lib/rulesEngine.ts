@@ -29,8 +29,8 @@ const DIRECTION_VECTORS = [
  */
 function getDirectionIndex(stepRow: number, stepCol: number): number {
   for (let i = 0; i < DIRECTION_VECTORS.length; i++) {
-    const [vectorRow, vectorCol] = DIRECTION_VECTORS[i];
-    if (vectorRow === stepRow && vectorCol === stepCol) {
+    const vector = DIRECTION_VECTORS[i];
+    if (vector && vector[0] === stepRow && vector[1] === stepCol) {
       return i;
     }
   }
@@ -143,7 +143,7 @@ export function validateMove(
   }
 
   // Check if destination has own piece
-  const destinationPiece = position.board[toCoords.row][toCoords.col];
+  const destinationPiece = position.board[toCoords.row]?.[toCoords.col];
   if (destinationPiece && isSameColor(piece, destinationPiece)) {
     return { isValid: false, reason: 'Cannot capture own piece' };
   }
@@ -215,7 +215,7 @@ function isValidPieceMovement(
   const toCoords = squareToCoords(move.to);
 
   // Get the piece to determine its color
-  const piece = position.board[fromCoords.row][fromCoords.col];
+  const piece = position.board[fromCoords.row]?.[fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
   // Calculate relative movement (same as in generatePieceMoves)
@@ -260,27 +260,12 @@ function isValidPieceMovement(
 
   // Check if this direction has infinite rays enabled
   const directionIndex = getDirectionIndex(stepRow, stepCol);
-  console.log(
-    `isValidPieceMovement: move=${move.from}-${move.to}, stepRow=${stepRow}, stepCol=${stepCol}, directionIndex=${directionIndex}, isBlack=${isBlack}`
-  );
-  console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
-  if (directionIndex !== -1) {
-    console.log(
-      `Direction ${directionIndex} infinite ray enabled:`,
-      pieceRule.movement.infiniteRays[directionIndex]
-    );
-  }
   if (
     directionIndex !== -1 &&
     pieceRule.movement.infiniteRays[directionIndex]
   ) {
-    console.log(
-      `Infinite ray validation for ${move.from}-${move.to}: direction ${directionIndex} enabled`
-    );
-    const pathBlocked = isPathBlocked(position, move.from, move.to);
-    console.log(`Path blocked: ${pathBlocked}, returning ${!pathBlocked}`);
     // This is an infinite ray direction - check for blocking pieces along the path
-    return !pathBlocked;
+    return !isPathBlocked(position, move.from, move.to);
   }
 
   // For non-infinite ray pieces, check pattern at specific distance
@@ -333,7 +318,7 @@ function isPathBlocked(position: Position, from: string, to: string): boolean {
   let currentCol = fromCoords.col + stepCol;
 
   while (currentRow !== toCoords.row || currentCol !== toCoords.col) {
-    if (position.board[currentRow][currentCol] !== null) {
+    if (position.board[currentRow]?.[currentCol] !== null) {
       return true; // Path is blocked
     }
     currentRow += stepRow;
@@ -347,7 +332,7 @@ function isPathBlocked(position: Position, from: string, to: string): boolean {
  * Check if a move is a promotion
  */
 function checkPromotion(
-  position: Position,
+  _position: Position,
   move: Move,
   rules: GameRules
 ): boolean {
@@ -396,7 +381,7 @@ export function isInCheck(
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
     for (let col = 0; col < rules.boardSize.cols; col++) {
-      const piece = position.board[row][col];
+      const piece = position.board[row]?.[col];
       if (piece && isOpponentPiece(piece, color)) {
         const pieceSquare = coordsToSquare(row, col);
         const pieceRule = rules.pieceRules.get(piece.toUpperCase());
@@ -432,7 +417,7 @@ function canAttackSquare(
   const toCoords = squareToCoords(toSquare);
 
   // Get the piece to determine its color
-  const piece = position.board[fromCoords.row][fromCoords.col];
+  const piece = position.board[fromCoords.row]?.[fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
   // Calculate relative movement
@@ -560,7 +545,7 @@ export function generateLegalMoves(
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
     for (let col = 0; col < rules.boardSize.cols; col++) {
-      const piece = position.board[row][col];
+      const piece = position.board[row]?.[col];
       if (piece && isPieceOfCurrentPlayer(piece, color)) {
         const fromSquare = coordsToSquare(row, col);
         const pieceRule = rules.pieceRules.get(piece.toUpperCase());
@@ -588,11 +573,6 @@ export function generateLegalMoves(
             });
             if (validation.isValid) {
               legalMoves.push(move);
-            } else {
-              console.log(
-                `Move ${move.from}-${move.to} is invalid:`,
-                (validation as any).reason ?? validation
-              );
             }
           }
         }
@@ -616,14 +596,9 @@ function generatePieceMoves(
   const possibleMoves: string[] = [];
 
   // Get the piece to determine its color
-  const piece = position.board[fromCoords.row][fromCoords.col];
+  const piece = position.board[fromCoords.row]?.[fromCoords.col];
   const isBlack = piece ? piece === piece.toLowerCase() : false;
 
-  console.log(
-    `generatePieceMoves called for piece ${piece} at ${fromSquare}, isBlack=${isBlack}`
-  );
-  console.log(`PieceRule:`, pieceRule);
-  console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
 
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
@@ -656,23 +631,10 @@ function generatePieceMoves(
 
         // Check if this direction has infinite rays enabled (use original direction)
         const directionIndex = getDirectionIndex(originalDeltaRow, deltaCol);
-        console.log(
-          `Direction check: originalDeltaRow=${originalDeltaRow}, deltaCol=${deltaCol}, directionIndex=${directionIndex}, isBlack=${isBlack}`
-        );
-        console.log(`InfiniteRays array:`, pieceRule.movement.infiniteRays);
-        if (directionIndex !== -1) {
-          console.log(
-            `Direction ${directionIndex} infinite ray enabled:`,
-            pieceRule.movement.infiniteRays[directionIndex]
-          );
-        }
         if (
           directionIndex !== -1 &&
           pieceRule.movement.infiniteRays[directionIndex]
         ) {
-          console.log(
-            `Generating infinite ray moves for direction ${directionIndex}, deltaRow=${deltaRow}, deltaCol=${deltaCol}`
-          );
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
           let currentCol = fromCoords.col + deltaCol;
@@ -684,12 +646,10 @@ function generatePieceMoves(
             currentCol < rules.boardSize.cols
           ) {
             const toSquare = coordsToSquare(currentRow, currentCol);
-            console.log(`Adding infinite ray move: ${toSquare}`);
             possibleMoves.push(toSquare);
 
             // Stop if we hit a piece (but include the capture square)
             if (position.board[currentRow]?.[currentCol] !== null) {
-              console.log(`Hit piece at ${toSquare}, stopping ray`);
               break;
             }
 
@@ -715,8 +675,6 @@ function generatePieceMoves(
     }
   }
 
-  console.log(`Generated possible moves for ${fromSquare} :`, possibleMoves);
-  console.log(`Total moves generated: ${possibleMoves.length}`);
   return possibleMoves;
 }
 
@@ -731,7 +689,7 @@ function generatePieceMovesWithFirstMove(
 ): string[] {
   const fromCoords = squareToCoords(fromSquare);
   const possibleMoves: string[] = [];
-  const piece = position.board[fromCoords.row][fromCoords.col];
+  const piece = position.board[fromCoords.row]?.[fromCoords.col];
 
   if (!piece) {
     return possibleMoves;
@@ -753,7 +711,7 @@ function generatePieceMovesWithFirstMove(
   // Generate moves based on the appropriate pattern
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
-      if (patternToUse[row][col] === 1) {
+      if (patternToUse[row]?.[col] === 1) {
         let deltaRow = row - 2;
         const deltaCol = col - 2;
 
@@ -777,7 +735,7 @@ function generatePieceMovesWithFirstMove(
             possibleMoves.push(toSquare);
 
             // Stop if we hit a piece (but include the capture square)
-            if (position.board[currentRow][currentCol] !== null) {
+            if (position.board[currentRow]?.[currentCol] !== null) {
               break;
             }
 
@@ -815,9 +773,16 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   const toCoords = squareToCoords(move.to);
 
   // Move the piece
-  const piece = newBoard[fromCoords.row][fromCoords.col];
-  newBoard[fromCoords.row][fromCoords.col] = null;
-  newBoard[toCoords.row][toCoords.col] = piece;
+  const piece = newBoard[fromCoords.row]?.[fromCoords.col];
+  const fromRow = newBoard[fromCoords.row];
+  const toRow = newBoard[toCoords.row];
+  
+  if (fromRow && piece !== undefined) {
+    fromRow[fromCoords.col] = null;
+  }
+  if (toRow && piece !== undefined) {
+    toRow[toCoords.col] = piece;
+  }
 
   // Update turn
   const newTurn = position.currentTurn === 'white' ? 'black' : 'white';
@@ -861,8 +826,10 @@ function findKing(
   });
 
   for (let row = 0; row < position.board.length; row++) {
-    for (let col = 0; col < position.board[row].length; col++) {
-      const piece = position.board[row][col];
+    const boardRow = position.board[row];
+    if (!boardRow) continue;
+    for (let col = 0; col < boardRow.length; col++) {
+      const piece = boardRow[col];
       if (piece && kingSymbols.has(piece)) {
         // Check if this piece belongs to the right color
         const isWhitePiece = piece === piece.toUpperCase();

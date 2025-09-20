@@ -86,14 +86,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   originalMove: null,
 
   initializeGame: (board, pieces) => {
-    console.log('useGameStore.initializeGame called with:', {
-      boardId: (board as any)._id,
-      boardSize: board.size,
-      layoutLength: board.layout.length,
-      piecesCount: pieces.length,
-      pieces: pieces.map((p: any) => ({ id: p._id ?? p.id, name: p.name })),
-    });
-
     try {
       // Create piece map for quick lookup
       const pieceMap = new Map<Id<'piece_types'>, GamePiece>();
@@ -104,18 +96,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
       });
 
-      console.log('Piece map created:', {
-        mapSize: pieceMap.size,
-        mapKeys: Array.from(pieceMap.keys()),
-      });
-
       // Convert board layout to position
       const position = convertBoardToPosition(board, pieceMap);
-      console.log('Position converted:', {
-        boardSize: position.board.length,
-        currentTurn: position.currentTurn,
-        moveNumber: position.moveNumber,
-      });
 
       // Build rules from board + pieces (custom rules required)
       const rules: GameRules = buildRulesFromBoard(board, pieceMap);
@@ -160,15 +142,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   makeMove: (from, to) => {
     const state = get();
-    console.log('makeMove called:', {
-      from,
-      to,
-      hasGameCoreState: !!state.gameCoreState,
-      isGameActive: state.isGameActive,
-    });
 
     if (!state.gameCoreState || !state.isGameActive) {
-      console.log('Early return: no game state or not active');
       return;
     }
 
@@ -187,12 +162,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       notation: `${piece}${from}-${to}`,
     };
 
-    console.log('Move object created:', move);
-
     // Validate move using rules engine
     const validation = validateMove(gameCore.position, move, gameCore.rules);
-
-    console.log('Move validation result:', validation);
 
     if (!validation.isValid) {
       if (validation.isPromotion) {
@@ -225,13 +196,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     // Apply move through reducer
-    console.log('Applying move through reducer...');
     const newGameCoreState = gameReducer(gameCore, {
       type: 'MAKE_MOVE',
       move,
     });
-
-    console.log('Move applied successfully, updating UI state');
 
     // Update UI state
     set({
@@ -244,20 +212,15 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   selectSquare: square => {
     const state = get();
-    console.log('selectSquare called:', square);
 
     if (!state.gameCoreState || !state.isGameActive) {
-      console.log('Early return: no game state or not active');
       return;
     }
 
     const coords = squareToCoords(square);
     const piece = state.gameCoreState.position.board[coords.row]?.[coords.col];
 
-    console.log('Piece at square:', piece, 'coords:', coords);
-
     if (!piece) {
-      console.log('No piece at square, deselecting');
       set({ selectedSquare: null, legalMoves: [] });
       return;
     }
@@ -268,38 +231,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       (isWhitePiece && state.gameCoreState.position.currentTurn === 'white') ||
       (!isWhitePiece && state.gameCoreState.position.currentTurn === 'black');
 
-    console.log('Piece check:', {
-      isWhitePiece,
-      currentTurn: state.gameCoreState.position.currentTurn,
-      isCurrentPlayerPiece,
-    });
-
     if (!isCurrentPlayerPiece) {
-      console.log('Not current player piece, deselecting');
       set({ selectedSquare: null, legalMoves: [] });
       return;
     }
 
     // Get legal moves for this piece
-    console.log('Getting legal moves for square:', square);
     const legalMoves = getLegalMovesForSquare(state.gameCoreState, square);
-    console.log('Legal moves found:', legalMoves);
 
     set({
       selectedSquare: square,
       legalMoves: legalMoves.map(move => move.to),
-    });
-
-    console.log(
-      'Square selected, legal moves set:',
-      legalMoves.map(move => move.to)
-    );
-
-    // Check state after setting
-    const newState = get();
-    console.log('State after selection:', {
-      selectedSquare: newState.selectedSquare,
-      legalMoves: newState.legalMoves,
     });
   },
 
@@ -396,11 +338,6 @@ function convertBoardToPosition(
   board: GameBoard,
   pieces: Map<Id<'piece_types'>, GamePiece>
 ): Position {
-  console.log('convertBoardToPosition called with:', {
-    boardSize: board.size,
-    layoutLength: board.layout.length,
-    piecesMapSize: pieces.size,
-  });
 
   const boardArray: (string | null)[][] = [];
 
@@ -409,26 +346,10 @@ function convertBoardToPosition(
     boardArray[row] = new Array(board.size.cols).fill(null);
   }
 
-  console.log('Empty board initialized:', {
-    rows: boardArray.length,
-    cols: boardArray[0]?.length,
-  });
-
   // Place pieces
-  board.layout.forEach((layoutPiece, index) => {
-    console.log(`Processing layout piece ${index}:`, {
-      square: layoutPiece.square,
-      pieceTypeId: layoutPiece.piece_type_id,
-      color: layoutPiece.color,
-    });
-
+  board.layout.forEach((layoutPiece) => {
     const piece = pieces.get(layoutPiece.piece_type_id);
     if (!piece) {
-      console.warn(
-        'Piece not found for ID:',
-        layoutPiece.piece_type_id,
-        'skipping piece'
-      );
       return;
     }
 
@@ -436,7 +357,6 @@ function convertBoardToPosition(
     // Support multi-digit ranks and align top visual row with row index 0
     const match = (layoutPiece.square || '').match(/^([a-z])(\d+)$/i);
     if (!match) {
-      console.warn('Invalid square format:', layoutPiece.square, 'skipping');
       return;
     }
     const file: string = (match[1] as string).toLowerCase();
@@ -456,31 +376,17 @@ function convertBoardToPosition(
       // Use piece name directly from database - no hardcoded chess symbols
       // For white pieces, use uppercase first letter; for black pieces, use lowercase first letter
       const pieceName = piece.name || 'Piece';
-      console.log('Creating piece symbol for:', {
-        pieceName,
-        pieceId: layoutPiece.piece_type_id,
-        color: layoutPiece.color,
-        square: layoutPiece.square,
-      });
 
       const pieceSymbol =
         layoutPiece.color === 'white'
           ? pieceName[0]?.toUpperCase() || '?'
           : pieceName[0]?.toLowerCase() || '?';
 
-      console.log('Generated piece symbol:', pieceSymbol);
-
       if (boardArray[row]) {
         boardArray[row][col] = pieceSymbol;
       }
-    } else {
-      console.warn(
-        `Invalid coordinates for piece ${layoutPiece.square}: (${row},${col})`
-      );
     }
   });
-
-  console.log('Final board array:', boardArray);
 
   return {
     board: boardArray,
