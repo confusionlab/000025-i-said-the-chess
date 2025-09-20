@@ -358,10 +358,24 @@ function convertBoardToPosition(
       col >= 0 &&
       col < board.size.cols
     ) {
+      // Map database piece name to standard chess symbol letters
+      const name = (piece.name || '').toLowerCase();
+      const nameToSymbol: Record<string, string> = {
+        pawn: 'P',
+        rook: 'R',
+        knight: 'N',
+        bishop: 'B',
+        queen: 'Q',
+        king: 'K',
+      };
+      let baseSymbol = nameToSymbol[name];
+      if (!baseSymbol) {
+        // Fallback: use first letter, special-case if marked as king
+        baseSymbol = piece.is_king ? 'K' : name[0]?.toUpperCase() || 'P';
+      }
+
       const pieceSymbol =
-        layoutPiece.color === 'white'
-          ? piece?.name.toUpperCase() || 'P'
-          : piece?.name.toLowerCase() || 'p';
+        layoutPiece.color === 'white' ? baseSymbol : baseSymbol.toLowerCase();
 
       if (boardArray[row]) {
         boardArray[row][col] = pieceSymbol;

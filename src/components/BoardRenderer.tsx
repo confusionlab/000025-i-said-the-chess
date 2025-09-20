@@ -494,65 +494,69 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
         {/* Highlight layer */}
         <g className={styles['highlights']}>
-          {Array.from(gridCache.highlights.entries()).map(([square, color]) => {
-            const squareData = gridCache.squares.get(square);
-            if (!squareData) return null;
+          {Array.from(gridCacheRef.current.highlights.entries()).map(
+            ([square, color]) => {
+              const squareData = gridCache.squares.get(square);
+              if (!squareData) return null;
 
-            return (
-              <rect
-                key={`highlight-${square}`}
-                x={squareData.x}
-                y={squareData.y}
-                width={squareSize}
-                height={squareSize}
-                fill={color}
-                fillOpacity={0.3}
-                stroke={color}
-                strokeWidth={2}
-                className={styles['squareHighlight']}
-                data-square={square}
-              />
-            );
-          })}
+              return (
+                <rect
+                  key={`highlight-${square}`}
+                  x={squareData.x}
+                  y={squareData.y}
+                  width={squareSize}
+                  height={squareSize}
+                  fill={color}
+                  fillOpacity={0.3}
+                  stroke={color}
+                  strokeWidth={2}
+                  className={styles['squareHighlight']}
+                  data-square={square}
+                />
+              );
+            }
+          )}
         </g>
 
         {/* Pieces */}
         <g className={styles['pieces']}>
-          {Array.from(gridCache.pieces.entries()).map(([square, piece]) => {
-            const squareData = gridCache.squares.get(square);
-            if (!squareData) return null;
+          {Array.from(gridCacheRef.current.pieces.entries()).map(
+            ([square, piece]) => {
+              const squareData = gridCache.squares.get(square);
+              if (!squareData) return null;
 
-            const centerX = squareData.x + squareSize / 2;
-            const centerY = squareData.y + squareSize / 2;
-            const { symbol, tintingFilter } = renderPiece(
-              piece.symbol,
-              piece.color
-            );
+              const centerX = squareData.x + squareSize / 2;
+              const centerY = squareData.y + squareSize / 2;
+              const { symbol, tintingFilter } = renderPiece(
+                piece.symbol,
+                piece.color
+              );
 
-            return (
-              <text
-                key={`piece-${square}`}
-                x={centerX}
-                y={centerY}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={squareSize * 0.6}
-                fill={piece.color === 'white' ? '#ffffff' : '#000000'}
-                stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
-                strokeWidth="0.5"
-                className={styles['chessPiece']}
-                data-square={square}
-                data-piece={piece.symbol}
-                style={{
-                  pointerEvents: 'none',
-                  userSelect: 'none',
-                  filter: tintingFilter || undefined,
-                }}
-              >
-                {symbol}
-              </text>
-            );
-          })}
+              return (
+                <text
+                  key={`piece-${square}`}
+                  x={centerX}
+                  y={centerY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={squareSize * 0.6}
+                  fill={piece.color === 'white' ? '#ffffff' : '#000000'}
+                  stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
+                  strokeWidth="0.5"
+                  className={styles['chessPiece']}
+                  data-square={square}
+                  data-piece={piece.symbol}
+                  style={{
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                    filter: tintingFilter || undefined,
+                  }}
+                >
+                  {symbol}
+                </text>
+              );
+            }
+          )}
         </g>
 
         {/* Coordinate labels (optional) */}
