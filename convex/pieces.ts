@@ -16,6 +16,15 @@ export const get = query({
   },
 });
 
+export const listByIds = query({
+  args: { ids: v.array(v.id('piece_types')) },
+  handler: async (ctx, args) => {
+    const results = await Promise.all(args.ids.map(id => ctx.db.get(id)));
+    // Filter out any nulls (nonexistent IDs)
+    return results.filter((p): p is NonNullable<typeof p> => !!p);
+  },
+});
+
 export const create = mutation({
   args: {
     name: v.string(),

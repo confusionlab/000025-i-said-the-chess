@@ -24,7 +24,12 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   // Load board and pieces data
   const board = useQuery(api.boards.get, { id: boardId });
-  const pieces = useQuery(api.pieces.list);
+  const pieces = useQuery(
+    api.pieces.listByIds,
+    board
+      ? { ids: Array.from(new Set(board.layout.map(p => p.piece_type_id))) }
+      : 'skip'
+  );
 
   // Game state
   const {

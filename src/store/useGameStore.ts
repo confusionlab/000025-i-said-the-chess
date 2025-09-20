@@ -89,7 +89,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       // Create piece map for quick lookup
       const pieceMap = new Map<Id<'piece_types'>, GamePiece>();
       pieces.forEach(piece => {
-        pieceMap.set(piece.id, piece);
+        const pid = (piece as any).id ?? (piece as any)._id;
+        if (pid) {
+          pieceMap.set(pid as Id<'piece_types'>, piece as any);
+        }
       });
 
       // Convert board layout to position
