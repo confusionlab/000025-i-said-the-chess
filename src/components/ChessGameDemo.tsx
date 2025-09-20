@@ -7,9 +7,16 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 
-import { createGameState, applyMove, getLegalMoves } from '@/lib/gameState';
-import { GameState, Move } from '@/lib/gameState';
+import {
+  createGameState,
+  applyMove,
+  getLegalMoves,
+  GameState,
+  getPieceAt,
+  positionToFlat,
+} from '@/lib/gameState';
 import { MoveVisualizationManager } from '@/lib/moveVisualization';
+import { Move } from '@/lib/serialization';
 
 import BoardRenderer from './BoardRenderer';
 
@@ -43,13 +50,13 @@ const ChessGameDemo: React.FC = () => {
 
   // Handle square clicks
   const handleSquareClick = useCallback(
-    (square: string) => {
+    async (square: string) => {
       if (!selectedSquare) {
         // Select a piece
-        const piece = gameState.position[square];
-        if (piece && piece !== '--') {
+        const piece = getPieceAt(gameState.position, square);
+        if (piece && piece !== '--' && typeof piece === 'string') {
           const isWhitePiece = piece === piece.toUpperCase();
-          const isWhiteTurn = gameState.position.turn === 'white';
+          const isWhiteTurn = gameState.position.currentTurn === 'white';
 
           if (
             (isWhitePiece && isWhiteTurn) ||
@@ -75,17 +82,18 @@ const ChessGameDemo: React.FC = () => {
         // Try to make a move
         if (legalMoves.includes(square)) {
           try {
-            const fromPiece = gameState.position[selectedSquare];
-            const toPiece = gameState.position[square];
+            const fromPiece = getPieceAt(gameState.position, selectedSquare);
+            const toPiece = getPieceAt(gameState.position, square);
             if (!fromPiece) return;
 
             const move: Move = {
               from: selectedSquare,
               to: square,
               piece: fromPiece,
-              capture: toPiece !== '--' ? toPiece : undefined,
-              promotion: undefined,
-              timestamp: Date.now(),
+              color: fromPiece === fromPiece.toUpperCase() ? 'white' : 'black',
+              ...(toPiece && toPiece !== '--' && { capturedPiece: toPiece }),
+              moveNumber: gameState.position.moveNumber,
+              notation: `${fromPiece}${selectedSquare}${square}`,
             };
 
             // Clear visualizations
@@ -109,7 +117,7 @@ const ChessGameDemo: React.FC = () => {
             // Check for game end conditions
             if (newGameState.gameStatus === 'checkmate') {
               setGameMessage(
-                `Checkmate! ${newGameState.position.turn === 'white' ? 'Black' : 'White'} wins!`
+                `Checkmate! ${newGameState.position.currentTurn === 'white' ? 'Black' : 'White'} wins!`
               );
             } else if (newGameState.gameStatus === 'stalemate') {
               setGameMessage('Stalemate! Game is a draw.');
@@ -117,7 +125,7 @@ const ChessGameDemo: React.FC = () => {
               setGameMessage('Draw!');
             } else {
               setGameMessage(
-                `${newGameState.position.turn === 'white' ? 'White' : 'Black'} to move`
+                `${newGameState.position.currentTurn === 'white' ? 'White' : 'Black'} to move`
               );
             }
           } catch (error) {
@@ -129,10 +137,10 @@ const ChessGameDemo: React.FC = () => {
           }
         } else {
           // Select a different piece
-          const piece = gameState.position[square];
-          if (piece && piece !== '--') {
+          const piece = getPieceAt(gameState.position, square);
+          if (piece && piece !== '--' && typeof piece === 'string') {
             const isWhitePiece = piece === piece.toUpperCase();
-            const isWhiteTurn = gameState.position.turn === 'white';
+            const isWhiteTurn = gameState.position.currentTurn === 'white';
 
             if (
               (isWhitePiece && isWhiteTurn) ||
@@ -142,7 +150,7 @@ const ChessGameDemo: React.FC = () => {
               const moves = getLegalMoves(gameState, square);
               const legalMoveSquares = moves.map(move => move.to);
               const captureMoveSquares = moves
-                .filter(move => move.capture)
+                .filter(move => move.capturedPiece)
                 .map(move => move.to);
 
               setLegalMoves(legalMoveSquares);
@@ -194,11 +202,11 @@ const ChessGameDemo: React.FC = () => {
 
   // Handle double tap (for mobile)
   const handleDoubleTap = useCallback(
-    (square: string) => {
+    async (square: string) => {
       if (selectedSquare === square) {
         // Double tap on selected piece - confirm move to first legal move
-        if (legalMoves.length > 0) {
-          handleSquareClick(legalMoves[0]);
+        if (legalMoves.length > 0 && legalMoves[0]) {
+          await handleSquareClick(legalMoves[0]);
         }
       }
     },
@@ -208,7 +216,7 @@ const ChessGameDemo: React.FC = () => {
   // Handle long press (for mobile context menu)
   const handleLongPress = useCallback(
     (square: string) => {
-      const piece = gameState.position[square];
+      const piece = getPieceAt(gameState.position, square);
       if (piece && piece !== '--') {
         setGameMessage(`Long press: ${piece} on ${square}`);
       }
@@ -225,7 +233,7 @@ const ChessGameDemo: React.FC = () => {
           </h3>
           <p className="text-sm text-gray-600 dark:text-gray-400">
             {gameMessage ||
-              `${gameState.position.turn === 'white' ? 'White' : 'Black'} to move`}
+              `${gameState.position.currentTurn === 'white' ? 'White' : 'Black'} to move`}
           </p>
         </div>
 
@@ -242,7 +250,7 @@ const ChessGameDemo: React.FC = () => {
       <div className="board-container flex justify-center">
         <BoardRenderer
           boardSize={{ rows: 8, cols: 8 }}
-          position={gameState.position}
+          position={positionToFlat(gameState.position)}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}

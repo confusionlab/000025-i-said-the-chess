@@ -15,14 +15,14 @@
 import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 
 import { InteractionManager } from '@/lib/interactionLayer';
-import { Position, coordsToSquare } from '@/lib/serialization';
+import { coordsToSquare } from '@/lib/serialization';
 
 import styles from './BoardRenderer.module.css';
 
 export interface BoardRendererProps {
   // Board configuration
   boardSize: { rows: number; cols: number };
-  position: Position;
+  position: Record<string, string>;
 
   // Interaction state
   selectedSquare?: string | null;
@@ -85,7 +85,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     lastUpdate: 0,
   });
 
-  const animationFrameRef = useRef<number>();
+  const animationFrameRef = useRef<number | undefined>(undefined);
   const lastRenderTimeRef = useRef<number>(0);
 
   // Interaction manager for unified pointer handling
@@ -124,7 +124,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     cache.pieces.clear();
 
     for (const [square, piece] of Object.entries(position)) {
-      if (piece && piece !== '--') {
+      if (piece && piece !== '--' && typeof piece === 'string') {
         cache.pieces.set(square, {
           symbol: piece,
           color: piece === piece.toUpperCase() ? 'white' : 'black',
@@ -322,8 +322,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     (event: React.TouchEvent) => {
       event.preventDefault();
       const touch = event.touches[0];
-      const square = getSquareFromCoords(touch.clientX, touch.clientY);
-      interactionManagerRef.current?.handlePointerStart(event, square);
+      if (touch) {
+        const square = getSquareFromCoords(touch.clientX, touch.clientY);
+        interactionManagerRef.current?.handlePointerStart(event, square);
+      }
     },
     [getSquareFromCoords]
   );
@@ -332,8 +334,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     (event: React.TouchEvent) => {
       event.preventDefault();
       const touch = event.touches[0];
-      const square = getSquareFromCoords(touch.clientX, touch.clientY);
-      interactionManagerRef.current?.handlePointerMove(event, square);
+      if (touch) {
+        const square = getSquareFromCoords(touch.clientX, touch.clientY);
+        interactionManagerRef.current?.handlePointerMove(event, square);
+      }
     },
     [getSquareFromCoords]
   );
@@ -342,8 +346,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     (event: React.TouchEvent) => {
       event.preventDefault();
       const touch = event.changedTouches[0];
-      const square = getSquareFromCoords(touch.clientX, touch.clientY);
-      interactionManagerRef.current?.handlePointerEnd(event, square);
+      if (touch) {
+        const square = getSquareFromCoords(touch.clientX, touch.clientY);
+        interactionManagerRef.current?.handlePointerEnd(event, square);
+      }
     },
     [getSquareFromCoords]
   );
@@ -351,8 +357,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   const handleTouchCancel = useCallback(
     (event: React.TouchEvent) => {
       event.preventDefault();
-      const square = getSquareFromCoords(event.clientX, event.clientY);
-      interactionManagerRef.current?.handlePointerCancel(event, square);
+      const touch = event.changedTouches[0];
+      if (touch) {
+        const square = getSquareFromCoords(touch.clientX, touch.clientY);
+        interactionManagerRef.current?.handlePointerCancel(event, square);
+      }
     },
     [getSquareFromCoords]
   );
@@ -418,13 +427,13 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   };
 
   return (
-    <div className={styles.boardContainer}>
+    <div className={styles['boardContainer']}>
       <svg
         ref={svgRef}
         width={svgWidth}
         height={svgHeight}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className={styles.chessBoard}
+        className={styles['chessBoard']}
         onPointerDown={handlePointerStart}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -440,12 +449,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           cursor: 'pointer',
           userSelect: 'none',
           touchAction: 'none',
-          touchCallout: 'none',
           WebkitTouchCallout: 'none',
         }}
       >
         {/* Board squares */}
-        <g className={styles.boardSquares}>
+        <g className={styles['boardSquares']}>
           {Array.from(gridCache.squares.entries()).map(([square, data]) => (
             <rect
               key={square}
@@ -455,14 +463,14 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               height={squareSize}
               fill={data.color}
               stroke="none"
-              className={styles.boardSquare}
+              className={styles['boardSquare']}
               data-square={square}
             />
           ))}
         </g>
 
         {/* Highlight layer */}
-        <g className={styles.highlights}>
+        <g className={styles['highlights']}>
           {Array.from(gridCache.highlights.entries()).map(([square, color]) => {
             const squareData = gridCache.squares.get(square);
             if (!squareData) return null;
@@ -478,7 +486,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 fillOpacity={0.3}
                 stroke={color}
                 strokeWidth={2}
-                className={styles.squareHighlight}
+                className={styles['squareHighlight']}
                 data-square={square}
               />
             );
@@ -486,7 +494,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         </g>
 
         {/* Pieces */}
-        <g className={styles.pieces}>
+        <g className={styles['pieces']}>
           {Array.from(gridCache.pieces.entries()).map(([square, piece]) => {
             const squareData = gridCache.squares.get(square);
             if (!squareData) return null;
@@ -505,7 +513,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 fill={piece.color === 'white' ? '#ffffff' : '#000000'}
                 stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
                 strokeWidth="0.5"
-                className={styles.chessPiece}
+                className={styles['chessPiece']}
                 data-square={square}
                 data-piece={piece.symbol}
                 style={{
@@ -520,7 +528,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         </g>
 
         {/* Coordinate labels (optional) */}
-        <g className={styles.coordinates} opacity={0.7}>
+        <g className={styles['coordinates']} opacity={0.7}>
           {/* File labels (a-h) */}
           {Array.from({ length: boardSize.cols }, (_, col) => (
             <text
@@ -530,7 +538,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               textAnchor="middle"
               fontSize={12}
               fill="currentColor"
-              className={styles.coordinateLabel}
+              className={styles['coordinateLabel']}
             >
               {String.fromCharCode(97 + col)}
             </text>
@@ -545,7 +553,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               dominantBaseline="central"
               fontSize={12}
               fill="currentColor"
-              className={styles.coordinateLabel}
+              className={styles['coordinateLabel']}
             >
               {boardSize.rows - row}
             </text>

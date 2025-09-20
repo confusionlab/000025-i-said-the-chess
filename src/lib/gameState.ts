@@ -247,6 +247,41 @@ function squareToCoords(square: string): { row: number; col: number } {
 }
 
 /**
+ * Get piece at a specific square
+ */
+export function getPieceAt(position: Position, square: string): string | null {
+  const { row, col } = squareToCoords(square);
+  if (
+    row >= 0 &&
+    row < position.board.length &&
+    col >= 0 &&
+    col < position.board[row].length
+  ) {
+    return position.board[row][col];
+  }
+  return null;
+}
+
+/**
+ * Convert position to flat object for compatibility with existing components
+ */
+export function positionToFlat(position: Position): Record<string, string> {
+  const flat: Record<string, string> = {};
+  for (let row = 0; row < position.board.length; row++) {
+    for (let col = 0; col < position.board[row].length; col++) {
+      const piece = position.board[row][col];
+      if (piece) {
+        const square = String.fromCharCode('a'.charCodeAt(0) + col) + (row + 1);
+        flat[square] = piece;
+      }
+    }
+  }
+  // Add turn information for compatibility
+  flat.turn = position.currentTurn;
+  return flat;
+}
+
+/**
  * Serialize game state to string
  */
 export function serializeGameState(gameState: GameState): string {
