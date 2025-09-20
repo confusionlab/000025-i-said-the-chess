@@ -11,9 +11,9 @@ export const create = mutation({
     moveHistory: v.array(v.string()),
     capturedPieces: v.array(
       v.object({
-        pieceTypeId: v.id('piece_types'),
+        piece_type_id: v.id('piece_types'),
         color: v.union(v.literal('white'), v.literal('black')),
-        capturedAtMove: v.number(),
+        captured_at_move: v.number(),
       })
     ),
     gameStatus: v.union(

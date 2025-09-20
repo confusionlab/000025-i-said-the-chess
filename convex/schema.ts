@@ -16,8 +16,7 @@ export default defineSchema({
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])
-    .index('by_is_king', ['is_king'])
-    .index('by_updated_at', ['_creationTime']),
+    .index('by_is_king', ['is_king']),
 
   boards: defineTable({
     name: v.string(),
@@ -37,8 +36,7 @@ export default defineSchema({
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])
-    .index('by_size', ['size.rows', 'size.cols'])
-    .index('by_updated_at', ['_creationTime']),
+    .index('by_size', ['size.rows', 'size.cols']),
 
   assets: defineTable({
     url: v.string(),
@@ -51,8 +49,7 @@ export default defineSchema({
     metadata: v.optional(v.any()),
   })
     .index('by_content_hash', ['content_hash'])
-    .index('by_mime', ['mime'])
-    .index('by_updated_at', ['_creationTime']),
+    .index('by_mime', ['mime']),
 
   effects: defineTable({
     name: v.string(),
@@ -74,8 +71,7 @@ export default defineSchema({
   })
     .index('by_name', ['name'])
     .index('by_version', ['version'])
-    .index('by_trigger_event', ['plan.trigger.event'])
-    .index('by_updated_at', ['_creationTime']),
+    .index('by_trigger_event', ['plan.trigger.event']),
 
   game_states: defineTable({
     board_id: v.id('boards'),
@@ -100,8 +96,7 @@ export default defineSchema({
     metadata: v.optional(v.any()),
   })
     .index('by_board_id', ['board_id'])
-    .index('by_game_status', ['game_status'])
-    .index('by_updated_at', ['_creationTime']),
+    .index('by_game_status', ['game_status']),
 
   feature_flags: defineTable({
     key: v.string(),
