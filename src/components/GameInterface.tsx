@@ -5,11 +5,13 @@
 
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery } from 'convex/react';
+import React, { useState, useEffect, useCallback } from 'react';
+
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 import { useGameStore } from '@/store/useGameStore';
+
 import BoardRenderer from './BoardRenderer';
 import PromotionChooser from './PromotionChooser';
 
@@ -170,7 +172,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   );
 
   // Handle long press (for mobile context menu)
-  const handleLongPress = useCallback((_square: string) => {
+  const handleLongPress = useCallback(() => {
     // Could add context menu functionality here
   }, []);
 

@@ -3,12 +3,13 @@
 import { useQuery } from 'convex/react';
 import React, { useState } from 'react';
 
+import { api } from '@/convex/_generated/api';
+import { Id } from '@/convex/_generated/dataModel';
+
 import PieceBuilder from './PieceBuilder';
 import PieceCard from './PieceCard';
 import PieceDetails from './PieceDetails';
 
-import { api } from '@/convex/_generated/api';
-import { Id } from '@/convex/_generated/dataModel';
 
 type ViewMode = 'list' | 'grid';
 

@@ -3,6 +3,7 @@
 import React from 'react';
 
 import { Id } from '@/convex/_generated/dataModel';
+
 import PieceImage from './PieceImage';
 
 interface PieceType {

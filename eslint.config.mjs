@@ -21,6 +21,7 @@ const eslintConfig = [
       '*.config.js',
       '*.config.mjs',
       'convex/_generated/**/*',
+      'next-env.d.ts',
     ],
   },
   {

@@ -30,7 +30,7 @@ export const create = mutation({
     name: v.string(),
     movement: v.object({
       pattern: v.array(v.array(v.number())),
-      infiniteRays: v.union(v.boolean(), v.array(v.boolean())), // Support both formats
+      infiniteRays: v.array(v.boolean()), // 8-element array for each direction
       canJump: v.boolean(),
       firstMove: v.optional(v.array(v.array(v.number()))),
     }),
@@ -51,7 +51,7 @@ export const update = mutation({
     movement: v.optional(
       v.object({
         pattern: v.array(v.array(v.number())),
-        infiniteRays: v.union(v.boolean(), v.array(v.boolean())), // Support both formats
+        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
         canJump: v.boolean(),
         firstMove: v.optional(v.array(v.array(v.number()))),
       })

@@ -3,13 +3,14 @@
 import { useQuery, useMutation } from 'convex/react';
 import React, { useState, useCallback, useEffect } from 'react';
 
-import EffectsTab from './EffectsTab';
-import AssetUploader from './AssetUploader';
+import { api } from '@/convex/_generated/api';
+import { Id } from '@/convex/_generated/dataModel';
 import { ProcessedAsset } from '@/lib/assetManager';
 import { TintingOptions } from '@/lib/tintingEngine';
 
-import { api } from '@/convex/_generated/api';
-import { Id } from '@/convex/_generated/dataModel';
+
+import AssetUploader from './AssetUploader';
+import EffectsTab from './EffectsTab';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]

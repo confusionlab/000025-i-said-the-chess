@@ -295,8 +295,8 @@ export class AssetManager {
       const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
       const hasXmlDeclaration = text.includes('<?xml');
       const hasSvgTag = text.includes('<svg');
-      const hasValidSvgStructure =
-        text.includes('xmlns') || text.includes('version');
+      // const hasValidSvgStructure =
+      //   text.includes('xmlns') || text.includes('version');
 
       if (hasXmlDeclaration && hasSvgTag) {
         result.valid = true;

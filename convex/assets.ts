@@ -267,6 +267,10 @@ export const cleanupDuplicates = mutation({
     const toKeep = duplicates[0];
     const toRemove = duplicates.slice(1);
 
+    if (!toKeep) {
+      return { removed: 0 };
+    }
+
     for (const asset of toRemove) {
       await ctx.db.delete(asset._id);
     }

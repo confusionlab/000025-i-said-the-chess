@@ -182,7 +182,11 @@ export class SeededRNG {
    * Pick random element from array
    */
   choice<T>(array: T[]): T {
-    return array[this.nextInt(0, array.length - 1)];
+    if (array.length === 0) {
+      throw new Error('Cannot choose from empty array');
+    }
+    const index = this.nextInt(0, array.length - 1);
+    return array[index]!; // Safe because we checked length > 0
   }
 
   /**
@@ -192,7 +196,9 @@ export class SeededRNG {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = this.nextInt(0, i);
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      const temp = shuffled[i]!;
+      shuffled[i] = shuffled[j]!;
+      shuffled[j] = temp;
     }
     return shuffled;
   }
@@ -468,8 +474,8 @@ export class EffectsEngine {
     const squares = step.selector
       ? this.selectSquares(step.selector, context)
       : [];
-    const pieceType = (step.params?.pieceType as string) || 'P';
-    const color = (step.params?.color as 'white' | 'black') || 'white';
+    const pieceType = (step.params?.['pieceType'] as string) || 'P';
+    const color = (step.params?.['color'] as 'white' | 'black') || 'white';
 
     const affectedSquares: string[] = [];
     const messages: string[] = [];
@@ -477,10 +483,10 @@ export class EffectsEngine {
     for (const square of squares.slice(0, 1)) {
       // Only spawn on first selected square
       const coords = squareToCoords(square);
-      if (context.gameState.position.board[coords.row][coords.col] === null) {
+      if (context.gameState.position.board[coords.row]?.[coords.col] === null) {
         // Create new game state with spawned piece
         const newBoard = context.gameState.position.board.map(row => [...row]);
-        newBoard[coords.row][coords.col] =
+        newBoard[coords.row]![coords.col] =
           color === 'white' ? pieceType.toUpperCase() : pieceType.toLowerCase();
 
         const newPosition: Position = {
@@ -533,12 +539,12 @@ export class EffectsEngine {
 
     for (const square of squares) {
       const coords = squareToCoords(square);
-      if (context.gameState.position.board[coords.row][coords.col] !== null) {
-        const piece = context.gameState.position.board[coords.row][coords.col];
+      if (context.gameState.position.board[coords.row]?.[coords.col] !== null) {
+        const piece = context.gameState.position.board[coords.row]![coords.col];
 
         // Create new game state with destroyed piece
         const newBoard = newGameState.position.board.map(row => [...row]);
-        newBoard[coords.row][coords.col] = null;
+        newBoard[coords.row]![coords.col] = null;
 
         const newPosition: Position = {
           ...newGameState.position,
@@ -573,8 +579,8 @@ export class EffectsEngine {
     context: EffectContext
   ): EffectResult {
     const centerSquare =
-      (step.params?.center as string) || context.triggeringSquare || 'e4';
-    const radius = (step.params?.radius as number) || 1;
+      (step.params?.['center'] as string) || context.triggeringSquare || 'e4';
+    const radius = (step.params?.['radius'] as number) || 1;
 
     const affectedSquares = this.getSquaresInRadius(
       centerSquare,
@@ -590,9 +596,9 @@ export class EffectsEngine {
 
     for (const square of affectedSquares) {
       const coords = squareToCoords(square);
-      if (newGameState.position.board[coords.row][coords.col] !== null) {
+      if (newGameState.position.board[coords.row]?.[coords.col] !== null) {
         const newBoard = newGameState.position.board.map(row => [...row]);
-        newBoard[coords.row][coords.col] = null;
+        newBoard[coords.row]![coords.col] = null;
 
         const newPosition: Position = {
           ...newGameState.position,
@@ -623,7 +629,7 @@ export class EffectsEngine {
     step: EffectStep,
     context: EffectContext
   ): EffectResult {
-    const status = (step.params?.status as string) || 'burning';
+    const status = (step.params?.['status'] as string) || 'burning';
     const squares = step.selector
       ? this.selectSquares(step.selector, context)
       : [];
@@ -641,7 +647,7 @@ export class EffectsEngine {
    * Execute send message operation
    */
   private executeSendMessage(step: EffectStep): EffectResult {
-    const message = (step.params?.message as string) || 'Effect triggered';
+    const message = (step.params?.['message'] as string) || 'Effect triggered';
 
     return {
       success: true,
@@ -671,22 +677,25 @@ export class EffectsEngine {
 
       case 'SquaresInRadius':
         return this.getSquaresInRadius(
-          selector.params.center as string,
-          selector.params.radius as number,
+          selector.params['center'] as string,
+          selector.params['radius'] as number,
           context
         );
 
       case 'AdjacentSquares':
         return this.getAdjacentSquares(
-          selector.params.center as string,
+          selector.params['center'] as string,
           context
         );
 
       case 'RandomSquares':
-        return this.getRandomSquares(selector.params.count as number, context);
+        return this.getRandomSquares(
+          selector.params['count'] as number,
+          context
+        );
 
       case 'SpecificSquares':
-        return selector.params.squares as string[];
+        return selector.params['squares'] as string[];
 
       default:
         return [];
@@ -701,7 +710,7 @@ export class EffectsEngine {
     const board = context.gameState.position.board;
 
     for (let row = 0; row < board.length; row++) {
-      for (let col = 0; col < board[row].length; col++) {
+      for (let col = 0; col < board[row]!.length; col++) {
         squares.push(coordsToSquare(row, col));
       }
     }
@@ -717,8 +726,8 @@ export class EffectsEngine {
     const board = context.gameState.position.board;
 
     for (let row = 0; row < board.length; row++) {
-      for (let col = 0; col < board[row].length; col++) {
-        if (board[row][col] === null) {
+      for (let col = 0; col < board[row]!.length; col++) {
+        if (board[row]![col] === null) {
           squares.push(coordsToSquare(row, col));
         }
       }
@@ -735,8 +744,8 @@ export class EffectsEngine {
     const board = context.gameState.position.board;
 
     for (let row = 0; row < board.length; row++) {
-      for (let col = 0; col < board[row].length; col++) {
-        if (board[row][col] !== null) {
+      for (let col = 0; col < board[row]!.length; col++) {
+        if (board[row]![col] !== null) {
           squares.push(coordsToSquare(row, col));
         }
       }

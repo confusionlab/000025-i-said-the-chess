@@ -11,9 +11,11 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import BoardRenderer from './BoardRenderer';
-import AssetUploader from './AssetUploader';
+
 import { TintingOptions } from '@/lib/tintingEngine';
+
+import AssetUploader from './AssetUploader';
+import BoardRenderer from './BoardRenderer';
 
 const TintingDemo: React.FC = () => {
   const [whiteTint, setWhiteTint] = useState('#ff6b6b');

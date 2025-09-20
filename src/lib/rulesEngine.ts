@@ -226,7 +226,7 @@ function isValidPieceMovement(
   // The key insight is that for black pieces, the pattern coordinates are inverted
   // So we need to invert the direction for black pieces when checking infinite rays
   let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-  let stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
 
   // For black pieces, invert the row direction to match the pattern coordinate system
   if (isBlack) {
@@ -234,7 +234,7 @@ function isValidPieceMovement(
   }
 
   // For pattern checking, use the same logic
-  let patternRow = stepRow;
+  const patternRow = stepRow;
 
   // Get pattern for validation
   const pattern = pieceRule.movement.pattern;

@@ -1,12 +1,13 @@
 import { create } from 'zustand';
+
 import { Id } from '@/convex/_generated/dataModel';
 import {
   GameCoreState,
   createInitialGameState,
   gameReducer,
 } from '@/lib/gameCore';
-import { Position, Move, squareToCoords } from '@/lib/serialization';
 import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
+import { Position, Move, squareToCoords } from '@/lib/serialization';
 
 export interface GameBoard {
   id: Id<'boards'>;

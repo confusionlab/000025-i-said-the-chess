@@ -3,10 +3,11 @@
 import { useQuery, useMutation } from 'convex/react';
 import React, { useState } from 'react';
 
-import BoardBuilder from './BoardBuilder';
-import PieceImage from './PieceImage';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+
+import BoardBuilder from './BoardBuilder';
+import PieceImage from './PieceImage';
 
 interface BoardsLibraryProps {
   className?: string;

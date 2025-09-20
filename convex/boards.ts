@@ -21,7 +21,7 @@ async function validateBoardState(ctx: any, boardData: any) {
 
   // Get all piece types to validate kings
   const pieceTypes = await ctx.db.query('piece_types').collect();
-  const kingPieces = pieceTypes.filter((piece: any) => piece.is_king);
+  // const kingPieces = pieceTypes.filter((piece: any) => piece.is_king);
 
   // Check for exactly one king per color
   for (const color of ['white', 'black']) {

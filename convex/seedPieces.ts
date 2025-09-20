@@ -21,7 +21,16 @@ export const seedPieces = mutation({
             [0, 0, 0, 0, 0],
             [0, 0, 0, 0, 0],
           ],
-          infiniteRays: false,
+          infiniteRays: [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
           firstMove: [
             [0, 0, 0, 0, 0],
@@ -46,7 +55,7 @@ export const seedPieces = mutation({
             [0, 1, 0, 1, 0],
             [0, 1, 0, 1, 0],
           ],
-          infiniteRays: true,
+          infiniteRays: [true, true, true, true, true, true, true, true], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
         },
         art_asset_id: undefined,
@@ -64,7 +73,16 @@ export const seedPieces = mutation({
             [0, 0, 0, 0, 0],
             [1, 0, 1, 0, 1],
           ],
-          infiniteRays: false,
+          infiniteRays: [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: true,
         },
         art_asset_id: undefined,
@@ -82,7 +100,7 @@ export const seedPieces = mutation({
             [0, 1, 0, 1, 0],
             [1, 0, 0, 0, 1],
           ],
-          infiniteRays: true,
+          infiniteRays: [true, true, true, true, true, true, true, true], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
         },
         art_asset_id: undefined,
@@ -100,7 +118,7 @@ export const seedPieces = mutation({
             [1, 0, 0, 0, 1],
             [1, 1, 1, 1, 1],
           ],
-          infiniteRays: true,
+          infiniteRays: [true, true, true, true, true, true, true, true], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
         },
         art_asset_id: undefined,
@@ -118,7 +136,16 @@ export const seedPieces = mutation({
             [1, 1, 1, 1, 1],
             [1, 1, 1, 1, 1],
           ],
-          infiniteRays: false,
+          infiniteRays: [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
         },
         art_asset_id: undefined,
@@ -140,7 +167,16 @@ export const seedPieces = mutation({
             [0, 0, 1, 0, 0],
             [0, 0, 0, 0, 0],
           ],
-          infiniteRays: false,
+          infiniteRays: [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
           firstMove: [
             [0, 0, 0, 0, 0],
@@ -165,7 +201,16 @@ export const seedPieces = mutation({
             [0, 0, 0, 0, 0],
             [1, 0, 1, 0, 1],
           ],
-          infiniteRays: false,
+          infiniteRays: [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+          ], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: true,
         },
         art_asset_id: undefined,
@@ -183,7 +228,7 @@ export const seedPieces = mutation({
             [0, 1, 0, 1, 0],
             [0, 1, 0, 1, 0],
           ],
-          infiniteRays: true,
+          infiniteRays: [true, true, true, true, true, true, true, true], // [up, down, left, right, up-left, up-right, down-left, down-right]
           canJump: false,
         },
         art_asset_id: undefined,

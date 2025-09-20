@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Id } from '@/convex/_generated/dataModel';
+
 import BoardSelector from '@/components/BoardSelector';
 import GameInterface from '@/components/GameInterface';
+import { Id } from '@/convex/_generated/dataModel';
 
 export default function PlayPage() {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(

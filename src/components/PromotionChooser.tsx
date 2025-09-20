@@ -17,7 +17,7 @@ interface PromotionChooserProps {
 
 const PromotionChooser: React.FC<PromotionChooserProps> = ({
   square,
-  piece,
+  // piece,
   options,
   onSelect,
   onCancel,
