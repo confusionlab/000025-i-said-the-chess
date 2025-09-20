@@ -13,6 +13,7 @@ import { Id } from '@/convex/_generated/dataModel';
 import { useGameStore } from '@/store/useGameStore';
 
 import BoardRenderer from './BoardRenderer';
+import { coordsToSquare } from '@/lib/serialization';
 import PromotionChooser from './PromotionChooser';
 
 interface GameInterfaceProps {
@@ -429,8 +430,8 @@ function convertPositionToFlat(position: any): Record<string, string> {
     for (let col = 0; col < position.board[row].length; col++) {
       const piece = position.board[row][col];
       if (piece) {
-        // Convert 0-based coordinates to 1-based square notation
-        const square = String.fromCharCode(97 + col) + (row + 1);
+        // Use shared helper to ensure consistency with clicks/moves
+        const square = coordsToSquare(row, col);
         flat[square] = piece;
       }
     }

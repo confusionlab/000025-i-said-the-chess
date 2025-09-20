@@ -155,17 +155,21 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const gameCore = state.gameCoreState as GameCoreState;
 
-    // Create move object
+    // Create move object (ID-based)
     const fromCoords = squareToCoords(from);
     const piece = gameCore.position.board[fromCoords.row]?.[fromCoords.col];
+    if (!piece) {
+      return;
+    }
+    const { pieceTypeId, color: pieceColor } = decodePiece(piece);
 
     const move: Move = {
       from,
       to,
-      piece: piece || '',
-      color: gameCore.position.currentTurn,
+      piece: pieceTypeId,
+      color: pieceColor,
       moveNumber: gameCore.position.moveNumber,
-      notation: `${piece}${from}-${to}`,
+      notation: `${pieceTypeId}${from}-${to}`,
     };
 
     // Validate move using rules engine
@@ -381,8 +385,8 @@ function convertBoardToPosition(
     const rank: number = parseInt(match[2] as string, 10);
 
     const col = file.charCodeAt(0) - 'a'.charCodeAt(0);
-    // Builder uses top row = highest rank. Internal row 0 should be the top.
-    const row = board.size.rows - rank;
+    // Align with squareToCoords/coordsToSquare: row index 0 corresponds to rank 1
+    const row = rank - 1;
 
     // Ensure coordinates are within bounds
     if (
@@ -424,8 +428,7 @@ function buildRulesFromBoard(
 
   // Map each piece type by its Convex ID for robust identification
   pieces.forEach(piece => {
-    const key =
-      (piece._id as unknown as string) || (piece.id as unknown as string);
+    const key = ((piece as any)._id as string) || ((piece as any).id as string);
 
     pieceRules.set(key, {
       name: piece.name,
