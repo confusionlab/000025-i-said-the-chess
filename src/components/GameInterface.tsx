@@ -473,24 +473,11 @@ function createSquareToPieceTypeMap(
 
 // Helper function to get piece symbol from piece data
 function getPieceSymbol(piece: any, color: 'white' | 'black'): string {
-  // This is a simplified mapping - you might need to adjust based on your piece data structure
-  const name = (piece.name || '').toLowerCase();
-  const nameToSymbol: Record<string, string> = {
-    pawn: 'P',
-    rook: 'R',
-    knight: 'N',
-    bishop: 'B',
-    queen: 'Q',
-    king: 'K',
-  };
+  // Use piece name directly from database - completely modular
+  const pieceName = piece.name || 'Piece';
+  const firstLetter = pieceName[0]?.toUpperCase() || 'P';
 
-  let baseSymbol = nameToSymbol[name] || 'P';
-  if (!nameToSymbol[name]) {
-    // Fallback: use first letter, special-case if marked as king
-    baseSymbol = piece.is_king ? 'K' : name[0]?.toUpperCase() || 'P';
-  }
-
-  return color === 'white' ? baseSymbol : baseSymbol.toLowerCase();
+  return color === 'white' ? firstLetter : firstLetter.toLowerCase();
 }
 
 export default GameInterface;

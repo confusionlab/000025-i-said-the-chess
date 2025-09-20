@@ -291,7 +291,7 @@ export function isInCheck(
   color: 'white' | 'black',
   rules: GameRules
 ): CheckResult {
-  const kingSquare = findKing(position, color);
+  const kingSquare = findKing(position, color, rules);
   if (!kingSquare) {
     return { isInCheck: false, checkingPieces: [], checkSquares: [] };
   }
@@ -338,9 +338,19 @@ function canAttackSquare(
   const fromCoords = squareToCoords(fromSquare);
   const toCoords = squareToCoords(toSquare);
 
+  // Get the piece to determine its color
+  const piece = position.board[fromCoords.row][fromCoords.col];
+  const isBlack = piece ? piece === piece.toLowerCase() : false;
+
   // Calculate relative movement
-  const deltaRow = toCoords.row - fromCoords.row;
+  let deltaRow = toCoords.row - fromCoords.row;
   const deltaCol = toCoords.col - fromCoords.col;
+
+  // For black pieces, we need to check the pattern as if it's inverted
+  // So we invert the deltaRow when checking against the pattern
+  if (isBlack) {
+    deltaRow = -deltaRow;
+  }
 
   // Convert to pattern coordinates
   const patternRow = deltaRow + 2;
@@ -469,6 +479,10 @@ function generatePieceMoves(
   const fromCoords = squareToCoords(fromSquare);
   const possibleMoves: string[] = [];
 
+  // Get the piece to determine its color
+  const piece = position.board[fromCoords.row][fromCoords.col];
+  const isBlack = piece ? piece === piece.toLowerCase() : false;
+
   // Special handling for pieces with firstMove pattern
   if (pieceRule.movement.firstMove) {
     return generatePieceMovesWithFirstMove(
@@ -482,8 +496,13 @@ function generatePieceMoves(
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
       if (pieceRule.movement.pattern[row][col] === 1) {
-        const deltaRow = row - 2;
+        let deltaRow = row - 2;
         const deltaCol = col - 2;
+
+        // For black pieces, invert the row direction
+        if (isBlack) {
+          deltaRow = -deltaRow;
+        }
 
         if (pieceRule.movement.infiniteRays) {
           // Generate moves along the ray
@@ -563,8 +582,13 @@ function generatePieceMovesWithFirstMove(
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
       if (patternToUse[row][col] === 1) {
-        const deltaRow = row - 2;
+        let deltaRow = row - 2;
         const deltaCol = col - 2;
+
+        // For black pieces, invert the row direction
+        if (!isWhite) {
+          deltaRow = -deltaRow;
+        }
 
         if (pieceRule.movement.infiniteRays) {
           // Generate moves along the ray
@@ -632,11 +656,9 @@ function applyMoveToPosition(position: Position, move: Move): Position {
       ? position.moveNumber + 1
       : position.moveNumber;
 
-  // Update half move clock
-  const newHalfMoveClock =
-    move.capturedPiece || move.piece.toLowerCase() === 'p'
-      ? 0
-      : position.halfMoveClock + 1;
+  // Update half move clock - reset on capture or any piece move
+  // In a modular system, we can't assume specific piece types, so reset on any capture
+  const newHalfMoveClock = move.capturedPiece ? 0 : position.halfMoveClock + 1;
 
   return {
     board: newBoard,
@@ -651,13 +673,33 @@ function applyMoveToPosition(position: Position, move: Move): Position {
 /**
  * Find the king of a specific color
  */
-function findKing(position: Position, color: 'white' | 'black'): string | null {
-  const kingSymbol = color === 'white' ? 'K' : 'k';
+function findKing(
+  position: Position,
+  color: 'white' | 'black',
+  rules: GameRules
+): string | null {
+  // Find all pieces that are marked as kings in the rules
+  const kingSymbols = new Set<string>();
+
+  rules.pieceRules.forEach((pieceRule, symbol) => {
+    if (pieceRule.isKing) {
+      kingSymbols.add(symbol); // uppercase version
+      kingSymbols.add(symbol.toLowerCase()); // lowercase version
+    }
+  });
 
   for (let row = 0; row < position.board.length; row++) {
     for (let col = 0; col < position.board[row].length; col++) {
-      if (position.board[row][col] === kingSymbol) {
-        return coordsToSquare(row, col);
+      const piece = position.board[row][col];
+      if (piece && kingSymbols.has(piece)) {
+        // Check if this piece belongs to the right color
+        const isWhitePiece = piece === piece.toUpperCase();
+        if (
+          (color === 'white' && isWhitePiece) ||
+          (color === 'black' && !isWhitePiece)
+        ) {
+          return coordsToSquare(row, col);
+        }
       }
     }
   }

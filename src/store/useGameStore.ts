@@ -199,12 +199,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!validation.isValid) {
       if (validation.isPromotion) {
         // Handle promotion - store the original move
-        const promotionOptions = validation.promotionOptions || [
-          'Q',
-          'R',
-          'B',
-          'N',
-        ];
+        // Use promotion options from validation, or fallback to available piece types
+        const promotionOptions =
+          validation.promotionOptions ||
+          (state.gameCoreState
+            ? Array.from(state.gameCoreState.rules.pieceRules.keys()).filter(
+                symbol =>
+                  !state.gameCoreState.rules.pieceRules.get(symbol)?.isKing
+              )
+            : []);
         set({
           pendingPromotion: {
             square: to,
@@ -444,24 +447,22 @@ function convertBoardToPosition(
       col >= 0 &&
       col < board.size.cols
     ) {
-      // Map database piece name to standard chess symbol letters
-      const name = (piece.name || '').toLowerCase();
-      const nameToSymbol: Record<string, string> = {
-        pawn: 'P',
-        rook: 'R',
-        knight: 'N',
-        bishop: 'B',
-        queen: 'Q',
-        king: 'K',
-      };
-      let baseSymbol = nameToSymbol[name];
-      if (!baseSymbol) {
-        // Fallback: use first letter, special-case if marked as king
-        baseSymbol = piece.is_king ? 'K' : name[0]?.toUpperCase() || 'P';
-      }
+      // Use piece name directly from database - no hardcoded chess symbols
+      // For white pieces, use uppercase first letter; for black pieces, use lowercase first letter
+      const pieceName = piece.name || 'Piece';
+      console.log('Creating piece symbol for:', {
+        pieceName,
+        pieceId: layoutPiece.piece_type_id,
+        color: layoutPiece.color,
+        square: layoutPiece.square,
+      });
 
       const pieceSymbol =
-        layoutPiece.color === 'white' ? baseSymbol : baseSymbol.toLowerCase();
+        layoutPiece.color === 'white'
+          ? pieceName[0]?.toUpperCase() || '?'
+          : pieceName[0]?.toLowerCase() || '?';
+
+      console.log('Generated piece symbol:', pieceSymbol);
 
       if (boardArray[row]) {
         boardArray[row][col] = pieceSymbol;
@@ -494,11 +495,9 @@ function buildRulesFromBoard(
 ): GameRules {
   const pieceRules = new Map<string, any>();
 
-  // Map each piece type to an uppercase symbol (first letter by default, 'K' if is_king)
+  // Map each piece type to an uppercase symbol (first letter of piece name)
   pieces.forEach(piece => {
-    const baseSymbol = piece.is_king
-      ? 'K'
-      : (piece.name?.[0] || 'P').toUpperCase();
+    const baseSymbol = (piece.name?.[0] || 'P').toUpperCase();
 
     pieceRules.set(baseSymbol, {
       name: piece.name,
