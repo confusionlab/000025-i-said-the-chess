@@ -7,7 +7,12 @@ import {
   gameReducer,
 } from '@/lib/gameCore';
 import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
-import { Position, Move, squareToCoords } from '@/lib/serialization';
+import {
+  Position,
+  Move,
+  squareToCoords,
+  encodePiece,
+} from '@/lib/serialization';
 
 export interface GameBoard {
   id: Id<'boards'>;
@@ -386,17 +391,14 @@ function convertBoardToPosition(
       col >= 0 &&
       col < board.size.cols
     ) {
-      // Use piece name directly from database - no hardcoded chess symbols
-      // For white pieces, use uppercase first letter; for black pieces, use lowercase first letter
-      const pieceName = piece.name || 'Piece';
-
-      const pieceSymbol =
-        layoutPiece.color === 'white'
-          ? pieceName[0]?.toUpperCase() || '?'
-          : pieceName[0]?.toLowerCase() || '?';
+      // Use ID-based encoding for pieces
+      const encodedPiece = encodePiece(
+        layoutPiece.color,
+        layoutPiece.piece_type_id
+      );
 
       if (boardArray[row]) {
-        boardArray[row][col] = pieceSymbol;
+        boardArray[row][col] = encodedPiece;
       }
     }
   });
