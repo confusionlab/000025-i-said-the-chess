@@ -14,7 +14,10 @@ export default defineSchema({
     effect_triggers: v.array(v.string()),
     is_king: v.boolean(),
     metadata: v.optional(v.any()),
-  }).index('by_name', ['name']),
+  })
+    .index('by_name', ['name'])
+    .index('by_is_king', ['is_king'])
+    .index('by_updated_at', ['_creationTime']),
 
   boards: defineTable({
     name: v.string(),
@@ -31,7 +34,11 @@ export default defineSchema({
       })
     ),
     promotion_rules: v.object({}), // Map of pieceTypeId -> pieceTypeId[]
-  }).index('by_name', ['name']),
+    metadata: v.optional(v.any()),
+  })
+    .index('by_name', ['name'])
+    .index('by_size', ['size.rows', 'size.cols'])
+    .index('by_updated_at', ['_creationTime']),
 
   assets: defineTable({
     url: v.string(),
@@ -42,7 +49,10 @@ export default defineSchema({
     height: v.optional(v.number()),
     content_hash: v.optional(v.string()),
     metadata: v.optional(v.any()),
-  }).index('by_content_hash', ['content_hash']),
+  })
+    .index('by_content_hash', ['content_hash'])
+    .index('by_mime', ['mime'])
+    .index('by_updated_at', ['_creationTime']),
 
   effects: defineTable({
     name: v.string(),
@@ -60,7 +70,38 @@ export default defineSchema({
       priority: v.number(),
     }),
     version: v.number(),
-  }).index('by_name', ['name']),
+    metadata: v.optional(v.any()),
+  })
+    .index('by_name', ['name'])
+    .index('by_version', ['version'])
+    .index('by_trigger_event', ['plan.trigger.event'])
+    .index('by_updated_at', ['_creationTime']),
+
+  game_states: defineTable({
+    board_id: v.id('boards'),
+    position: v.string(), // FEN-like position string
+    current_turn: v.union(v.literal('white'), v.literal('black')),
+    move_number: v.number(),
+    move_history: v.array(v.string()), // Array of move strings
+    captured_pieces: v.array(
+      v.object({
+        piece_type_id: v.id('piece_types'),
+        color: v.union(v.literal('white'), v.literal('black')),
+        captured_at_move: v.number(),
+      })
+    ),
+    game_status: v.union(
+      v.literal('active'),
+      v.literal('checkmate'),
+      v.literal('stalemate'),
+      v.literal('draw'),
+      v.literal('resigned')
+    ),
+    metadata: v.optional(v.any()),
+  })
+    .index('by_board_id', ['board_id'])
+    .index('by_game_status', ['game_status'])
+    .index('by_updated_at', ['_creationTime']),
 
   feature_flags: defineTable({
     key: v.string(),
