@@ -337,7 +337,7 @@ function isPathBlocked(position: Position, from: string, to: string): boolean {
   const stepRow = deltaRow === 0 ? 0 : deltaRow > 0 ? 1 : -1;
   const stepCol = deltaCol === 0 ? 0 : deltaCol > 0 ? 1 : -1;
 
-  // Check each square along the path
+  // Check each square along the path (excluding the destination square)
   let currentRow = fromCoords.row + stepRow;
   let currentCol = fromCoords.col + stepCol;
 
@@ -603,6 +603,10 @@ export function generateLegalMoves(
             });
             if (validation.isValid) {
               legalMoves.push(move);
+            } else {
+              console.log(
+                `Move rejected: ${move.from}->${move.to}, reason: ${validation.reason}`
+              );
             }
           }
         }
@@ -657,18 +661,34 @@ function generatePieceMoves(
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
-  const captureMoves = generateMovesFromPattern(
-    position,
-    fromSquare,
-    pieceRule,
-    rules,
-    capturePattern || movementPattern,
-    isBlack,
-    true // capture moves
-  );
+  const captureMoves = capturePattern
+    ? generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        capturePattern,
+        isBlack,
+        true // capture moves
+      )
+    : generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        movementPattern,
+        isBlack,
+        false // movement pattern, but we'll handle captures in the logic
+      );
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
+  console.log(`Piece ${pieceRule.name} at ${fromSquare}:`, {
+    movementMoves: movementMoves.length,
+    captureMoves: captureMoves.length,
+    totalMoves: allMoves.size,
+    moves: Array.from(allMoves),
+  });
   return Array.from(allMoves);
 }
 
@@ -737,11 +757,11 @@ function generateMovesFromPattern(
               possibleMoves.push(toSquare);
               break;
             } else {
-              // For movement rays: allow empty squares; stop at first piece
+              // For movement rays: allow both empty squares and captures; stop at first piece
+              possibleMoves.push(toSquare);
               if (hasPiece) {
                 break;
               }
-              possibleMoves.push(toSquare);
             }
 
             currentRow += deltaRow;
@@ -766,12 +786,12 @@ function generateMovesFromPattern(
             if (isCapturePattern && !hasPiece) {
               // Capture pattern but no piece to capture - skip this move
               continue;
-            } else if (!isCapturePattern && hasPiece) {
-              // Movement pattern but there's a piece - skip this move
-              continue;
+            } else if (!isCapturePattern) {
+              // Movement pattern: allow both empty squares and captures
+              possibleMoves.push(toSquare);
+            } else {
+              possibleMoves.push(toSquare);
             }
-
-            possibleMoves.push(toSquare);
           }
         }
       }
@@ -824,15 +844,25 @@ function generatePieceMovesWithFirstMove(
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
-  const captureMoves = generateMovesFromPattern(
-    position,
-    fromSquare,
-    pieceRule,
-    rules,
-    capturePattern || movementPattern,
-    isBlack,
-    true // capture moves
-  );
+  const captureMoves = capturePattern
+    ? generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        capturePattern,
+        isBlack,
+        true // capture moves
+      )
+    : generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        movementPattern,
+        isBlack,
+        false // movement pattern, but we'll handle captures in the logic
+      );
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
