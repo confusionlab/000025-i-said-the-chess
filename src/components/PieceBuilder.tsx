@@ -51,9 +51,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   onClose,
   onSave,
 }) => {
-  const [activeTab, setActiveTab] = useState<'movement' | 'art' | 'effects' | 'promotion'>(
-    'movement'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'movement' | 'art' | 'effects' | 'promotion'
+  >('movement');
   const [name, setName] = useState('');
   const [isKing, setIsKing] = useState(false);
   const [movement, setMovement] = useState<MovementPattern>({
@@ -77,7 +77,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     preserveSaturation: false,
   });
   const [canPromote, setCanPromote] = useState(false);
-  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>([]);
+  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
+    []
+  );
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
 
   const existingPiece = useQuery(
@@ -299,7 +301,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         effect_triggers: effectTriggers,
         is_king: isKing,
         can_promote: canPromote,
-        ...(canPromote && promotionOptions.length > 0 && { promotion_options: promotionOptions }),
+        ...(canPromote &&
+          promotionOptions.length > 0 && {
+            promotion_options: promotionOptions,
+          }),
       };
 
       console.log('Saving piece with data:', pieceData);
@@ -388,10 +393,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            onClick={handleSave}
-            disabled={isUploading}
-          >
+          <Button onClick={handleSave} disabled={isUploading}>
             {isUploading
               ? 'Uploading Image...'
               : pieceId
@@ -426,10 +428,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 checked={isKing}
                 onCheckedChange={e => setIsKing(!!e)}
               />
-              <Label
-                htmlFor="isKing"
-                className="text-sm font-medium"
-              >
+              <Label htmlFor="isKing" className="text-sm font-medium">
                 This is a king piece (can be captured to end the game)
               </Label>
             </div>
@@ -439,233 +438,235 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
       {/* Tabs */}
       <Card>
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'movement' | 'art' | 'effects' | 'promotion')}>
+        <Tabs
+          value={activeTab}
+          onValueChange={value =>
+            setActiveTab(value as 'movement' | 'art' | 'effects' | 'promotion')
+          }
+        >
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="movement">Movement</TabsTrigger>
             <TabsTrigger value="art">Artwork</TabsTrigger>
             <TabsTrigger value="effects">Effects</TabsTrigger>
             <TabsTrigger value="promotion">Promotion</TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="movement" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* 5x5 Pattern */}
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                      5x5 Movement Pattern
-                    </h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                      Define where this piece can move on a 5x5 grid. The center
-                      square (middle) represents the piece's position.
-                    </p>
-                  </div>
-
-                  {renderMovementGrid(
-                    movement.pattern,
-                    toggleSquare,
-                    'Normal Movement'
-                  )}
-
-                  {movement.firstMove && (
-                    <div className="mt-6">
-                      {renderMovementGrid(
-                        movement.firstMove,
-                        toggleFirstMoveSquare,
-                        'First Move Only'
-                      )}
-                    </div>
-                  )}
-
-                  {movement.captureMove && (
-                    <div className="mt-6">
-                      {renderMovementGrid(
-                        movement.captureMove,
-                        toggleCaptureMoveSquare,
-                        'Capture Pattern'
-                      )}
-                    </div>
-                  )}
+              {/* 5x5 Pattern */}
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    5x5 Movement Pattern
+                  </h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Define where this piece can move on a 5x5 grid. The center
+                    square (middle) represents the piece's position.
+                  </p>
                 </div>
 
-                {/* Movement Options */}
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-                      Movement Options
-                    </h4>
+                {renderMovementGrid(
+                  movement.pattern,
+                  toggleSquare,
+                  'Normal Movement'
+                )}
 
-                    <div className="space-y-4">
-                      <div className="space-y-3">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Infinite Rays
-                          </label>
-                          <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Select directions where the piece can move
-                            indefinitely until blocked
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {DIRECTION_NAMES.map((directionName, index) => (
-                            <div
-                              key={index}
-                              className="flex items-center space-x-2"
+                {movement.firstMove && (
+                  <div className="mt-6">
+                    {renderMovementGrid(
+                      movement.firstMove,
+                      toggleFirstMoveSquare,
+                      'First Move Only'
+                    )}
+                  </div>
+                )}
+
+                {movement.captureMove && (
+                  <div className="mt-6">
+                    {renderMovementGrid(
+                      movement.captureMove,
+                      toggleCaptureMoveSquare,
+                      'Capture Pattern'
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Movement Options */}
+              <div className="space-y-6">
+                <div>
+                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+                    Movement Options
+                  </h4>
+
+                  <div className="space-y-4">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Infinite Rays
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                          Select directions where the piece can move
+                          indefinitely until blocked
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {DIRECTION_NAMES.map((directionName, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center space-x-2"
+                          >
+                            <input
+                              type="checkbox"
+                              id={`infinite-ray-${index}`}
+                              checked={movement.infiniteRays[index]}
+                              onChange={e => {
+                                const newInfiniteRays = [
+                                  ...movement.infiniteRays,
+                                ];
+                                newInfiniteRays[index] = e.target.checked;
+                                setMovement(prev => ({
+                                  ...prev,
+                                  infiniteRays: newInfiniteRays,
+                                }));
+                              }}
+                              className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                            />
+                            <label
+                              htmlFor={`infinite-ray-${index}`}
+                              className="text-xs text-gray-600 dark:text-gray-400"
                             >
-                              <input
-                                type="checkbox"
-                                id={`infinite-ray-${index}`}
-                                checked={movement.infiniteRays[index]}
-                                onChange={e => {
-                                  const newInfiniteRays = [
-                                    ...movement.infiniteRays,
-                                  ];
-                                  newInfiniteRays[index] = e.target.checked;
-                                  setMovement(prev => ({
-                                    ...prev,
-                                    infiniteRays: newInfiniteRays,
-                                  }));
-                                }}
-                                className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                              />
-                              <label
-                                htmlFor={`infinite-ray-${index}`}
-                                className="text-xs text-gray-600 dark:text-gray-400"
-                              >
-                                {directionName}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Can Jump
-                          </label>
-                          <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Can move over other pieces without being blocked
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={movement.canJump}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              canJump: e.target.checked,
-                            }))
-                          }
-                          className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Special First Move
-                          </label>
-                          <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Has different movement options for the first move
-                            only
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={!!movement.firstMove}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              ...(e.target.checked
-                                ? {
-                                    firstMove: Array(5)
-                                      .fill(0)
-                                      .map(() => Array(5).fill(0)),
-                                  }
-                                : {}),
-                            }))
-                          }
-                          className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Special Capture Pattern
-                          </label>
-                          <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Has different movement pattern for capturing pieces
-                            (separate from normal movement)
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={!!movement.captureMove}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              ...(e.target.checked
-                                ? {
-                                    captureMove: Array(5)
-                                      .fill(0)
-                                      .map(() => Array(5).fill(0)),
-                                  }
-                                : { captureMove: undefined }),
-                            }))
-                          }
-                          className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                        />
+                              {directionName}
+                            </label>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Preview */}
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
-                      Preview
-                    </h4>
-                    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                      <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                        <p>
-                          <strong>Pattern:</strong>{' '}
-                          {movement.pattern.some(row =>
-                            row.some(cell => cell === 1)
-                          )
-                            ? 'Defined'
-                            : 'None'}
-                        </p>
-                        <p>
-                          <strong>Infinite Rays:</strong>{' '}
-                          {movement.infiniteRays.some(ray => ray)
-                            ? movement.infiniteRays
-                                .map((ray, index) =>
-                                  ray ? DIRECTION_NAMES[index] : null
-                                )
-                                .filter(Boolean)
-                                .join(', ')
-                            : 'None'}
-                        </p>
-                        <p>
-                          <strong>Can Jump:</strong>{' '}
-                          {movement.canJump ? 'Yes' : 'No'}
-                        </p>
-                        <p>
-                          <strong>First Move:</strong>{' '}
-                          {movement.firstMove ? 'Special' : 'Normal'}
-                        </p>
-                        <p>
-                          <strong>Capture Pattern:</strong>{' '}
-                          {movement.captureMove
-                            ? 'Special'
-                            : 'Same as Movement'}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Can Jump
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                          Can move over other pieces without being blocked
                         </p>
                       </div>
+                      <input
+                        type="checkbox"
+                        checked={movement.canJump}
+                        onChange={e =>
+                          setMovement(prev => ({
+                            ...prev,
+                            canJump: e.target.checked,
+                          }))
+                        }
+                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Special First Move
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                          Has different movement options for the first move only
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={!!movement.firstMove}
+                        onChange={e =>
+                          setMovement(prev => ({
+                            ...prev,
+                            ...(e.target.checked
+                              ? {
+                                  firstMove: Array(5)
+                                    .fill(0)
+                                    .map(() => Array(5).fill(0)),
+                                }
+                              : {}),
+                          }))
+                        }
+                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Special Capture Pattern
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                          Has different movement pattern for capturing pieces
+                          (separate from normal movement)
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={!!movement.captureMove}
+                        onChange={e =>
+                          setMovement(prev => ({
+                            ...prev,
+                            ...(e.target.checked
+                              ? {
+                                  captureMove: Array(5)
+                                    .fill(0)
+                                    .map(() => Array(5).fill(0)),
+                                }
+                              : { captureMove: undefined }),
+                          }))
+                        }
+                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview */}
+                <div>
+                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+                    Preview
+                  </h4>
+                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                    <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                      <p>
+                        <strong>Pattern:</strong>{' '}
+                        {movement.pattern.some(row =>
+                          row.some(cell => cell === 1)
+                        )
+                          ? 'Defined'
+                          : 'None'}
+                      </p>
+                      <p>
+                        <strong>Infinite Rays:</strong>{' '}
+                        {movement.infiniteRays.some(ray => ray)
+                          ? movement.infiniteRays
+                              .map((ray, index) =>
+                                ray ? DIRECTION_NAMES[index] : null
+                              )
+                              .filter(Boolean)
+                              .join(', ')
+                          : 'None'}
+                      </p>
+                      <p>
+                        <strong>Can Jump:</strong>{' '}
+                        {movement.canJump ? 'Yes' : 'No'}
+                      </p>
+                      <p>
+                        <strong>First Move:</strong>{' '}
+                        {movement.firstMove ? 'Special' : 'Normal'}
+                      </p>
+                      <p>
+                        <strong>Capture Pattern:</strong>{' '}
+                        {movement.captureMove ? 'Special' : 'Same as Movement'}
+                      </p>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="art" className="space-y-6">
@@ -682,205 +683,204 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             {/* Current Asset Display */}
             {existingAsset && (
               <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                      {existingAsset.thumb_128_url ? (
-                        <img
-                          src={existingAsset.thumb_128_url}
-                          alt="Piece artwork"
-                          className="w-full h-full object-contain rounded"
-                        />
-                      ) : (
-                        <span className="text-2xl">{isKing ? '♔' : '♟️'}</span>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <h5 className="font-medium text-green-900 dark:text-green-100">
-                        Current Artwork
-                      </h5>
-                      <p className="text-sm text-green-700 dark:text-green-300">
-                        {existingAsset.original_name || 'Custom artwork'}
-                        {existingAsset.width &&
-                          existingAsset.height &&
-                          ` (${existingAsset.width}×${existingAsset.height})`}
-                      </p>
-                    </div>
+                <div className="flex items-center space-x-4">
+                  <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                    {existingAsset.thumb_128_url ? (
+                      <img
+                        src={existingAsset.thumb_128_url}
+                        alt="Piece artwork"
+                        className="w-full h-full object-contain rounded"
+                      />
+                    ) : (
+                      <span className="text-2xl">{isKing ? '♔' : '♟️'}</span>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <h5 className="font-medium text-green-900 dark:text-green-100">
+                      Current Artwork
+                    </h5>
+                    <p className="text-sm text-green-700 dark:text-green-300">
+                      {existingAsset.original_name || 'Custom artwork'}
+                      {existingAsset.width &&
+                        existingAsset.height &&
+                        ` (${existingAsset.width}×${existingAsset.height})`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Asset Uploader */}
+            <div className="space-y-4">
+              <h5 className="font-medium text-gray-900 dark:text-gray-100">
+                {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
+              </h5>
+
+              {isUploading && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                  <div className="flex items-center space-x-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      Uploading image and generating thumbnails...
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* Asset Uploader */}
-              <div className="space-y-4">
-                <h5 className="font-medium text-gray-900 dark:text-gray-100">
-                  {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
-                </h5>
+              <AssetUploader
+                onUpload={handleAssetUpload}
+                onError={handleAssetError}
+                maxFileSize={5 * 1024 * 1024} // 5MB
+                allowedMimeTypes={['image/png', 'image/svg+xml']}
+                maxWidth={512}
+                maxHeight={512}
+                className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg"
+              />
 
-                {isUploading && (
-                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                      <p className="text-sm text-blue-700 dark:text-blue-300">
-                        Uploading image and generating thumbnails...
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <AssetUploader
-                  onUpload={handleAssetUpload}
-                  onError={handleAssetError}
-                  maxFileSize={5 * 1024 * 1024} // 5MB
-                  allowedMimeTypes={['image/png', 'image/svg+xml']}
-                  maxWidth={512}
-                  maxHeight={512}
-                  className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg"
-                />
-
-                {uploadError && (
-                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-                    <p className="text-sm text-red-700 dark:text-red-300">
-                      {uploadError}
-                    </p>
-                  </div>
-                )}
-
-                {selectedAsset && (
-                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                    <h6 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
-                      Upload Preview
-                    </h6>
-                    <div className="grid grid-cols-2 gap-4">
-                      {selectedAsset.thumbnails.map((thumb, index) => (
-                        <div key={index} className="space-y-2">
-                          <div className="w-full h-20 bg-white dark:bg-gray-700 rounded border flex items-center justify-center">
-                            <img
-                              src={thumb.dataUrl}
-                              alt={`Thumbnail ${thumb.size.width}x${thumb.size.height}`}
-                              className="max-w-full max-h-full object-contain"
-                            />
-                          </div>
-                          <p className="text-xs text-center text-blue-700 dark:text-blue-300">
-                            {thumb.size.width}×{thumb.size.height}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Tinting Controls */}
-              <div className="space-y-4">
-                <h5 className="font-medium text-gray-900 dark:text-gray-100">
-                  Piece Tinting (Optional)
-                </h5>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Apply color tinting to your piece artwork for team
-                  identification or visual effects.
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Tinting Mode
-                    </label>
-                    <select
-                      value={tintingOptions.mode}
-                      onChange={e =>
-                        setTintingOptions(prev => ({
-                          ...prev,
-                          mode: e.target.value as NonNullable<
-                            TintingOptions['mode']
-                          >,
-                        }))
-                      }
-                      className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    >
-                      <option value="overlay">Overlay</option>
-                      <option value="multiply">Multiply</option>
-                      <option value="screen">Screen</option>
-                      <option value="soft-light">Soft Light</option>
-                      <option value="hard-light">Hard Light</option>
-                      <option value="color-dodge">Color Dodge</option>
-                      <option value="color-burn">Color Burn</option>
-                      <option value="darken">Darken</option>
-                      <option value="lighten">Lighten</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Intensity:{' '}
-                      {Math.round((tintingOptions.intensity || 0.7) * 100)}%
-                    </label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="1"
-                      step="0.1"
-                      value={tintingOptions.intensity || 0.7}
-                      onChange={e =>
-                        setTintingOptions(prev => ({
-                          ...prev,
-                          intensity: parseFloat(e.target.value),
-                        }))
-                      }
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      checked={tintingOptions.preserveAlpha || true}
-                      onChange={e =>
-                        setTintingOptions(prev => ({
-                          ...prev,
-                          preserveAlpha: e.target.checked,
-                        }))
-                      }
-                      className="rounded"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
-                      Preserve Alpha (transparency)
-                    </span>
-                  </label>
-
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      checked={tintingOptions.preserveSaturation || false}
-                      onChange={e =>
-                        setTintingOptions(prev => ({
-                          ...prev,
-                          preserveSaturation: e.target.checked,
-                        }))
-                      }
-                      className="rounded"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
-                      Preserve Saturation
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Default Piece Symbol */}
-              {!existingAsset && (
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 text-center">
-                  <div className="w-24 h-24 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center mx-auto mb-3">
-                    <span className="text-4xl">{isKing ? '♔' : '♟️'}</span>
-                  </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Default piece symbol will be used if no custom artwork is
-                    uploaded
+              {uploadError && (
+                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+                  <p className="text-sm text-red-700 dark:text-red-300">
+                    {uploadError}
                   </p>
                 </div>
               )}
+
+              {selectedAsset && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                  <h6 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                    Upload Preview
+                  </h6>
+                  <div className="grid grid-cols-2 gap-4">
+                    {selectedAsset.thumbnails.map((thumb, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="w-full h-20 bg-white dark:bg-gray-700 rounded border flex items-center justify-center">
+                          <img
+                            src={thumb.dataUrl}
+                            alt={`Thumbnail ${thumb.size.width}x${thumb.size.height}`}
+                            className="max-w-full max-h-full object-contain"
+                          />
+                        </div>
+                        <p className="text-xs text-center text-blue-700 dark:text-blue-300">
+                          {thumb.size.width}×{thumb.size.height}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+
+            {/* Tinting Controls */}
+            <div className="space-y-4">
+              <h5 className="font-medium text-gray-900 dark:text-gray-100">
+                Piece Tinting (Optional)
+              </h5>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Apply color tinting to your piece artwork for team
+                identification or visual effects.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Tinting Mode
+                  </label>
+                  <select
+                    value={tintingOptions.mode}
+                    onChange={e =>
+                      setTintingOptions(prev => ({
+                        ...prev,
+                        mode: e.target.value as NonNullable<
+                          TintingOptions['mode']
+                        >,
+                      }))
+                    }
+                    className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                  >
+                    <option value="overlay">Overlay</option>
+                    <option value="multiply">Multiply</option>
+                    <option value="screen">Screen</option>
+                    <option value="soft-light">Soft Light</option>
+                    <option value="hard-light">Hard Light</option>
+                    <option value="color-dodge">Color Dodge</option>
+                    <option value="color-burn">Color Burn</option>
+                    <option value="darken">Darken</option>
+                    <option value="lighten">Lighten</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Intensity:{' '}
+                    {Math.round((tintingOptions.intensity || 0.7) * 100)}%
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.1"
+                    value={tintingOptions.intensity || 0.7}
+                    onChange={e =>
+                      setTintingOptions(prev => ({
+                        ...prev,
+                        intensity: parseFloat(e.target.value),
+                      }))
+                    }
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-4">
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    checked={tintingOptions.preserveAlpha || true}
+                    onChange={e =>
+                      setTintingOptions(prev => ({
+                        ...prev,
+                        preserveAlpha: e.target.checked,
+                      }))
+                    }
+                    className="rounded"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                    Preserve Alpha (transparency)
+                  </span>
+                </label>
+
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    checked={tintingOptions.preserveSaturation || false}
+                    onChange={e =>
+                      setTintingOptions(prev => ({
+                        ...prev,
+                        preserveSaturation: e.target.checked,
+                      }))
+                    }
+                    className="rounded"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                    Preserve Saturation
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Default Piece Symbol */}
+            {!existingAsset && (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 text-center">
+                <div className="w-24 h-24 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center mx-auto mb-3">
+                  <span className="text-4xl">{isKing ? '♔' : '♟️'}</span>
+                </div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Default piece symbol will be used if no custom artwork is
+                  uploaded
+                </p>
+              </div>
+            )}
+          </TabsContent>
 
           <TabsContent value="effects" className="space-y-6">
             <EffectsTab
@@ -896,8 +896,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   Piece Promotion Settings
                 </h4>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                  Configure whether this piece can promote when it reaches the opposite side of the board,
-                  and which pieces it can promote to.
+                  Configure whether this piece can promote when it reaches the
+                  opposite side of the board, and which pieces it can promote
+                  to.
                 </p>
               </div>
 
@@ -909,7 +910,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       Can Promote
                     </label>
                     <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                      Allow this piece to promote when reaching the opposite side of the board
+                      Allow this piece to promote when reaching the opposite
+                      side of the board
                     </p>
                   </div>
                   <input
@@ -985,8 +987,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     {promotionOptions.length === 0 && (
                       <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
                         <p className="text-sm text-yellow-700 dark:text-yellow-300">
-                          No promotion pieces selected. Click "Select Pieces" to choose which pieces
-                          this piece can promote to when reaching the opposite side.
+                          No promotion pieces selected. Click "Select Pieces" to
+                          choose which pieces this piece can promote to when
+                          reaching the opposite side.
                         </p>
                       </div>
                     )}
