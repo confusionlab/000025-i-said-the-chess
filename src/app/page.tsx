@@ -21,21 +21,7 @@ export default function Home() {
         </header>
 
         <main className="max-w-4xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            <Card className="group hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer">
-              <Link href="/play" className="block">
-                <CardHeader className="text-center">
-                  <div className="w-16 h-16 mx-auto mb-4 bg-stone-100 rounded-full flex items-center justify-center">
-                    <span className="text-2xl">♔</span>
-                  </div>
-                  <CardTitle className="text-2xl">Play</CardTitle>
-                  <CardDescription>
-                    Start a new game with your custom boards and pieces
-                  </CardDescription>
-                </CardHeader>
-              </Link>
-            </Card>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
             <Card className="group hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer">
               <Link href="/pieces" className="block">
                 <CardHeader className="text-center">
@@ -54,12 +40,12 @@ export default function Home() {
               <Link href="/boards" className="block">
                 <CardHeader className="text-center">
                   <div className="w-16 h-16 mx-auto mb-4 bg-stone-100 rounded-full flex items-center justify-center">
-                    <span className="text-2xl">🏁</span>
+                    <span className="text-2xl">♔</span>
                   </div>
-                  <CardTitle className="text-2xl">Boards Library</CardTitle>
+                  <CardTitle className="text-2xl">Boards & Play</CardTitle>
                   <CardDescription>
-                    Design custom boards with different sizes and piece
-                    arrangements
+                    Design custom boards and play games with your unique
+                    configurations
                   </CardDescription>
                 </CardHeader>
               </Link>
