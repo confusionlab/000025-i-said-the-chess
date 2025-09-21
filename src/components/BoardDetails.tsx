@@ -74,7 +74,8 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     const squareToPieceTypeId = new Map<string, Id<'piece_types'>>();
 
     board.layout.forEach(piece => {
-      position[piece.square] = `${piece.color}-${piece.piece_type_id}`;
+      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+      position[piece.square] = `${colorPrefix}:${piece.piece_type_id}`;
       squareToPieceTypeId.set(piece.square, piece.piece_type_id);
     });
 
