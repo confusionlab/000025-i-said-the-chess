@@ -551,7 +551,7 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
             const move: Move = {
               from: fromSquare,
               to: toSquare,
-              piece: pieceTypeId,
+              piece: piece, // Use the full piece identifier with instance ID
               color: position.currentTurn,
               moveNumber: position.moveNumber,
               notation: `${fromSquare}-${toSquare}`,

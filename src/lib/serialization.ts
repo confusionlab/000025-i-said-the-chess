@@ -17,8 +17,15 @@ export interface Position {
 }
 
 /**
+ * Generate a unique ID for a piece instance
+ */
+export function generatePieceInstanceId(): string {
+  return `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+/**
  * Encode a piece as a stable string using piece type ID
- * Format: "w:<id>" or "b:<id>"
+ * Format: "w:<id>" or "b:<id>" (legacy format for backward compatibility)
  */
 export function encodePiece(
   color: 'white' | 'black',
@@ -29,29 +36,61 @@ export function encodePiece(
 }
 
 /**
+ * Encode a piece with a unique instance ID
+ * Format: "w:<id>:<instanceId>"
+ */
+export function encodePieceWithInstanceId(
+  color: 'white' | 'black',
+  pieceTypeId: string,
+  instanceId?: string
+): string {
+  const prefix = color === 'white' ? 'w' : 'b';
+  const uniqueId = instanceId || generatePieceInstanceId();
+  return `${prefix}:${pieceTypeId}:${uniqueId}`;
+}
+
+/**
  * Decode an encoded piece string back to color and piece type ID
  */
 export function decodePiece(encoded: string): {
   color: 'white' | 'black';
   pieceTypeId: string;
+  instanceId?: string;
 } {
-  const i = encoded.indexOf(':');
-  if (i <= 0) {
+  const parts = encoded.split(':');
+  if (parts.length < 2) {
     // Fallback: treat as unknown white piece id
     return { color: 'white', pieceTypeId: encoded };
   }
-  const prefix = encoded.slice(0, i);
-  const pieceTypeId = encoded.slice(i + 1);
+
+  const prefix = parts[0];
+  const pieceTypeId = parts[1];
+  const instanceId = parts[2]; // Optional instance ID
   const color = prefix === 'w' ? 'white' : 'black';
-  return { color, pieceTypeId };
+
+  return { color, pieceTypeId, instanceId: instanceId || undefined };
 }
 
 /**
  * Generate a unique piece identifier for tracking moves
- * Format: "w:<id>" or "b:<id>" (same as encoded piece)
+ * For pieces with instance IDs, returns the full identifier
+ * For legacy pieces without instance IDs, generates one
  */
 export function getPieceIdentifier(piece: string): string {
-  return piece; // The piece string itself is already the identifier
+  const decoded = decodePiece(piece);
+
+  // If piece already has an instance ID, return as-is
+  if (decoded.instanceId) {
+    return piece;
+  }
+
+  // For legacy pieces without instance ID, generate one
+  const instanceId = generatePieceInstanceId();
+  return encodePieceWithInstanceId(
+    decoded.color,
+    decoded.pieceTypeId,
+    instanceId
+  );
 }
 
 export interface Move {

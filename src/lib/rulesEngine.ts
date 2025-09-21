@@ -125,7 +125,10 @@ export function validateMove(
   // Check if piece matches the move
   const { pieceTypeId, color: pieceColor } = decodePiece(piece);
   const pieceRule = rules.pieceRules.get(pieceTypeId);
-  if (!pieceRule || pieceTypeId !== move.piece || move.color !== pieceColor) {
+
+  // For move validation, we need to check if the move.piece matches the piece on the board
+  // move.piece now contains the full piece identifier with instance ID
+  if (!pieceRule || piece !== move.piece || move.color !== pieceColor) {
     return { isValid: false, reason: 'Piece mismatch' };
   }
 
@@ -575,7 +578,7 @@ export function generateLegalMoves(
             const move: Move = {
               from: fromSquare,
               to: toSquare,
-              piece: pieceRule.symbol,
+              piece: piece, // Use the full piece identifier with instance ID
               color,
               moveNumber: position.moveNumber,
               notation: `${pieceRule.symbol}${fromSquare}-${toSquare}`,

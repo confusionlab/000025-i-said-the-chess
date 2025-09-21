@@ -11,7 +11,7 @@ import {
   Position,
   Move,
   squareToCoords,
-  encodePiece,
+  encodePieceWithInstanceId,
   decodePiece,
 } from '@/lib/serialization';
 
@@ -166,7 +166,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const move: Move = {
       from,
       to,
-      piece: pieceTypeId,
+      piece: piece, // Use the full piece identifier with instance ID
       color: pieceColor,
       moveNumber: gameCore.position.moveNumber,
       notation: `${pieceTypeId}${from}-${to}`,
@@ -395,8 +395,8 @@ function convertBoardToPosition(
       col >= 0 &&
       col < board.size.cols
     ) {
-      // Use ID-based encoding for pieces
-      const encodedPiece = encodePiece(
+      // Use ID-based encoding for pieces with unique instance IDs
+      const encodedPiece = encodePieceWithInstanceId(
         layoutPiece.color,
         layoutPiece.piece_type_id
       );
