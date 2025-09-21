@@ -6,6 +6,8 @@
 'use client';
 
 import React from 'react';
+import PieceImage from './PieceImage';
+import { Id } from '@/convex/_generated/dataModel';
 
 interface PromotionChooserProps {
   square: string;
@@ -14,7 +16,6 @@ interface PromotionChooserProps {
   onSelect: (pieceType: string) => void;
   onCancel: () => void;
   pieceNames?: Record<string, string>; // Map of piece IDs to names
-  pieceImages?: Record<string, string>; // Map of piece IDs to image URLs
 }
 
 const PromotionChooser: React.FC<PromotionChooserProps> = ({
@@ -24,7 +25,6 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
   onSelect,
   onCancel,
   pieceNames = {},
-  pieceImages = {},
 }) => {
   const defaultPieceNames: Record<string, string> = {
     Q: 'Queen',
@@ -61,25 +61,12 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
             >
               {/* Piece icon/image */}
               <div className="w-8 h-8 flex items-center justify-center">
-                {pieceImages[option] ? (
-                  <img
-                    src={pieceImages[option]}
-                    alt={pieceNames[option] || option}
-                    className="w-full h-full object-contain"
-                    onError={e => {
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = 'none';
-                      const fallback = target.nextElementSibling as HTMLElement;
-                      if (fallback) fallback.style.display = 'block';
-                    }}
-                  />
-                ) : null}
-                <span
-                  className="text-xl"
-                  style={{ display: pieceImages[option] ? 'none' : 'block' }}
-                >
-                  {pieceSymbols[option] || option}
-                </span>
+                <PieceImage
+                  pieceTypeId={option as Id<'piece_types'>}
+                  color="white"
+                  size="small"
+                  fallbackSymbol={pieceSymbols[option] || option}
+                />
               </div>
 
               {/* Piece name */}
