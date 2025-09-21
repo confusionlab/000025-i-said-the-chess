@@ -374,23 +374,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                   />
                 </div>
               </div>
-              <div className="mt-4 text-center">
-                <p className="text-sm text-muted-foreground mb-2">
-                  {draggedPiece
-                    ? `Click squares to place ${draggedPiece.color} ${pieces?.find(p => p._id === draggedPiece.pieceTypeId)?.name || 'piece'}. Click on any piece to remove it.`
-                    : 'Select a piece from the library below to start placing pieces on the board. Click on any existing piece to remove it.'}
-                </p>
-                {draggedPiece && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={clearSelectedPiece}
-                    className="text-xs"
-                  >
-                    Clear Selection
-                  </Button>
-                )}
-              </div>
             </CardContent>
           </Card>
         </div>
@@ -477,45 +460,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Board Stats */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Board Statistics</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Size:</span>
-                  <span className="text-sm font-medium">
-                    {boardSize.rows} × {boardSize.cols}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Total Pieces:
-                  </span>
-                  <span className="text-sm font-medium">{layout.length}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    White Pieces:
-                  </span>
-                  <span className="text-sm font-medium">
-                    {layout.filter(p => p.color === 'white').length}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Black Pieces:
-                  </span>
-                  <span className="text-sm font-medium">
-                    {layout.filter(p => p.color === 'black').length}
-                  </span>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>

@@ -21,7 +21,9 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex items-center justify-between mb-6 ${className}`}>
+    <div
+      className={`sticky top-0 z-10 bg-white dark:bg-gray-900 flex items-center justify-between mb-6 py-4 ${className}`}
+    >
       <BackButton />
 
       <div>

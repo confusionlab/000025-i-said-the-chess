@@ -38,7 +38,7 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
       </div>
 
       {/* Piece Info */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-center justify-center gap-1">
         <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
           {piece.name}
         </h3>
