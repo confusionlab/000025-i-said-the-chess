@@ -1,17 +1,17 @@
 'use client';
 
 import { useQuery, useMutation } from 'convex/react';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
 import PieceImage from './PieceImage';
+import BoardRenderer from './BoardRenderer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 
 interface BoardBuilderProps {
   boardId?: Id<'boards'> | null;
@@ -43,7 +43,14 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black';
   } | null>(null);
+  const [hoveredSquare, setHoveredSquare] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  // Use ref to maintain dragged piece state across re-renders
+  const draggedPieceRef = useRef<{
+    pieceTypeId: Id<'piece_types'>;
+    color: 'white' | 'black';
+  } | null>(null);
 
   const existingBoard = useQuery(
     api.boards.get,
@@ -62,13 +69,24 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     }
   }, [existingBoard]);
 
-  // Get piece at square
-  const getPieceAtSquare = useCallback(
-    (square: string) => {
-      return layout.find(piece => piece.square === square);
-    },
-    [layout]
-  );
+  // Convert layout to position format for BoardRenderer
+  const position = React.useMemo(() => {
+    const pos: Record<string, string> = {};
+    layout.forEach(piece => {
+      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+      pos[piece.square] = `${colorPrefix}:${piece.piece_type_id}`;
+    });
+    return pos;
+  }, [layout]);
+
+  // Create square to piece type ID mapping
+  const squareToPieceTypeId = React.useMemo(() => {
+    const map = new Map<string, Id<'piece_types'>>();
+    layout.forEach(piece => {
+      map.set(piece.square, piece.piece_type_id);
+    });
+    return map;
+  }, [layout]);
 
   // Validate board layout
   const validateBoard = useCallback(() => {
@@ -106,36 +124,65 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     return errors.length === 0;
   }, [name, boardSize, layout, pieces]);
 
-  // Handle square click
+  // Handle square click - use ref to avoid re-render issues
   const handleSquareClick = useCallback(
     (square: string) => {
-      if (!draggedPiece) return;
+      const currentDraggedPiece = draggedPieceRef.current;
+      console.log(
+        'Square clicked:',
+        square,
+        'Dragged piece:',
+        currentDraggedPiece
+      );
 
-      const existingPiece = getPieceAtSquare(square);
+      if (!currentDraggedPiece) {
+        console.log('No piece selected, ignoring click');
+        return;
+      }
+
+      const existingPiece = layout.find(piece => piece.square === square);
 
       if (existingPiece) {
         // Remove existing piece
+        console.log('Removing piece from', square);
         setLayout(prev => prev.filter(piece => piece.square !== square));
       } else {
         // Add new piece
+        console.log('Adding piece to', square);
         const newPiece: BoardLayout = {
           square,
-          piece_type_id: draggedPiece.pieceTypeId,
-          color: draggedPiece.color,
+          piece_type_id: currentDraggedPiece.pieceTypeId,
+          color: currentDraggedPiece.color,
         };
         setLayout(prev => [...prev, newPiece]);
       }
     },
-    [draggedPiece, getPieceAtSquare]
+    [layout]
   );
+
+  // Handle square hover
+  const handleSquareHover = useCallback((square: string | null) => {
+    setHoveredSquare(square);
+  }, []);
 
   // Handle piece drag start
   const handlePieceDragStart = useCallback(
     (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
-      setDraggedPiece({ pieceTypeId, color });
+      console.log('Piece selected:', pieceTypeId, color);
+      const piece = { pieceTypeId, color };
+      setDraggedPiece(piece);
+      draggedPieceRef.current = piece;
     },
     []
   );
+
+  // Clear selected piece
+  const clearSelectedPiece = useCallback(() => {
+    console.log('Clearing selected piece');
+    setDraggedPiece(null);
+    draggedPieceRef.current = null;
+    setHoveredSquare(null);
+  }, []);
 
   // Handle save
   const handleSave = useCallback(async () => {
@@ -172,35 +219,14 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     validateBoard,
   ]);
 
-  // Render board square
-  const renderSquare = (square: string, row: number, col: number) => {
-    const piece = getPieceAtSquare(square);
-    const isLight = (row + col) % 2 === 0;
-    const isHovered = draggedPiece !== null;
-
-    return (
-      <div
-        key={square}
-        className={`
-          w-12 h-12 border border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer transition-colors
-          ${isLight ? 'bg-stone-100 dark:bg-stone-900/30' : 'bg-stone-200 dark:bg-stone-800/30'}
-          ${isHovered ? 'hover:bg-blue-200 dark:hover:bg-blue-800/50' : ''}
-          ${piece ? 'ring-2 ring-blue-500' : ''}
-        `}
-        onClick={() => handleSquareClick(square)}
-        title={square}
-      >
-        {piece && (
-          <PieceImage
-            pieceTypeId={piece.piece_type_id}
-            color={piece.color}
-            size="medium"
-            className="flex items-center justify-center"
-          />
-        )}
-      </div>
-    );
-  };
+  // Get highlighted squares for visual feedback
+  const highlightedSquares = React.useMemo(() => {
+    const squares: string[] = [];
+    if (hoveredSquare && draggedPieceRef.current) {
+      squares.push(hoveredSquare);
+    }
+    return squares;
+  }, [hoveredSquare]);
 
   return (
     <div className="space-y-6">
@@ -340,24 +366,46 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
             </CardHeader>
             <CardContent>
               <div className="flex justify-center">
-                <div
-                  className="grid gap-0 border-2 border-gray-400 dark:border-gray-500"
-                  style={{
-                    gridTemplateColumns: `repeat(${boardSize.cols}, 48px)`,
-                    gridTemplateRows: `repeat(${boardSize.rows}, 48px)`,
-                  }}
-                >
-                  {Array.from({ length: boardSize.rows }, (_, row) =>
-                    Array.from({ length: boardSize.cols }, (_, col) => {
-                      const square = `${String.fromCharCode(97 + col)}${boardSize.rows - row}`;
-                      return renderSquare(square, row, col);
-                    })
-                  )}
+                <div className="w-fit">
+                  <BoardRenderer
+                    boardSize={boardSize}
+                    position={position}
+                    squareToPieceTypeId={squareToPieceTypeId}
+                    squareSize={48}
+                    highlightedSquares={highlightedSquares}
+                    onSquareClick={square => {
+                      console.log('BoardRenderer received click:', square);
+                      handleSquareClick(square);
+                    }}
+                    onSquareHover={handleSquareHover}
+                    enableAnimations={true}
+                  />
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-4 text-center">
-                Click squares to place pieces. Click again to remove pieces.
-              </p>
+              <div className="mt-4 text-center">
+                <p className="text-sm text-muted-foreground mb-2">
+                  {draggedPiece
+                    ? `Click squares to place ${draggedPiece.color} ${pieces?.find(p => p._id === draggedPiece.pieceTypeId)?.name || 'piece'}. Click again to remove pieces.`
+                    : 'Select a piece from the library below to start placing pieces on the board.'}
+                </p>
+                <p className="text-xs text-gray-500 mb-2">
+                  Debug:{' '}
+                  {draggedPiece
+                    ? `Selected: ${draggedPiece.color} piece`
+                    : 'No piece selected'}{' '}
+                  | Hover: {hoveredSquare || 'none'}
+                </p>
+                {draggedPiece && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSelectedPiece}
+                    className="text-xs"
+                  >
+                    Clear Selection
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -381,7 +429,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                       {pieces.map(piece => (
                         <div
                           key={piece._id}
-                          className="p-3 bg-muted rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
+                          className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                            draggedPiece?.pieceTypeId === piece._id &&
+                            draggedPiece?.color === 'white'
+                              ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
+                              : 'bg-muted hover:bg-muted/80'
+                          }`}
                           onClick={() =>
                             handlePieceDragStart(piece._id, 'white')
                           }
@@ -410,7 +463,12 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                       {pieces.map(piece => (
                         <div
                           key={`black-${piece._id}`}
-                          className="p-3 bg-muted rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
+                          className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                            draggedPiece?.pieceTypeId === piece._id &&
+                            draggedPiece?.color === 'black'
+                              ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
+                              : 'bg-muted hover:bg-muted/80'
+                          }`}
                           onClick={() =>
                             handlePieceDragStart(piece._id, 'black')
                           }
