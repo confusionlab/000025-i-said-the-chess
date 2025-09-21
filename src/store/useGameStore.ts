@@ -43,6 +43,8 @@ export interface GamePiece {
   art_asset_id?: Id<'assets'>;
   effect_triggers: string[];
   is_king: boolean;
+  can_promote?: boolean;
+  promotion_options?: Id<'piece_types'>[];
 }
 
 interface GameState {
@@ -441,7 +443,8 @@ function buildRulesFromBoard(
         captureMove: piece.movement.captureMove,
       },
       isKing: piece.is_king,
-      canPromote: true,
+      canPromote: piece.can_promote || false,
+      promotionOptions: piece.promotion_options || undefined,
     });
   });
 
