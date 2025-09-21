@@ -1,117 +1,85 @@
 'use client';
-
-import { useQuery } from 'convex/react';
-import React, { useState } from 'react';
-
-import { api } from '@/convex/_generated/api';
+import React from 'react';
+import LibraryHeader from './libraryHeader';
+import PieceCard from './PieceCard';
 import { Id } from '@/convex/_generated/dataModel';
 
-import PieceBuilder from './PieceBuilder';
-import PieceCard from './PieceCard';
-import PieceDetails from './PieceDetails';
-import LibraryHeader from './libraryHeader';
-
-interface libraryProps {
-  title: string;
-  className?: string;
+interface PieceType {
+  _id: Id<'piece_types'>;
+  name: string;
+  movement: {
+    pattern: number[][];
+    infiniteRays: boolean[];
+    canJump: boolean;
+    firstMove?: number[][];
+  };
+  art_asset_id?: Id<'assets'>;
+  effect_triggers: string[];
+  is_king: boolean;
 }
 
-const library: React.FC<libraryProps> = ({ title, className }) => {
-  const [selectedPieceId, setSelectedPieceId] =
-    useState<Id<'piece_types'> | null>(null);
-  const [showBuilder, setShowBuilder] = useState(false);
-  const [editingPieceId, setEditingPieceId] =
-    useState<Id<'piece_types'> | null>(null);
+interface LibraryProps {
+  title: string;
+  actionLabel: string;
+  items?: PieceType[];
+  onViewItem: (pieceId: Id<'piece_types'>) => void;
+  onCreateNew: () => void;
+}
 
-  const pieces = useQuery(api.pieces.list);
-
-  const handleCreateNew = () => {
-    setEditingPieceId(null);
-    setShowBuilder(true);
-    setSelectedPieceId(null);
-  };
-
-  const handleEditPiece = (pieceId: Id<'piece_types'>) => {
-    setEditingPieceId(pieceId);
-    setShowBuilder(true);
-    setSelectedPieceId(null);
-  };
-
-  const handleViewPiece = (pieceId: Id<'piece_types'>) => {
-    setSelectedPieceId(pieceId);
-    setShowBuilder(false);
-  };
-
-  const handleCloseBuilder = () => {
-    setShowBuilder(false);
-    setEditingPieceId(null);
-  };
-
-  const handleCloseDetails = () => {
-    setSelectedPieceId(null);
-  };
-
-  if (showBuilder) {
-    return (
-      <PieceBuilder
-        pieceId={editingPieceId}
-        onClose={handleCloseBuilder}
-        onSave={handleCloseBuilder}
-      />
-    );
-  }
-
-  if (selectedPieceId) {
-    return (
-      <PieceDetails
-        pieceId={selectedPieceId}
-        onClose={handleCloseDetails}
-        onEdit={handleEditPiece}
-      />
-    );
-  }
-
+const Library: React.FC<LibraryProps> = ({
+  title,
+  actionLabel,
+  items,
+  onViewItem,
+  onCreateNew,
+}) => {
   return (
-    <div className={className}>
-      {/* Header */}
-      <LibraryHeader
-        title={title}
-        onAction={handleCreateNew}
-        actionLabel="Create New Piece"
-      ></LibraryHeader>
-
-      {/* Pieces Grid */}
-      {pieces && pieces.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {pieces.map(piece => (
-            <PieceCard
-              key={piece._id}
-              piece={piece}
-              onView={() => handleViewPiece(piece._id)}
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-8">
+        <main className="max-w-6xl mx-auto">
+          <div>
+            {/* Header */}
+            <LibraryHeader
+              title={title}
+              onAction={onCreateNew}
+              actionLabel={actionLabel}
             />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12">
-          <div className="w-24 h-24 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <span className="text-4xl">♟️</span>
+
+            {/* Pieces Grid */}
+            {items && items.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {items.map(piece => (
+                  <PieceCard
+                    key={piece._id}
+                    piece={piece}
+                    onView={() => onViewItem(piece._id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <div className="w-24 h-24 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mx-auto mb-4">
+                  <span className="text-4xl">♟️</span>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  No pieces yet
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  Create your first custom piece to get started
+                </p>
+                <button
+                  onClick={onCreateNew}
+                  className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+                >
+                  Create Your First Piece
+                </button>
+              </div>
+            )}
           </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-            No pieces yet
-          </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            Create your first custom piece to get started
-          </p>
-          <button
-            onClick={handleCreateNew}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
-          >
-            Create Your First Piece
-          </button>
-        </div>
-      )}
+        </main>
+      </div>
     </div>
   );
 };
 
-export default library;
+export default Library;
