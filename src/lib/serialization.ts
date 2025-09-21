@@ -24,18 +24,6 @@ export function generatePieceInstanceId(): string {
 }
 
 /**
- * Encode a piece as a stable string using piece type ID
- * Format: "w:<id>" or "b:<id>" (legacy format for backward compatibility)
- */
-export function encodePiece(
-  color: 'white' | 'black',
-  pieceTypeId: string
-): string {
-  const prefix = color === 'white' ? 'w' : 'b';
-  return `${prefix}:${pieceTypeId}`;
-}
-
-/**
  * Encode a piece with a unique instance ID
  * Format: "w:<id>:<instanceId>"
  */

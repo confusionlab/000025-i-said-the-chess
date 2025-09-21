@@ -6,7 +6,12 @@
 import { Id } from '../../convex/_generated/dataModel';
 
 import { GameState, createGameState } from './gameState';
-import { Position, Move, MoveDelta, encodePiece } from './serialization';
+import {
+  Position,
+  Move,
+  MoveDelta,
+  encodePieceWithInstanceId,
+} from './serialization';
 
 export interface PersistedGameState {
   _id: Id<'game_states'>;
@@ -283,10 +288,9 @@ export function createGameStateFromBoard(board: PersistedBoard): GameState {
       coords.col >= 0 &&
       coords.col < board.size.cols
     ) {
-      // Encode piece using robust Convex ID-based representation
       const boardRow = position.board[coords.row];
       if (boardRow) {
-        boardRow[coords.col] = encodePiece(
+        boardRow[coords.col] = encodePieceWithInstanceId(
           piece.color,
           piece.piece_type_id as unknown as string
         );

@@ -9,7 +9,7 @@ import {
   Move,
   squareToCoords,
   coordsToSquare,
-  encodePiece,
+  encodePieceWithInstanceId,
   decodePiece,
 } from './serialization';
 
@@ -493,7 +493,10 @@ export class EffectsEngine {
       ) {
         // Create new game state with spawned piece
         const newBoard = context.gameState.position.board.map(row => [...row]);
-        newBoard[coords.row]![coords.col] = encodePiece(color, pieceTypeId);
+        newBoard[coords.row]![coords.col] = encodePieceWithInstanceId(
+          color,
+          pieceTypeId
+        );
 
         const newPosition: Position = {
           ...context.gameState.position,
