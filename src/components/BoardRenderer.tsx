@@ -439,12 +439,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                     userSelect: 'none',
                   }}
                 >
-                  <div className="w-full h-full flex items-center justify-center">
-                    <PieceImage
-                      pieceTypeId={pieceTypeId as any}
-                      color={piece.color as 'white' | 'black'}
-                    />
-                  </div>
+                  <PieceImage
+                    pieceTypeId={pieceTypeId as any}
+                    color={piece.color as 'white' | 'black'}
+                  />
                 </foreignObject>
               );
             }

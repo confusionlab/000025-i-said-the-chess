@@ -52,12 +52,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
-            <h3 className="text-xl font-semibold text-gray-800">
-              {title}
-            </h3>
-            <p className="text-sm text-gray-600 mt-1">
-              {description}
-            </p>
+            <h3 className="text-xl font-semibold text-gray-800">{title}</h3>
+            <p className="text-sm text-gray-600 mt-1">{description}</p>
           </div>
           <button
             onClick={onClose}
@@ -148,14 +144,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       {/* Piece info */}
                       <div className="flex flex-col items-center text-center">
                         {/* Piece icon/artwork */}
-                        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mb-3">
-                          <PieceImage
-                            pieceTypeId={piece._id}
-                            color="white"
-                            size="large"
-                            fallbackSymbol={piece.is_king ? '♔' : '♟️'}
-                          />
-                        </div>
+                        <PieceImage pieceTypeId={piece._id} color="white" />
 
                         {/* Piece name */}
                         <h4 className="font-medium text-gray-900 text-sm mb-1">
