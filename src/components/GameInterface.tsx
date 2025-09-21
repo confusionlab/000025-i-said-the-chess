@@ -27,12 +27,9 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   // Load board and pieces data
   const board = useQuery(api.boards.get, { id: boardId });
-  const pieces = useQuery(
-    api.pieces.listByIds,
-    board
-      ? { ids: Array.from(new Set(board.layout.map(p => p.piece_type_id))) }
-      : 'skip'
-  );
+  // Load ALL pieces, not just the ones in the initial board layout
+  // This ensures promoted pieces can be properly resolved
+  const pieces = useQuery(api.pieces.list);
 
   // Game state
   const {
