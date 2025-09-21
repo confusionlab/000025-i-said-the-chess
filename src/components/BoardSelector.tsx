@@ -62,10 +62,10 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
   return (
     <div className="board-selector">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-4">
+        <h2 className="text-2xl font-bold text-gray-800 mb-4">
           Choose a Board
         </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
+        <p className="text-gray-600 mb-4">
           Select a board configuration to start your game
         </p>
 
@@ -76,7 +76,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             placeholder="Search boards..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-stone-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-stone-500 focus:border-transparent "
           />
           <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
             <svg
@@ -104,20 +104,20 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             onClick={() => handleBoardSelect(board._id)}
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
               selectedBoardId === board._id
-                ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
-                : 'border-gray-200 dark:border-gray-700'
+                ? 'border-stone-500 bg-stone-50'
+                : 'border-gray-200'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-800 dark:text-gray-200">
+              <h3 className="font-semibold text-gray-800">
                 {board.name}
               </h3>
-              <span className="text-sm text-gray-500 dark:text-gray-400">
+              <span className="text-sm text-gray-500">
                 {board.size.rows}×{board.size.cols}
               </span>
             </div>
 
-            <div className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="text-sm text-gray-600">
               <p>Pieces: {board.layout.length}</p>
             </div>
 
@@ -143,8 +143,8 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
                       key={i}
                       className={`w-3 h-3 rounded-sm ${
                         (row + col) % 2 === 0
-                          ? 'bg-stone-100 dark:bg-stone-800'
-                          : 'bg-stone-200 dark:bg-stone-700'
+                          ? 'bg-stone-100'
+                          : 'bg-stone-200'
                       }`}
                       title={
                         piece ? `${piece.color} piece on ${square}` : square
@@ -160,12 +160,12 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
 
       {filteredBoards.length === 0 && (
         <div className="text-center py-8">
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-gray-500 mb-4">
             {searchTerm
               ? 'No boards found matching your search.'
               : 'No boards available.'}
           </p>
-          <p className="text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-sm text-gray-400">
             Create a board in the Boards Library to get started.
           </p>
         </div>
@@ -175,7 +175,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
       <div className="flex justify-end gap-3">
         <button
           onClick={onCancel}
-          className="px-4 py-2 text-gray-600 dark:text-gray-400 transition-colors"
+          className="px-4 py-2 text-gray-600 transition-colors"
         >
           Cancel
         </button>

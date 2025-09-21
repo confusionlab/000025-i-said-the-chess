@@ -122,10 +122,10 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         {Object.entries(pieceGroups).map(([key, group]) => (
           <div
             key={key}
-            className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-white dark:bg-gray-600 rounded flex items-center justify-center">
+              <div className="w-8 h-8 bg-white rounded flex items-center justify-center">
                 <PieceImage
                   pieceTypeId={group.pieceType._id}
                   color={group.color}
@@ -133,16 +133,16 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 />
               </div>
               <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100">
+                <p className="font-medium text-gray-900">
                   {group.color} {group.pieceType.name}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-gray-500">
                   {group.count} piece{group.count !== 1 ? 's' : ''}
                 </p>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="text-sm text-gray-600">
                 {group.squares.join(', ')}
               </p>
             </div>
@@ -178,15 +178,15 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
               />
             </svg>
           </button>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+          <h2 className="text-2xl font-semibold text-gray-800">
             {board.name}
           </h2>
           <div className="flex items-center gap-2">
-            <span className="bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-3 py-1 rounded-full text-sm font-medium">
+            <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
               {board.size.rows}×{board.size.cols}
             </span>
             {stats.hasValidKings && (
-              <span className="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-3 py-1 rounded-full text-sm font-medium">
+              <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
                 Valid Setup
               </span>
             )}
@@ -196,7 +196,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         <div className="flex gap-3">
           <button
             onClick={handleDelete}
-            className="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-red-100 text-red-700 px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Delete
           </button>
@@ -214,13 +214,13 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         {/* Visual Preview */}
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Board Preview
             </h3>
-            <div className="w-full bg-gray-50 dark:bg-gray-700 rounded-lg p-4 flex items-center justify-center">
+            <div className="w-full bg-gray-50 rounded-lg p-4 flex items-center justify-center">
               {renderBoardPreview()}
             </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 text-center">
+            <p className="text-sm text-gray-600 mt-2 text-center">
               {board.size.rows}×{board.size.cols} board with {stats.totalPieces}{' '}
               pieces
             </p>
@@ -228,39 +228,39 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
           {/* Board Statistics */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Board Statistics
             </h3>
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="text-2xl font-bold text-gray-900">
                   {stats.totalPieces}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-600">
                   Total Pieces
                 </div>
               </div>
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="text-2xl font-bold text-gray-900">
                   {stats.kings}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-600">
                   Kings
                 </div>
               </div>
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="text-2xl font-bold text-blue-600">
                   {stats.whitePieces}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-600">
                   White Pieces
                 </div>
               </div>
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <div className="text-2xl font-bold text-gray-800 dark:text-gray-200">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="text-2xl font-bold text-gray-800">
                   {stats.blackPieces}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-gray-600">
                   Black Pieces
                 </div>
               </div>
@@ -272,43 +272,43 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         <div className="space-y-6">
           {/* Board Information */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Board Information
             </h3>
             <div className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">Name:</span>
-                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                <span className="text-gray-600">Name:</span>
+                <span className="text-gray-900 font-medium">
                   {board.name}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">Size:</span>
-                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                <span className="text-gray-600">Size:</span>
+                <span className="text-gray-900 font-medium">
                   {board.size.rows} × {board.size.cols}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-gray-600">
                   Total Squares:
                 </span>
-                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                <span className="text-gray-900 font-medium">
                   {board.size.rows * board.size.cols}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-gray-600">
                   Occupied Squares:
                 </span>
-                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                <span className="text-gray-900 font-medium">
                   {stats.totalPieces}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">
+                <span className="text-gray-600">
                   Empty Squares:
                 </span>
-                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                <span className="text-gray-900 font-medium">
                   {board.size.rows * board.size.cols - stats.totalPieces}
                 </span>
               </div>
@@ -317,7 +317,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
           {/* Piece Composition */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Piece Composition
             </h3>
             <div className="space-y-2">
@@ -328,11 +328,11 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
-                    <span className="text-gray-700 dark:text-gray-300">
+                    <span className="text-gray-700">
                       {pieceName}
                     </span>
                   </div>
-                  <span className="text-gray-900 dark:text-gray-100 font-medium">
+                  <span className="text-gray-900 font-medium">
                     {count}
                   </span>
                 </div>
@@ -342,7 +342,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
           {/* Validation Status */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Validation Status
             </h3>
             <div className="space-y-2">
@@ -350,7 +350,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 <div
                   className={`w-2 h-2 rounded-full ${stats.hasValidKings ? 'bg-green-500' : 'bg-red-500'}`}
                 ></div>
-                <span className="text-gray-700 dark:text-gray-300">
+                <span className="text-gray-700">
                   {stats.hasValidKings
                     ? 'Valid king setup'
                     : 'Invalid king setup'}
@@ -360,7 +360,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 <div
                   className={`w-2 h-2 rounded-full ${stats.totalPieces > 0 ? 'bg-green-500' : 'bg-yellow-500'}`}
                 ></div>
-                <span className="text-gray-700 dark:text-gray-300">
+                <span className="text-gray-700">
                   {stats.totalPieces > 0 ? 'Has pieces' : 'Empty board'}
                 </span>
               </div>
@@ -368,7 +368,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 <div
                   className={`w-2 h-2 rounded-full ${stats.whitePieces === stats.blackPieces ? 'bg-green-500' : 'bg-yellow-500'}`}
                 ></div>
-                <span className="text-gray-700 dark:text-gray-300">
+                <span className="text-gray-700">
                   {stats.whitePieces === stats.blackPieces
                     ? 'Balanced sides'
                     : 'Unbalanced sides'}
@@ -380,11 +380,11 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
           {/* Metadata */}
           {board.metadata && (
             <div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+              <h3 className="text-lg font-medium text-gray-900 mb-3">
                 Additional Information
               </h3>
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <pre className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <pre className="text-sm text-gray-600 whitespace-pre-wrap">
                   {JSON.stringify(board.metadata, null, 2)}
                 </pre>
               </div>
@@ -395,24 +395,24 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
       {/* Piece List */}
       <div>
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+        <h3 className="text-lg font-medium text-gray-900 mb-3">
           Piece Layout
         </h3>
         {renderPieceList()}
       </div>
 
       {/* Actions */}
-      <div className="flex justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
+      <div className="flex justify-between pt-6 border-t border-gray-200">
         <button
           onClick={onClose}
-          className="text-gray-600 dark:text-gray-400 transition-colors"
+          className="text-gray-600 transition-colors"
         >
           Back to Boards Library
         </button>
         <div className="flex gap-3">
           <button
             onClick={handleDelete}
-            className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Delete Board
           </button>

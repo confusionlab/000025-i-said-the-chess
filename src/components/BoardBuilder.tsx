@@ -400,7 +400,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                           className={`p-3 rounded-lg cursor-pointer transition-colors ${
                             draggedPiece?.pieceTypeId === piece._id &&
                             draggedPiece?.color === 'white'
-                              ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
+                              ? 'bg-blue-200 ring-2 ring-blue-500'
                               : 'bg-muted'
                           }`}
                           onClick={() =>
@@ -434,7 +434,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                           className={`p-3 rounded-lg cursor-pointer transition-colors ${
                             draggedPiece?.pieceTypeId === piece._id &&
                             draggedPiece?.color === 'black'
-                              ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
+                              ? 'bg-blue-200 ring-2 ring-blue-500'
                               : 'bg-muted'
                           }`}
                           onClick={() =>

@@ -50,10 +50,10 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
   return (
     <div
       onClick={onView}
-      className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer group p-4"
+      className="bg-white rounded-lg border border-gray-200 transition-colors cursor-pointer group p-4"
     >
       {/* Board Visual */}
-      <div className="w-full h-24 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3 transition-colors overflow-hidden">
+      <div className="w-full h-24 bg-gray-50 rounded-lg flex items-center justify-center mb-3 transition-colors overflow-hidden">
         <div className="scale-[0.25] origin-center">
           <BoardRenderer
             boardSize={board.size}
@@ -67,7 +67,7 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
 
       {/* Board Info */}
       <div className="flex items-center justify-between">
-        <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
+        <h3 className="font-medium text-gray-900 truncate">
           {board.name}
         </h3>
       </div>

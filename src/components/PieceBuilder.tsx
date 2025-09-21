@@ -330,19 +330,19 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     title: string
   ) => (
     <div>
-      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <h4 className="text-sm font-medium text-gray-700 mb-2">
         {title}
       </h4>
-      <div className="grid grid-cols-5 gap-1 w-40 h-40 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg">
+      <div className="grid grid-cols-5 gap-1 w-40 h-40 bg-gray-100 p-2 rounded-lg">
         {pattern.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
             <button
               key={`${rowIndex}-${colIndex}`}
               onClick={() => onToggle(rowIndex, colIndex)}
-              className={`w-7 h-7 rounded-sm border border-gray-300 dark:border-gray-600 transition-colors ${
+              className={`w-7 h-7 rounded-sm border border-gray-300 transition-colors ${
                 cell === 1
-                  ? 'bg-stone-500 dark:bg-stone-600'
-                  : 'bg-white dark:bg-gray-800'
+                  ? 'bg-stone-500'
+                  : 'bg-white'
               }`}
               title={
                 cell === 1
@@ -353,7 +353,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           ))
         )}
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+      <p className="text-xs text-gray-500 mt-2">
         Center square (2,2) represents the piece position
       </p>
     </div>
@@ -456,10 +456,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               {/* 5x5 Pattern */}
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  <h4 className="text-lg font-medium text-gray-900 mb-2">
                     5x5 Movement Pattern
                   </h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                  <p className="text-sm text-gray-600 mb-4">
                     Define where this piece can move on a 5x5 grid. The center
                     square (middle) represents the piece's position.
                   </p>
@@ -495,17 +495,17 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               {/* Movement Options */}
               <div className="space-y-6">
                 <div>
-                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+                  <h4 className="text-lg font-medium text-gray-900 mb-4">
                     Movement Options
                   </h4>
 
                   <div className="space-y-4">
                     <div className="space-y-3">
                       <div>
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="text-sm font-medium text-gray-700">
                           Infinite Rays
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                        <p className="text-xs text-gray-500">
                           Select directions where the piece can move
                           indefinitely until blocked
                         </p>
@@ -530,11 +530,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                   infiniteRays: newInfiniteRays,
                                 }));
                               }}
-                              className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                              className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
                             />
                             <label
                               htmlFor={`infinite-ray-${index}`}
-                              className="text-xs text-gray-600 dark:text-gray-400"
+                              className="text-xs text-gray-600"
                             >
                               {directionName}
                             </label>
@@ -545,10 +545,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="text-sm font-medium text-gray-700">
                           Can Jump
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                        <p className="text-xs text-gray-500">
                           Can move over other pieces without being blocked
                         </p>
                       </div>
@@ -561,16 +561,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                             canJump: e.target.checked,
                           }))
                         }
-                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
                       />
                     </div>
 
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="text-sm font-medium text-gray-700">
                           Special First Move
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                        <p className="text-xs text-gray-500">
                           Has different movement options for the first move only
                         </p>
                       </div>
@@ -589,16 +589,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               : {}),
                           }))
                         }
-                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
                       />
                     </div>
 
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="text-sm font-medium text-gray-700">
                           Special Capture Pattern
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                        <p className="text-xs text-gray-500">
                           Has different movement pattern for capturing pieces
                           (separate from normal movement)
                         </p>
@@ -618,7 +618,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               : { captureMove: undefined }),
                           }))
                         }
-                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
                       />
                     </div>
                   </div>
@@ -626,11 +626,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
                 {/* Preview */}
                 <div>
-                  <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+                  <h4 className="text-lg font-medium text-gray-900 mb-3">
                     Preview
                   </h4>
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                    <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="text-sm text-gray-600 space-y-1">
                       <p>
                         <strong>Pattern:</strong>{' '}
                         {movement.pattern.some(row =>
@@ -671,10 +671,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
           <TabsContent value="art" className="space-y-6">
             <div>
-              <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+              <h4 className="text-lg font-medium text-gray-900 mb-2">
                 Piece Artwork
               </h4>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-sm text-gray-600 mb-4">
                 Upload custom artwork for your piece. Supports PNG and SVG
                 formats with automatic thumbnail generation.
               </p>
@@ -682,9 +682,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
             {/* Current Asset Display */}
             {existingAsset && (
-              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                 <div className="flex items-center space-x-4">
-                  <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                  <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center">
                     {existingAsset.thumb_128_url ? (
                       <img
                         src={existingAsset.thumb_128_url}
@@ -696,10 +696,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     )}
                   </div>
                   <div className="flex-1">
-                    <h5 className="font-medium text-green-900 dark:text-green-100">
+                    <h5 className="font-medium text-green-900">
                       Current Artwork
                     </h5>
-                    <p className="text-sm text-green-700 dark:text-green-300">
+                    <p className="text-sm text-green-700">
                       {existingAsset.original_name || 'Custom artwork'}
                       {existingAsset.width &&
                         existingAsset.height &&
@@ -712,15 +712,15 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
             {/* Asset Uploader */}
             <div className="space-y-4">
-              <h5 className="font-medium text-gray-900 dark:text-gray-100">
+              <h5 className="font-medium text-gray-900">
                 {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
               </h5>
 
               {isUploading && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                   <div className="flex items-center space-x-2">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                    <p className="text-sm text-blue-700">
                       Uploading image and generating thumbnails...
                     </p>
                   </div>
@@ -734,33 +734,33 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 allowedMimeTypes={['image/png', 'image/svg+xml']}
                 maxWidth={512}
                 maxHeight={512}
-                className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg"
+                className="border-2 border-dashed border-gray-300 rounded-lg"
               />
 
               {uploadError && (
-                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-                  <p className="text-sm text-red-700 dark:text-red-300">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <p className="text-sm text-red-700">
                     {uploadError}
                   </p>
                 </div>
               )}
 
               {selectedAsset && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                  <h6 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <h6 className="font-medium text-blue-900 mb-2">
                     Upload Preview
                   </h6>
                   <div className="grid grid-cols-2 gap-4">
                     {selectedAsset.thumbnails.map((thumb, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="w-full h-20 bg-white dark:bg-gray-700 rounded border flex items-center justify-center">
+                        <div className="w-full h-20 bg-white rounded border flex items-center justify-center">
                           <img
                             src={thumb.dataUrl}
                             alt={`Thumbnail ${thumb.size.width}x${thumb.size.height}`}
                             className="max-w-full max-h-full object-contain"
                           />
                         </div>
-                        <p className="text-xs text-center text-blue-700 dark:text-blue-300">
+                        <p className="text-xs text-center text-blue-700">
                           {thumb.size.width}×{thumb.size.height}
                         </p>
                       </div>
@@ -772,17 +772,17 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
             {/* Tinting Controls */}
             <div className="space-y-4">
-              <h5 className="font-medium text-gray-900 dark:text-gray-100">
+              <h5 className="font-medium text-gray-900">
                 Piece Tinting (Optional)
               </h5>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="text-sm text-gray-600">
                 Apply color tinting to your piece artwork for team
                 identification or visual effects.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tinting Mode
                   </label>
                   <select
@@ -795,7 +795,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         >,
                       }))
                     }
-                    className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="w-full p-2 border border-gray-300 rounded-md bg-white text-gray-900"
                   >
                     <option value="overlay">Overlay</option>
                     <option value="multiply">Multiply</option>
@@ -810,7 +810,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Intensity:{' '}
                     {Math.round((tintingOptions.intensity || 0.7) * 100)}%
                   </label>
@@ -844,7 +844,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     }
                     className="rounded"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                  <span className="text-sm text-gray-700">
                     Preserve Alpha (transparency)
                   </span>
                 </label>
@@ -861,7 +861,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     }
                     className="rounded"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                  <span className="text-sm text-gray-700">
                     Preserve Saturation
                   </span>
                 </label>
@@ -870,11 +870,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
             {/* Default Piece Symbol */}
             {!existingAsset && (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 text-center">
-                <div className="w-24 h-24 bg-white dark:bg-gray-600 rounded-lg flex items-center justify-center mx-auto mb-3">
+              <div className="bg-gray-50 rounded-lg p-6 text-center">
+                <div className="w-24 h-24 bg-white rounded-lg flex items-center justify-center mx-auto mb-3">
                   <span className="text-4xl">{isKing ? '♔' : '♟️'}</span>
                 </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-gray-600">
                   Default piece symbol will be used if no custom artwork is
                   uploaded
                 </p>
@@ -892,10 +892,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           <TabsContent value="promotion" className="space-y-6">
             <div className="space-y-6">
               <div>
-                <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                <h4 className="text-lg font-medium text-gray-900 mb-2">
                   Piece Promotion Settings
                 </h4>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                <p className="text-sm text-gray-600 mb-6">
                   Configure whether this piece can promote when it reaches the
                   opposite side of the board, and which pieces it can promote
                   to.
@@ -904,12 +904,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
               <div className="space-y-6">
                 {/* Can Promote Toggle */}
-                <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <label className="text-sm font-medium text-gray-700">
                       Can Promote
                     </label>
-                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 mt-1">
                       Allow this piece to promote when reaching the opposite
                       side of the board
                     </p>
@@ -923,7 +923,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         setPromotionOptions([]);
                       }
                     }}
-                    className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
                   />
                 </div>
 
@@ -932,10 +932,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="text-sm font-medium text-gray-700">
                           Promotion Options
                         </label>
-                        <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                        <p className="text-xs text-gray-500 mt-1">
                           Choose which pieces this piece can promote to
                         </p>
                       </div>
@@ -951,8 +951,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
                     {/* Selected Options Preview */}
                     {promotionOptions.length > 0 && (
-                      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                        <h5 className="font-medium text-green-900 dark:text-green-100 mb-2">
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                        <h5 className="font-medium text-green-900 mb-2">
                           Selected Promotion Pieces ({promotionOptions.length})
                         </h5>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -962,9 +962,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                             return (
                               <div
                                 key={pieceId}
-                                className="flex items-center gap-2 bg-white dark:bg-gray-700 rounded px-3 py-2 text-sm"
+                                className="flex items-center gap-2 bg-white rounded px-3 py-2 text-sm"
                               >
-                                <span className="text-gray-600 dark:text-gray-400">
+                                <span className="text-gray-600">
                                   {pieceId.slice(-8)}
                                 </span>
                                 <button
@@ -973,7 +973,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                       prev.filter(id => id !== pieceId)
                                     );
                                   }}
-                                  className="text-red-500 dark:text-red-400"
+                                  className="text-red-500"
                                 >
                                   ×
                                 </button>
@@ -985,8 +985,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     )}
 
                     {promotionOptions.length === 0 && (
-                      <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-                        <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <p className="text-sm text-yellow-700">
                           No promotion pieces selected. Click "Select Pieces" to
                           choose which pieces this piece can promote to when
                           reaching the opposite side.

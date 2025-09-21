@@ -79,10 +79,10 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+          <h2 className="text-2xl font-semibold text-gray-800">
             Your Boards
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-gray-600 mt-1">
             {boards ? `${boards.length} boards` : 'Loading...'}
           </p>
         </div>
@@ -104,7 +104,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
         </div>
       ) : boards.length === 0 ? (
         <div className="text-center py-12">
-          <div className="w-24 h-24 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg
               className="w-8 h-8 text-gray-400"
               fill="none"
@@ -119,10 +119,10 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
             No boards yet
           </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-gray-600 mb-6">
             Create your first custom chess board to get started.
           </p>
           <button
@@ -137,12 +137,12 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           {boards.map(board => (
             <div
               key={board._id}
-              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-shadow cursor-pointer"
+              className="bg-white rounded-lg border border-gray-200 p-6 transition-shadow cursor-pointer"
               onClick={() => handleViewBoard(board._id)}
             >
               <div className="space-y-4">
                 {/* Board Preview */}
-                <div className="w-full h-32 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                <div className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center">
                   <span className="text-gray-400">
                     {board.size.rows}×{board.size.cols}
                   </span>
@@ -150,7 +150,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
 
                 {/* Board Info */}
                 <div>
-                  <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                  <h3 className="font-medium text-gray-900">
                     {board.name}
                   </h3>
                 </div>

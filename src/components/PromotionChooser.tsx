@@ -42,12 +42,12 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
 
   return (
     <div className="fixed top-4 right-4 z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-6 max-w-sm">
+      <div className="bg-white rounded-lg shadow-xl border border-gray-200 p-6 max-w-sm">
         <div className="mb-4">
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-1">
+          <h3 className="text-lg font-semibold text-gray-800 mb-1">
             Piece Promotion
           </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-gray-600">
             Choose promotion piece for {square}
           </p>
         </div>
@@ -57,7 +57,7 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
             <button
               key={option}
               onClick={() => onSelect(option)}
-              className="w-full flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-stone-500 dark:hover:border-stone-400 hover:bg-stone-50 dark:hover:bg-stone-900/20 transition-all duration-200 group"
+              className="w-full flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:border-stone-500 hover:bg-stone-50 transition-all duration-200 group"
             >
               {/* Piece icon/image */}
               <div className="w-8 h-8 flex items-center justify-center">
@@ -71,7 +71,7 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
 
               {/* Piece name */}
               <div className="flex-1 text-left">
-                <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                <div className="text-sm font-medium text-gray-800">
                   {pieceNames[option] || defaultPieceNames[option] || option}
                 </div>
               </div>
@@ -99,7 +99,7 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
         <div className="flex justify-end">
           <button
             onClick={onCancel}
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+            className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
           >
             Cancel
           </button>

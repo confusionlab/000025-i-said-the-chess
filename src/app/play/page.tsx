@@ -31,10 +31,10 @@ export default function PlayPage() {
           <BackButton />
         </div>
         <header className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-stone-800 dark:text-stone-200 mb-4">
+          <h1 className="text-4xl font-bold text-stone-800 mb-4">
             Play Chess
           </h1>
-          <p className="text-lg text-stone-700 dark:text-stone-300">
+          <p className="text-lg text-stone-700">
             Choose a board configuration and start your game
           </p>
         </header>

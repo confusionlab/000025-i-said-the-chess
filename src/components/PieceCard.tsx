@@ -28,22 +28,19 @@ interface PieceCardProps {
 
 const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
-    <div
-      onClick={onView}
-      className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer group p-4"
-    >
+    <div onClick={onView} className="bg-white cursor-pointer">
       {/* Piece Visual */}
-      <div className="w-full h-24 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3 transition-colors">
+      <div className="w-full h-24 bg-gray-50 rounded-lg flex items-center justify-center mb-3 transition-colors">
         <PieceImage pieceTypeId={piece._id} color="white" size="large" />
       </div>
 
       {/* Piece Info */}
       <div className="flex flex-col items-center justify-center gap-1">
-        <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
+        <h3 className="font-medium text-gray-900 truncate">
           {piece.name}
         </h3>
         {piece.is_king && (
-          <span className="text-xs bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-2 py-1 rounded-full">
+          <span className="text-xs bg-stone-100 text-stone-800 px-2 py-1 rounded-full">
             King
           </span>
         )}

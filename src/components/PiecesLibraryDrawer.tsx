@@ -48,14 +48,14 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[80vh] flex flex-col">
+      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[80vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
-            <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+            <h3 className="text-xl font-semibold text-gray-800">
               {title}
             </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-sm text-gray-600 mt-1">
               {description}
             </p>
           </div>
@@ -82,23 +82,23 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         {/* Content */}
         <div className="flex-1 overflow-hidden flex flex-col">
           {/* Controls */}
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <button
                   onClick={handleSelectAll}
-                  className="text-sm text-stone-600 dark:text-stone-400 font-medium"
+                  className="text-sm text-stone-600 font-medium"
                 >
                   {pieces && selectedPieces.length === pieces.length
                     ? 'Deselect All'
                     : 'Select All'}
                 </button>
-                <span className="text-sm text-gray-500 dark:text-gray-400">
+                <span className="text-sm text-gray-500">
                   {selectedPieces.length} of {pieces?.length || 0} pieces
                   selected
                 </span>
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
+              <div className="text-sm text-gray-500">
                 {selectedPieces.length > 0
                   ? `${selectedPieces.length} piece${selectedPieces.length === 1 ? '' : 's'} selected`
                   : 'No pieces selected'}
@@ -117,8 +117,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       key={piece._id}
                       className={`relative border-2 rounded-lg p-4 cursor-pointer transition-all duration-200 ${
                         isSelected
-                          ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
-                          : 'border-gray-200 dark:border-gray-700'
+                          ? 'border-stone-500 bg-stone-50'
+                          : 'border-gray-200'
                       }`}
                       onClick={() => handlePieceToggle(piece._id)}
                     >
@@ -127,7 +127,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                         className={`absolute top-2 right-2 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
                           isSelected
                             ? 'border-stone-500 bg-stone-500'
-                            : 'border-gray-300 dark:border-gray-600'
+                            : 'border-gray-300'
                         }`}
                       >
                         {isSelected && (
@@ -148,7 +148,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       {/* Piece info */}
                       <div className="flex flex-col items-center text-center">
                         {/* Piece icon/artwork */}
-                        <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3">
+                        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mb-3">
                           <PieceImage
                             pieceTypeId={piece._id}
                             color="white"
@@ -158,19 +158,19 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                         </div>
 
                         {/* Piece name */}
-                        <h4 className="font-medium text-gray-900 dark:text-gray-100 text-sm mb-1">
+                        <h4 className="font-medium text-gray-900 text-sm mb-1">
                           {piece.name}
                         </h4>
 
                         {/* Piece type indicator */}
-                        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
                           {piece.is_king && (
-                            <span className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-2 py-1 rounded">
+                            <span className="bg-purple-100 text-purple-700 px-2 py-1 rounded">
                               King
                             </span>
                           )}
                           {piece.can_promote && (
-                            <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-1 rounded">
+                            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded">
                               Promotable
                             </span>
                           )}
@@ -182,7 +182,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               </div>
             ) : (
               <div className="text-center py-12">
-                <div className="text-gray-400 dark:text-gray-600 mb-4">
+                <div className="text-gray-400 mb-4">
                   <svg
                     className="w-16 h-16 mx-auto"
                     fill="none"
@@ -197,10 +197,10 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                     />
                   </svg>
                 </div>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
                   No Pieces Available
                 </h3>
-                <p className="text-gray-500 dark:text-gray-400">
+                <p className="text-gray-500">
                   Create some pieces first to set up promotion options.
                 </p>
               </div>
@@ -209,10 +209,10 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-gray-600 dark:text-gray-400 transition-colors"
+            className="px-4 py-2 text-gray-600 transition-colors"
           >
             Cancel
           </button>

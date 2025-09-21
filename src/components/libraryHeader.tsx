@@ -22,16 +22,16 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
 }) => {
   return (
     <div
-      className={`sticky top-0 z-10 bg-white dark:bg-gray-900 flex items-center justify-between mb-6 py-4 ${className}`}
+      className={`sticky top-0 z-10 bg-white flex items-center justify-between mb-6 py-4 ${className}`}
     >
       <BackButton />
 
       <div>
-        <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+        <h2 className="text-2xl font-semibold text-gray-800">
           {title}
         </h2>
         {subtitle && (
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-gray-600 mt-1">
             {count !== undefined ? `${count} ${subtitle}` : subtitle}
           </p>
         )}

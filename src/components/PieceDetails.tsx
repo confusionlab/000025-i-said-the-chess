@@ -53,15 +53,15 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     const { pattern } = piece.movement;
 
     return (
-      <div className="grid grid-cols-5 gap-1 w-32 h-32 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg">
+      <div className="grid grid-cols-5 gap-1 w-32 h-32 bg-gray-100 p-2 rounded-lg">
         {pattern.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
             <div
               key={`${rowIndex}-${colIndex}`}
-              className={`w-5 h-5 rounded-sm border border-gray-300 dark:border-gray-600 ${
+              className={`w-5 h-5 rounded-sm border border-gray-300 ${
                 cell === 1
-                  ? 'bg-stone-500 dark:bg-stone-600'
-                  : 'bg-white dark:bg-gray-800'
+                  ? 'bg-stone-500'
+                  : 'bg-white'
               }`}
               title={cell === 1 ? 'Can move here' : 'Cannot move here'}
             />
@@ -95,11 +95,11 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               />
             </svg>
           </button>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+          <h2 className="text-2xl font-semibold text-gray-800">
             {piece.name}
           </h2>
           {piece.is_king && (
-            <span className="bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-3 py-1 rounded-full text-sm font-medium">
+            <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
               King Piece
             </span>
           )}
@@ -118,10 +118,10 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         {/* Visual Preview */}
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Visual Preview
             </h3>
-            <div className="w-full h-48 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+            <div className="w-full h-48 bg-gray-50 rounded-lg flex items-center justify-center">
               <PieceImage
                 pieceTypeId={piece._id}
                 color="white"
@@ -129,7 +129,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                 className="scale-150"
               />
             </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+            <p className="text-sm text-gray-600 mt-2">
               {piece.art_asset_id
                 ? 'Custom artwork assigned'
                 : 'Using default piece symbol'}
@@ -138,18 +138,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
           {/* Movement Pattern */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Movement Pattern
             </h3>
             <div className="flex items-start gap-4">
               {renderMovementPattern()}
               <div className="space-y-2">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  <span className="w-4 h-4 bg-stone-500 dark:bg-stone-600 rounded-sm inline-block mr-2"></span>
+                <p className="text-sm text-gray-600">
+                  <span className="w-4 h-4 bg-stone-500 rounded-sm inline-block mr-2"></span>
                   Can move to this square
                 </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  <span className="w-4 h-4 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm inline-block mr-2"></span>
+                <p className="text-sm text-gray-600">
+                  <span className="w-4 h-4 bg-white border border-gray-300 rounded-sm inline-block mr-2"></span>
                   Cannot move to this square
                 </p>
               </div>
@@ -161,14 +161,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         <div className="space-y-6">
           {/* Movement Properties */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Movement Properties
             </h3>
             <div className="space-y-3">
               {getMovementSummary().map((feature, index) => (
                 <div key={index} className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
-                  <span className="text-gray-700 dark:text-gray-300">
+                  <span className="text-gray-700">
                     {feature}
                   </span>
                 </div>
@@ -178,7 +178,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
           {/* Effects */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+            <h3 className="text-lg font-medium text-gray-900 mb-3">
               Effects
             </h3>
             {piece.effect_triggers.length > 0 ? (
@@ -186,14 +186,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                 {piece.effect_triggers.map((effect, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    <span className="text-gray-700 dark:text-gray-300">
+                    <span className="text-gray-700">
                       {effect}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-gray-500 dark:text-gray-500 italic">
+              <p className="text-gray-500 italic">
                 No effects assigned
               </p>
             )}
@@ -202,11 +202,11 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           {/* Metadata */}
           {piece.metadata && (
             <div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
+              <h3 className="text-lg font-medium text-gray-900 mb-3">
                 Additional Information
               </h3>
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <pre className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <pre className="text-sm text-gray-600 whitespace-pre-wrap">
                   {JSON.stringify(piece.metadata, null, 2)}
                 </pre>
               </div>
@@ -216,17 +216,17 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="flex justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
+      <div className="flex justify-between pt-6 border-t border-gray-200">
         <button
           onClick={onClose}
-          className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+          className="text-gray-600 hover:text-gray-900 transition-colors"
         >
           Back to Pieces Library
         </button>
         <div className="flex gap-3">
           <button
             onClick={() => onEdit(pieceId)}
-            className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Duplicate
           </button>
