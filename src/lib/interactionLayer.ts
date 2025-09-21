@@ -38,6 +38,7 @@ export interface InteractionState {
   longPressTimeout: number | null;
   currentHover: string | null;
   tapTimeout: number | null;
+  lastTouchEndTime: number | null;
 }
 
 export class InteractionManager {
@@ -75,6 +76,7 @@ export class InteractionManager {
       longPressTimeout: null,
       currentHover: null,
       tapTimeout: null,
+      lastTouchEndTime: null,
     };
 
     this.callbacks = {};
@@ -245,6 +247,23 @@ export class InteractionManager {
             this.state.lastTap = null;
           }, this.config.doubleTapDelay);
         }
+      }
+      // Mark the time of the last touch end to suppress subsequent mouse compatibility events
+      this.state.lastTouchEndTime = pointerEvent.timestamp;
+    } else {
+      // Mouse: treat a quick press-release without drag as a tap
+      const movedDistance = this.state.dragStartPos
+        ? this.getDistance(this.state.dragStartPos, pointerEvent)
+        : 0;
+      const isTapCandidate =
+        !this.state.isDragging &&
+        movedDistance <= this.config.longPressThreshold;
+      const recentTouch =
+        this.state.lastTouchEndTime !== null &&
+        pointerEvent.timestamp - this.state.lastTouchEndTime < 400; // suppress ghost mouse after touch
+
+      if (isTapCandidate && !recentTouch) {
+        this.callbacks.onTap?.(square);
       }
     }
 

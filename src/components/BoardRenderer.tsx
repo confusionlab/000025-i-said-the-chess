@@ -300,30 +300,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     [getSquareFromCoords]
   );
 
-  // Mouse event handlers for fallback
-  const handleMouseDown = useCallback(
-    (event: React.MouseEvent) => {
-      const square = getSquareFromCoords(event.clientX, event.clientY);
-      interactionManagerRef.current?.handlePointerStart(event, square);
-    },
-    [getSquareFromCoords]
-  );
-
-  const handleMouseMove = useCallback(
-    (event: React.MouseEvent) => {
-      const square = getSquareFromCoords(event.clientX, event.clientY);
-      interactionManagerRef.current?.handlePointerMove(event, square);
-    },
-    [getSquareFromCoords]
-  );
-
-  const handleMouseUp = useCallback(
-    (event: React.MouseEvent) => {
-      const square = getSquareFromCoords(event.clientX, event.clientY);
-      interactionManagerRef.current?.handlePointerEnd(event, square);
-    },
-    [getSquareFromCoords]
-  );
+  // Mouse-specific handlers removed; unified pointer events are sufficient
 
   // Touch event handlers for fallback
   // Touch-specific handlers were removed in favor of unified pointer events
@@ -382,9 +359,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerCancel}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
+        // Mouse handlers removed; pointer events cover both mouse and touch
         // Rely on unified pointer events; touch handlers not needed and can cause duplicates
         style={{
           cursor: 'pointer',
