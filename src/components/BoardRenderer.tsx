@@ -170,12 +170,12 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   useEffect(() => {
     if (!interactionManagerRef.current) {
       interactionManagerRef.current = new InteractionManager({
-        dragThreshold: 8,
-        hoverDelay: 300,
+        dragThreshold: 20, // increased to tolerate small mouse motion
+        hoverDelay: 0, // immediate hover
         doubleTapDelay: 300,
         doubleTapThreshold: 20,
         longPressDelay: 500,
-        longPressThreshold: 10,
+        longPressThreshold: 12,
       });
 
       interactionManagerRef.current.setCallbacks({

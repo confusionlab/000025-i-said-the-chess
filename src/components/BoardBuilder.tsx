@@ -144,9 +144,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
   // Handle square click - use functional state update to get current state
   const handleSquareClick = useCallback((square: string) => {
-    console.log('=== handleSquareClick called ===');
     const currentDraggedPiece = draggedPieceRef.current;
-    console.log('Square:', square, 'Dragged piece:', currentDraggedPiece);
 
     const isOccupied = occupiedSquaresRef.current.has(square);
 
@@ -166,22 +164,17 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         color: currentDraggedPiece.color,
       };
       setLayout(prev => [...prev, newPiece]);
-      return;
     }
-
-    // No selection and nothing to remove
-    console.log('No action - no piece selected and no piece to remove');
   }, []);
 
-  // Handle square hover
+  // Handle square hover (guard to avoid redundant state updates)
   const handleSquareHover = useCallback((square: string | null) => {
-    setHoveredSquare(square);
+    setHoveredSquare(prev => (prev === square ? prev : square));
   }, []);
 
   // Handle piece drag start
   const handlePieceDragStart = useCallback(
     (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
-      console.log('Piece selected:', pieceTypeId, color);
       const piece = { pieceTypeId, color };
       setDraggedPiece(piece);
       draggedPieceRef.current = piece;
@@ -191,7 +184,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
   // Clear selected piece
   const clearSelectedPiece = useCallback(() => {
-    console.log('Clearing selected piece');
     setDraggedPiece(null);
     draggedPieceRef.current = null;
     setHoveredSquare(null);
@@ -386,12 +378,9 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                     squareToPieceTypeId={squareToPieceTypeId}
                     squareSize={48}
                     highlightedSquares={highlightedSquares}
-                    onSquareClick={square => {
-                      console.log('BoardRenderer received click:', square);
-                      handleSquareClick(square);
-                    }}
+                    onSquareClick={handleSquareClick}
                     onSquareHover={handleSquareHover}
-                    enableAnimations={true}
+                    enableAnimations={false}
                   />
                 </div>
               </div>
@@ -400,13 +389,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                   {draggedPiece
                     ? `Click squares to place ${draggedPiece.color} ${pieces?.find(p => p._id === draggedPiece.pieceTypeId)?.name || 'piece'}. Click on any piece to remove it.`
                     : 'Select a piece from the library below to start placing pieces on the board. Click on any existing piece to remove it.'}
-                </p>
-                <p className="text-xs text-gray-500 mb-2">
-                  Debug:{' '}
-                  {draggedPiece
-                    ? `Selected: ${draggedPiece.color} piece`
-                    : 'No piece selected'}{' '}
-                  | Hover: {hoveredSquare || 'none'}
                 </p>
                 {draggedPiece && (
                   <Button
