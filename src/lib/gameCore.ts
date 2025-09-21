@@ -203,11 +203,14 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   // Apply move to position
   const newPosition = applyMoveToPosition(state.position, move);
 
-  // Handle captured piece
+  // Handle captured piece (including promotion)
   let capturedPiece: CapturedPiece | undefined;
   const toCoords = squareToCoords(move.to);
   const destinationPiece = state.position.board[toCoords.row]?.[toCoords.col];
+  const fromCoords = squareToCoords(move.from);
+  const movingPiece = state.position.board[fromCoords.row]?.[fromCoords.col];
 
+  // Capture destination piece if it exists
   if (destinationPiece) {
     capturedPiece = {
       piece: destinationPiece,
@@ -217,10 +220,20 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
     };
   }
 
+  // For promotion, also capture the original piece (it's being replaced)
+  if (move.promotion && movingPiece && !destinationPiece) {
+    capturedPiece = {
+      piece: movingPiece,
+      square: move.from,
+      moveNumber: newPosition.moveNumber,
+      timestamp: new Date(),
+    };
+  }
+
   // Update captured pieces
   const newCapturedPieces = { ...state.capturedPieces };
-  if (capturedPiece && destinationPiece) {
-    const { color: capturedColor } = decodePiece(destinationPiece);
+  if (capturedPiece) {
+    const { color: capturedColor } = decodePiece(capturedPiece.piece);
     newCapturedPieces[capturedColor] = [
       ...newCapturedPieces[capturedColor],
       capturedPiece,
@@ -471,6 +484,46 @@ function handleLoadPosition(
 }
 
 /**
+ * Spawn a piece at a specific square (generalized function for initial placement, promotion, etc.)
+ */
+export function spawnPiece(
+  position: Position,
+  square: string,
+  pieceTypeId: string,
+  color: 'white' | 'black'
+): Position {
+  const newBoard = position.board.map(row => [...row]);
+  const coords = squareToCoords(square);
+
+  // Validate coordinates
+  const boardRow = newBoard[coords.row];
+  if (
+    coords.row < 0 ||
+    coords.row >= newBoard.length ||
+    coords.col < 0 ||
+    !boardRow ||
+    coords.col >= boardRow.length
+  ) {
+    console.warn(`Invalid coordinates for spawning piece: ${square}`);
+    return position;
+  }
+
+  // Encode the new piece
+  const newPiece = encodePiece(color, pieceTypeId);
+
+  // Place the piece on the board
+  const targetRow = newBoard[coords.row];
+  if (targetRow) {
+    targetRow[coords.col] = newPiece;
+  }
+
+  return {
+    ...position,
+    board: newBoard,
+  };
+}
+
+/**
  * Apply move to position (pure function)
  */
 function applyMoveToPosition(position: Position, move: Move): Position {
@@ -478,19 +531,34 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   const fromCoords = squareToCoords(move.from);
   const toCoords = squareToCoords(move.to);
 
-  // Handle promotion
-  let piece = newBoard[fromCoords.row]?.[fromCoords.col];
-  if (move.promotion && piece) {
-    const { color } = decodePiece(piece);
-    piece = encodePiece(color, move.promotion);
-  }
+  // Get the original piece
+  const originalPiece = newBoard[fromCoords.row]?.[fromCoords.col];
 
-  // Move the piece
-  if (newBoard[fromCoords.row]) {
-    newBoard[fromCoords.row][fromCoords.col] = null;
-  }
-  if (newBoard[toCoords.row] && piece) {
-    newBoard[toCoords.row][toCoords.col] = piece;
+  // Handle promotion - spawn new piece instead of just changing encoding
+  if (move.promotion && originalPiece) {
+    const { color } = decodePiece(originalPiece);
+
+    // Remove the original piece from the board
+    const fromRow = newBoard[fromCoords.row];
+    if (fromRow) {
+      fromRow[fromCoords.col] = null;
+    }
+
+    // Spawn the new promoted piece at the destination
+    const toRow = newBoard[toCoords.row];
+    if (toRow) {
+      toRow[toCoords.col] = encodePiece(color, move.promotion);
+    }
+  } else {
+    // Regular move - just move the piece
+    const fromRow = newBoard[fromCoords.row];
+    if (fromRow) {
+      fromRow[fromCoords.col] = null;
+    }
+    const toRow = newBoard[toCoords.row];
+    if (toRow && originalPiece) {
+      toRow[toCoords.col] = originalPiece;
+    }
   }
 
   // Update turn
@@ -508,8 +576,12 @@ function applyMoveToPosition(position: Position, move: Move): Position {
 
   // Update piece moved tracking - mark the piece as moved
   const newPieceMoved = new Set(position.pieceMoved);
-  if (piece) {
-    const pieceIdentifier = getPieceIdentifier(piece);
+  const finalPiece = move.promotion
+    ? newBoard[toCoords.row]?.[toCoords.col] || originalPiece
+    : originalPiece;
+
+  if (finalPiece) {
+    const pieceIdentifier = getPieceIdentifier(finalPiece);
     newPieceMoved.add(pieceIdentifier);
   }
 
