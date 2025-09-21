@@ -52,6 +52,24 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     color: 'white' | 'black';
   } | null>(null);
 
+  // Use ref to maintain layout state across re-renders
+  const layoutRef = useRef<BoardLayout[]>([]);
+
+  // Track occupied squares for instant toggle without relying on async state
+  const occupiedSquaresRef = useRef<Set<string>>(new Set());
+
+  // Initialize layout ref on mount
+  React.useEffect(() => {
+    layoutRef.current = layout;
+  }, []); // Only run once on mount
+
+  // Keep occupied squares in sync with layout changes
+  React.useEffect(() => {
+    const next = new Set<string>();
+    for (const piece of layout) next.add(piece.square);
+    occupiedSquaresRef.current = next;
+  }, [layout]);
+
   const existingBoard = useQuery(
     api.boards.get,
     boardId ? { id: boardId } : 'skip'
@@ -124,41 +142,36 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     return errors.length === 0;
   }, [name, boardSize, layout, pieces]);
 
-  // Handle square click - use ref to avoid re-render issues
-  const handleSquareClick = useCallback(
-    (square: string) => {
-      const currentDraggedPiece = draggedPieceRef.current;
-      console.log(
-        'Square clicked:',
+  // Handle square click - use functional state update to get current state
+  const handleSquareClick = useCallback((square: string) => {
+    console.log('=== handleSquareClick called ===');
+    const currentDraggedPiece = draggedPieceRef.current;
+    console.log('Square:', square, 'Dragged piece:', currentDraggedPiece);
+
+    const isOccupied = occupiedSquaresRef.current.has(square);
+
+    if (isOccupied) {
+      // Remove immediately and sync both state and ref
+      occupiedSquaresRef.current.delete(square);
+      setLayout(prev => prev.filter(piece => piece.square !== square));
+      return;
+    }
+
+    if (currentDraggedPiece) {
+      // Add immediately and sync both state and ref
+      occupiedSquaresRef.current.add(square);
+      const newPiece: BoardLayout = {
         square,
-        'Dragged piece:',
-        currentDraggedPiece
-      );
+        piece_type_id: currentDraggedPiece.pieceTypeId,
+        color: currentDraggedPiece.color,
+      };
+      setLayout(prev => [...prev, newPiece]);
+      return;
+    }
 
-      if (!currentDraggedPiece) {
-        console.log('No piece selected, ignoring click');
-        return;
-      }
-
-      const existingPiece = layout.find(piece => piece.square === square);
-
-      if (existingPiece) {
-        // Remove existing piece
-        console.log('Removing piece from', square);
-        setLayout(prev => prev.filter(piece => piece.square !== square));
-      } else {
-        // Add new piece
-        console.log('Adding piece to', square);
-        const newPiece: BoardLayout = {
-          square,
-          piece_type_id: currentDraggedPiece.pieceTypeId,
-          color: currentDraggedPiece.color,
-        };
-        setLayout(prev => [...prev, newPiece]);
-      }
-    },
-    [layout]
-  );
+    // No selection and nothing to remove
+    console.log('No action - no piece selected and no piece to remove');
+  }, []);
 
   // Handle square hover
   const handleSquareHover = useCallback((square: string | null) => {
@@ -385,8 +398,8 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
               <div className="mt-4 text-center">
                 <p className="text-sm text-muted-foreground mb-2">
                   {draggedPiece
-                    ? `Click squares to place ${draggedPiece.color} ${pieces?.find(p => p._id === draggedPiece.pieceTypeId)?.name || 'piece'}. Click again to remove pieces.`
-                    : 'Select a piece from the library below to start placing pieces on the board.'}
+                    ? `Click squares to place ${draggedPiece.color} ${pieces?.find(p => p._id === draggedPiece.pieceTypeId)?.name || 'piece'}. Click on any piece to remove it.`
+                    : 'Select a piece from the library below to start placing pieces on the board. Click on any existing piece to remove it.'}
                 </p>
                 <p className="text-xs text-gray-500 mb-2">
                   Debug:{' '}
