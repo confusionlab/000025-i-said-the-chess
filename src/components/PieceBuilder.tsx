@@ -6,7 +6,6 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 import { ProcessedAsset } from '@/lib/assetManager';
-import { TintingOptions } from '@/lib/tintingEngine';
 
 import AssetUploader from './AssetUploader';
 import EffectsTab from './EffectsTab';
@@ -17,7 +16,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]
@@ -70,12 +68,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [tintingOptions, setTintingOptions] = useState<TintingOptions>({
-    mode: 'overlay',
-    intensity: 0.7,
-    preserveAlpha: true,
-    preserveSaturation: false,
-  });
   const [canPromote, setCanPromote] = useState(false);
   const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
     []
@@ -330,9 +322,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     title: string
   ) => (
     <div>
-      <h4 className="text-sm font-medium text-gray-700 mb-2">
-        {title}
-      </h4>
+      <h4 className="text-sm font-medium text-gray-700 mb-2">{title}</h4>
       <div className="grid grid-cols-5 gap-1 w-40 h-40 bg-gray-100 p-2 rounded-lg">
         {pattern.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
@@ -340,9 +330,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               key={`${rowIndex}-${colIndex}`}
               onClick={() => onToggle(rowIndex, colIndex)}
               className={`w-7 h-7 rounded-sm border border-gray-300 transition-colors ${
-                cell === 1
-                  ? 'bg-stone-500'
-                  : 'bg-white'
+                cell === 1 ? 'bg-stone-500' : 'bg-white'
               }`}
               title={
                 cell === 1
@@ -739,9 +727,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
               {uploadError && (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                  <p className="text-sm text-red-700">
-                    {uploadError}
-                  </p>
+                  <p className="text-sm text-red-700">{uploadError}</p>
                 </div>
               )}
 
@@ -769,117 +755,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Tinting Controls */}
-            <div className="space-y-4">
-              <h5 className="font-medium text-gray-900">
-                Piece Tinting (Optional)
-              </h5>
-              <p className="text-sm text-gray-600">
-                Apply color tinting to your piece artwork for team
-                identification or visual effects.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Tinting Mode
-                  </label>
-                  <select
-                    value={tintingOptions.mode}
-                    onChange={e =>
-                      setTintingOptions(prev => ({
-                        ...prev,
-                        mode: e.target.value as NonNullable<
-                          TintingOptions['mode']
-                        >,
-                      }))
-                    }
-                    className="w-full p-2 border border-gray-300 rounded-md bg-white text-gray-900"
-                  >
-                    <option value="overlay">Overlay</option>
-                    <option value="multiply">Multiply</option>
-                    <option value="screen">Screen</option>
-                    <option value="soft-light">Soft Light</option>
-                    <option value="hard-light">Hard Light</option>
-                    <option value="color-dodge">Color Dodge</option>
-                    <option value="color-burn">Color Burn</option>
-                    <option value="darken">Darken</option>
-                    <option value="lighten">Lighten</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Intensity:{' '}
-                    {Math.round((tintingOptions.intensity || 0.7) * 100)}%
-                  </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={tintingOptions.intensity || 0.7}
-                    onChange={e =>
-                      setTintingOptions(prev => ({
-                        ...prev,
-                        intensity: parseFloat(e.target.value),
-                      }))
-                    }
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={tintingOptions.preserveAlpha || true}
-                    onChange={e =>
-                      setTintingOptions(prev => ({
-                        ...prev,
-                        preserveAlpha: e.target.checked,
-                      }))
-                    }
-                    className="rounded"
-                  />
-                  <span className="text-sm text-gray-700">
-                    Preserve Alpha (transparency)
-                  </span>
-                </label>
-
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={tintingOptions.preserveSaturation || false}
-                    onChange={e =>
-                      setTintingOptions(prev => ({
-                        ...prev,
-                        preserveSaturation: e.target.checked,
-                      }))
-                    }
-                    className="rounded"
-                  />
-                  <span className="text-sm text-gray-700">
-                    Preserve Saturation
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            {/* Default Piece Symbol */}
-            {!existingAsset && (
-              <div className="bg-gray-50 rounded-lg p-6 text-center">
-                <div className="w-24 h-24 bg-white rounded-lg flex items-center justify-center mx-auto mb-3">
-                  <span className="text-4xl">{isKing ? '♔' : '♟️'}</span>
-                </div>
-                <p className="text-sm text-gray-600">
-                  Default piece symbol will be used if no custom artwork is
-                  uploaded
-                </p>
-              </div>
-            )}
           </TabsContent>
 
           <TabsContent value="effects" className="space-y-6">

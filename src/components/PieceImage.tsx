@@ -73,9 +73,6 @@ const PieceImage: React.FC<PieceImageProps> = ({
           src={imageUrl}
           alt={`${color} ${piece.name}`}
           className="w-4/5 h-4/5 object-contain relative z-10"
-          style={{
-            filter: color === 'black' ? 'invert(1)' : 'none',
-          }}
           onError={e => {
             // Fallback to symbol if image fails to load
             const target = e.target as HTMLImageElement;
