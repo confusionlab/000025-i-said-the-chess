@@ -59,9 +59,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             <div
               key={`${rowIndex}-${colIndex}`}
               className={`w-5 h-5 rounded-sm border border-gray-300 ${
-                cell === 1
-                  ? 'bg-stone-500'
-                  : 'bg-white'
+                cell === 1 ? 'bg-stone-500' : 'bg-white'
               }`}
               title={cell === 1 ? 'Can move here' : 'Cannot move here'}
             />
@@ -95,9 +93,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               />
             </svg>
           </button>
-          <h2 className="text-2xl font-semibold text-gray-800">
-            {piece.name}
-          </h2>
+          <h2 className="text-2xl font-semibold text-gray-800">{piece.name}</h2>
           {piece.is_king && (
             <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
               King Piece
@@ -105,12 +101,20 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           )}
         </div>
 
-        <button
-          onClick={() => onEdit(pieceId)}
-          className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-        >
-          Edit Piece
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => onEdit(pieceId)}
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
+          >
+            Duplicate
+          </button>
+          <button
+            onClick={() => onEdit(pieceId)}
+            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+          >
+            Edit Piece
+          </button>
+        </div>
       </div>
 
       {/* Content */}
@@ -168,9 +172,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               {getMovementSummary().map((feature, index) => (
                 <div key={index} className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
-                  <span className="text-gray-700">
-                    {feature}
-                  </span>
+                  <span className="text-gray-700">{feature}</span>
                 </div>
               ))}
             </div>
@@ -178,24 +180,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
           {/* Effects */}
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-3">
-              Effects
-            </h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-3">Effects</h3>
             {piece.effect_triggers.length > 0 ? (
               <div className="space-y-2">
                 {piece.effect_triggers.map((effect, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    <span className="text-gray-700">
-                      {effect}
-                    </span>
+                    <span className="text-gray-700">{effect}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-gray-500 italic">
-                No effects assigned
-              </p>
+              <p className="text-gray-500 italic">No effects assigned</p>
             )}
           </div>
 
@@ -212,30 +208,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               </div>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex justify-between pt-6 border-t border-gray-200">
-        <button
-          onClick={onClose}
-          className="text-gray-600 hover:text-gray-900 transition-colors"
-        >
-          Back to Pieces Library
-        </button>
-        <div className="flex gap-3">
-          <button
-            onClick={() => onEdit(pieceId)}
-            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
-          >
-            Duplicate
-          </button>
-          <button
-            onClick={() => onEdit(pieceId)}
-            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-          >
-            Edit Piece
-          </button>
         </div>
       </div>
     </div>
