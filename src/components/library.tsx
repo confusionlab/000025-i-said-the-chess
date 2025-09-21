@@ -69,7 +69,12 @@ const Library = <T extends 'pieces' | 'boards'>({
 
             {/* {type} Grid */}
             {items && items.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-16">
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+                }}
+              >
                 {items.map(item =>
                   type === 'pieces' ? (
                     <PieceCard
