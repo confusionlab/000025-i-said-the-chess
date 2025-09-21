@@ -2,6 +2,7 @@
 
 import React from 'react';
 import BackButton from './BackButton';
+import { Button } from './ui/button';
 
 interface LibraryHeaderProps {
   title: string;
@@ -14,8 +15,6 @@ interface LibraryHeaderProps {
 
 const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   title,
-  subtitle,
-  count,
   onAction,
   actionLabel = 'Create New',
 }) => {
@@ -26,24 +25,13 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
       <div className="flex items-center justify-between w-full h-content">
         <BackButton />
 
-        <div>
-          <h2 className="text-2xl font-semibold text-gray-800">{title}</h2>
-          {subtitle && (
-            <p className="text-gray-600 mt-1">
-              {count !== undefined ? `${count} ${subtitle}` : subtitle}
-            </p>
-          )}
-        </div>
-
+        <h2 className="absolute left-1/2 -translate-x-1/2 text-4xl font-semibold text-gray-800">
+          {title}
+        </h2>
         {onAction && (
-          <div className="flex items-center gap-4">
-            <button
-              onClick={onAction}
-              className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
-            >
-              {actionLabel}
-            </button>
-          </div>
+          <Button variant="link" onClick={onAction}>
+            {actionLabel}
+          </Button>
         )}
       </div>
       {/* Example image, replace src with your desired image path */}

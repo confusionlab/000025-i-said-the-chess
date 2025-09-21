@@ -80,7 +80,7 @@ export default function PiecesPage() {
   return (
     <Library
       title="Pieces Library"
-      actionLabel="Create New Piece"
+      actionLabel="Create New"
       type="pieces"
       items={pieces}
       onViewItem={handleViewPiece}
