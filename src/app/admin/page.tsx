@@ -4,6 +4,9 @@ import { useMutation } from 'convex/react';
 import React, { useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 export default function AdminPage() {
   const [isSeeding, setIsSeeding] = useState(false);
@@ -45,45 +48,40 @@ export default function AdminPage() {
         </header>
 
         <main className="max-w-2xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg">
-            <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-6">
-              Data Management
-            </h2>
-
-            <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Data Management</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
               <div>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
-                  Seed Sample Data
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                <h3 className="text-lg font-medium mb-3">Seed Sample Data</h3>
+                <p className="text-sm text-muted-foreground mb-4">
                   Populate the database with sample pieces and effects for
                   testing.
                 </p>
 
-                <button
-                  onClick={handleSeedData}
-                  disabled={isSeeding}
-                  className="bg-amber-600 hover:bg-amber-700 disabled:bg-gray-400 text-white px-6 py-2 rounded-lg transition-colors font-medium"
-                >
+                <Button onClick={handleSeedData} disabled={isSeeding}>
                   {isSeeding ? 'Seeding...' : 'Seed Sample Data'}
-                </button>
+                </Button>
               </div>
 
               {seedResult && (
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    Seed Result:
-                  </h4>
-                  <pre className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">
-                    {seedResult}
-                  </pre>
-                </div>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Seed Result:</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <pre className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {seedResult}
+                    </pre>
+                  </CardContent>
+                </Card>
               )}
 
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-3">
-                  Quick Links
-                </h3>
+              <Separator />
+
+              <div>
+                <h3 className="text-lg font-medium mb-3">Quick Links</h3>
                 <div className="space-y-2">
                   <a
                     href="/pieces"
@@ -105,8 +103,8 @@ export default function AdminPage() {
                   </a>
                 </div>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </main>
       </div>
     </div>

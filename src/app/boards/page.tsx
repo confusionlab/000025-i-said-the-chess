@@ -1,4 +1,5 @@
 import BoardsLibrary from '@/components/BoardsLibrary';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function BoardsPage() {
   return (
@@ -14,9 +15,11 @@ export default function BoardsPage() {
         </header>
 
         <main className="max-w-6xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg mb-8">
-            <BoardsLibrary />
-          </div>
+          <Card className="mb-8">
+            <CardContent className="p-8">
+              <BoardsLibrary />
+            </CardContent>
+          </Card>
         </main>
       </div>
     </div>

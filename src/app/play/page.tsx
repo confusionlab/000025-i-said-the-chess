@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import BoardSelector from '@/components/BoardSelector';
 import GameInterface from '@/components/GameInterface';
 import { Id } from '@/convex/_generated/dataModel';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function PlayPage() {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
@@ -35,19 +36,21 @@ export default function PlayPage() {
         </header>
 
         <main className="max-w-6xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg">
-            {showBoardSelector ? (
-              <BoardSelector
-                onBoardSelected={handleBoardSelected}
-                onCancel={() => window.history.back()}
-              />
-            ) : selectedBoardId ? (
-              <GameInterface
-                boardId={selectedBoardId}
-                onExit={handleExitGame}
-              />
-            ) : null}
-          </div>
+          <Card>
+            <CardContent className="p-8">
+              {showBoardSelector ? (
+                <BoardSelector
+                  onBoardSelected={handleBoardSelected}
+                  onCancel={() => window.history.back()}
+                />
+              ) : selectedBoardId ? (
+                <GameInterface
+                  boardId={selectedBoardId}
+                  onExit={handleExitGame}
+                />
+              ) : null}
+            </CardContent>
+          </Card>
         </main>
       </div>
     </div>
