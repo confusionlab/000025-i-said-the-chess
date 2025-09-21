@@ -97,7 +97,6 @@ export const create = mutation({
         initial_status: v.optional(v.string()),
       })
     ),
-    promotion_rules: v.optional(v.record(v.string(), v.array(v.string()))),
   },
   handler: async (ctx, args) => {
     // Validate board state before saving
@@ -130,7 +129,6 @@ export const update = mutation({
         })
       )
     ),
-    promotion_rules: v.optional(v.record(v.string(), v.array(v.string()))),
   },
   handler: async (ctx, args) => {
     const { id, ...updates } = args;
@@ -145,7 +143,6 @@ export const update = mutation({
       name: updates.name ?? existingBoard.name,
       size: updates.size ?? existingBoard.size,
       layout: updates.layout ?? existingBoard.layout,
-      promotion_rules: updates.promotion_rules ?? existingBoard.promotion_rules,
     };
 
     // Validate board state before updating

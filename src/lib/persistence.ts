@@ -38,7 +38,6 @@ export interface PersistedBoard {
     color: 'white' | 'black';
     initial_status?: string;
   }>;
-  promotion_rules: Record<string, string[]>;
   metadata?: Record<string, unknown>;
   _creationTime: number;
 }

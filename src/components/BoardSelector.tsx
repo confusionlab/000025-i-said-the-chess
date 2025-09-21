@@ -29,7 +29,6 @@ interface Board {
     color: 'white' | 'black';
     initial_status?: string;
   }>;
-  promotion_rules?: Record<string, string[]>;
   metadata?: any;
 }
 
@@ -120,12 +119,6 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
 
             <div className="text-sm text-gray-600 dark:text-gray-400">
               <p>Pieces: {board.layout.length}</p>
-              <p>
-                Promotion rules:{' '}
-                {board.promotion_rules
-                  ? Object.keys(board.promotion_rules).length
-                  : 0}
-              </p>
             </div>
 
             {/* Board preview */}

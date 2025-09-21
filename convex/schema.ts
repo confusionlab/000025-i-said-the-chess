@@ -14,6 +14,8 @@ export default defineSchema({
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),
     is_king: v.boolean(),
+    can_promote: v.optional(v.boolean()),
+    promotion_options: v.optional(v.array(v.id('piece_types'))), // Array of piece type IDs this piece can promote to
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])
@@ -33,7 +35,6 @@ export default defineSchema({
         initial_status: v.optional(v.string()),
       })
     ),
-    promotion_rules: v.optional(v.record(v.string(), v.array(v.string()))), // Map of pieceTypeId -> pieceTypeId[]
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])

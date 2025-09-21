@@ -13,6 +13,8 @@ interface PromotionChooserProps {
   options: string[];
   onSelect: (pieceType: string) => void;
   onCancel: () => void;
+  pieceNames?: Record<string, string>; // Map of piece IDs to names
+  pieceImages?: Record<string, string>; // Map of piece IDs to image URLs
 }
 
 const PromotionChooser: React.FC<PromotionChooserProps> = ({
@@ -21,8 +23,10 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
   options,
   onSelect,
   onCancel,
+  pieceNames = {},
+  pieceImages = {},
 }) => {
-  const pieceNames: Record<string, string> = {
+  const defaultPieceNames: Record<string, string> = {
     Q: 'Queen',
     R: 'Rook',
     B: 'Bishop',
@@ -37,38 +41,68 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl max-w-md w-full mx-4">
-        <div className="text-center mb-6">
-          <h3 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-2">
-            Pawn Promotion
+    <div className="fixed top-4 right-4 z-50">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-6 max-w-sm">
+        <div className="mb-4">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-1">
+            Piece Promotion
           </h3>
-          <p className="text-gray-600 dark:text-gray-400">
-            Choose a piece to promote your pawn to on {square}
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Choose promotion piece for {square}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="space-y-2 mb-4">
           {options.map(option => (
             <button
               key={option}
               onClick={() => onSelect(option)}
-              className="flex flex-col items-center p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-amber-500 dark:hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 group"
+              className="w-full flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-amber-500 dark:hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 group"
             >
-              <div className="text-3xl mb-2 group-hover:scale-110 transition-transform duration-200">
-                {pieceSymbols[option] || option}
+              {/* Piece icon/image */}
+              <div className="w-8 h-8 flex items-center justify-center">
+                {pieceImages[option] ? (
+                  <img
+                    src={pieceImages[option]}
+                    alt={pieceNames[option] || option}
+                    className="w-full h-full object-contain"
+                    onError={e => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      const fallback = target.nextElementSibling as HTMLElement;
+                      if (fallback) fallback.style.display = 'block';
+                    }}
+                  />
+                ) : null}
+                <span
+                  className="text-xl"
+                  style={{ display: pieceImages[option] ? 'none' : 'block' }}
+                >
+                  {pieceSymbols[option] || option}
+                </span>
               </div>
-              <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                {pieceNames[option] || option}
+
+              {/* Piece name */}
+              <div className="flex-1 text-left">
+                <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                  {pieceNames[option] || defaultPieceNames[option] || option}
+                </div>
+              </div>
+
+              {/* Arrow indicator */}
+              <div className="text-gray-400 group-hover:text-amber-500 transition-colors">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
               </div>
             </button>
           ))}
         </div>
 
-        <div className="flex justify-end space-x-3">
+        <div className="flex justify-end">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
           >
             Cancel
           </button>

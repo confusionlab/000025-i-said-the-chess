@@ -28,7 +28,6 @@ export interface GameBoard {
     color: 'white' | 'black';
     initial_status?: string;
   }>;
-  promotion_rules?: Record<string, string[]>;
 }
 
 export interface GamePiece {

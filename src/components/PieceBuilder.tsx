@@ -10,6 +10,7 @@ import { TintingOptions } from '@/lib/tintingEngine';
 
 import AssetUploader from './AssetUploader';
 import EffectsTab from './EffectsTab';
+import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]
@@ -43,7 +44,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   onClose,
   onSave,
 }) => {
-  const [activeTab, setActiveTab] = useState<'movement' | 'art' | 'effects'>(
+  const [activeTab, setActiveTab] = useState<'movement' | 'art' | 'effects' | 'promotion'>(
     'movement'
   );
   const [name, setName] = useState('');
@@ -68,6 +69,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     preserveAlpha: true,
     preserveSaturation: false,
   });
+  const [canPromote, setCanPromote] = useState(false);
+  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>([]);
+  const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
 
   const existingPiece = useQuery(
     api.pieces.get,
@@ -101,6 +105,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
       setEffectTriggers(existingPiece.effect_triggers);
       setArtAssetId(existingPiece.art_asset_id);
+      setCanPromote(existingPiece.can_promote || false);
+      setPromotionOptions(existingPiece.promotion_options || []);
     }
   }, [existingPiece]);
 
@@ -285,6 +291,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         ...(artAssetId !== undefined && { art_asset_id: artAssetId }),
         effect_triggers: effectTriggers,
         is_king: isKing,
+        can_promote: canPromote,
+        ...(canPromote && promotionOptions.length > 0 && { promotion_options: promotionOptions }),
       };
 
       console.log('Saving piece with data:', pieceData);
@@ -439,11 +447,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               { id: 'movement', label: 'Movement' },
               { id: 'art', label: 'Artwork' },
               { id: 'effects', label: 'Effects' },
+              { id: 'promotion', label: 'Promotion' },
             ].map(tab => (
               <button
                 key={tab.id}
                 onClick={() =>
-                  setActiveTab(tab.id as 'movement' | 'art' | 'effects')
+                  setActiveTab(tab.id as 'movement' | 'art' | 'effects' | 'promotion')
                 }
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
@@ -905,8 +914,126 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               onEffectsChange={setEffectTriggers}
             />
           )}
+
+          {/* Promotion Tab */}
+          {activeTab === 'promotion' && (
+            <div className="space-y-6">
+              <div>
+                <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  Piece Promotion Settings
+                </h4>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                  Configure whether this piece can promote when it reaches the opposite side of the board,
+                  and which pieces it can promote to.
+                </p>
+              </div>
+
+              <div className="space-y-6">
+                {/* Can Promote Toggle */}
+                <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Can Promote
+                    </label>
+                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                      Allow this piece to promote when reaching the opposite side of the board
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={canPromote}
+                    onChange={e => {
+                      setCanPromote(e.target.checked);
+                      if (!e.target.checked) {
+                        setPromotionOptions([]);
+                      }
+                    }}
+                    className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                  />
+                </div>
+
+                {/* Promotion Options */}
+                {canPromote && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Promotion Options
+                        </label>
+                        <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                          Choose which pieces this piece can promote to
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setShowPromotionDrawer(true)}
+                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors font-medium text-sm"
+                      >
+                        {promotionOptions.length > 0
+                          ? `Edit Options (${promotionOptions.length})`
+                          : 'Select Pieces'}
+                      </button>
+                    </div>
+
+                    {/* Selected Options Preview */}
+                    {promotionOptions.length > 0 && (
+                      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                        <h5 className="font-medium text-green-900 dark:text-green-100 mb-2">
+                          Selected Promotion Pieces ({promotionOptions.length})
+                        </h5>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                          {promotionOptions.map(pieceId => {
+                            // We'll need to get the piece name from the pieces list
+                            // For now, just show the ID
+                            return (
+                              <div
+                                key={pieceId}
+                                className="flex items-center gap-2 bg-white dark:bg-gray-700 rounded px-3 py-2 text-sm"
+                              >
+                                <span className="text-gray-600 dark:text-gray-400">
+                                  {pieceId.slice(-8)}
+                                </span>
+                                <button
+                                  onClick={() => {
+                                    setPromotionOptions(prev =>
+                                      prev.filter(id => id !== pieceId)
+                                    );
+                                  }}
+                                  className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {promotionOptions.length === 0 && (
+                      <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+                        <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                          No promotion pieces selected. Click "Select Pieces" to choose which pieces
+                          this piece can promote to when reaching the opposite side.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Pieces Library Drawer */}
+      <PiecesLibraryDrawer
+        isOpen={showPromotionDrawer}
+        onClose={() => setShowPromotionDrawer(false)}
+        selectedPieces={promotionOptions}
+        onSelectionChange={setPromotionOptions}
+        title="Select Promotion Pieces"
+        description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
+      />
     </div>
   );
 };

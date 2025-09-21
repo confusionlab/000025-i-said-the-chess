@@ -34,9 +34,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   const [name, setName] = useState('');
   const [boardSize, setBoardSize] = useState<BoardSize>({ rows: 8, cols: 8 });
   const [layout, setLayout] = useState<BoardLayout[]>([]);
-  const [promotionRules, setPromotionRules] = useState<
-    Record<string, string[]>
-  >({});
   const [draggedPiece, setDraggedPiece] = useState<{
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black';
@@ -57,7 +54,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       setName(existingBoard.name);
       setBoardSize(existingBoard.size);
       setLayout(existingBoard.layout);
-      setPromotionRules(existingBoard.promotion_rules || {});
     }
   }, [existingBoard]);
 
@@ -147,7 +143,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         name: name.trim(),
         size: boardSize,
         layout,
-        promotion_rules: promotionRules,
       };
 
       if (boardId) {
@@ -165,7 +160,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     name,
     boardSize,
     layout,
-    promotionRules,
     boardId,
     createBoard,
     updateBoard,
@@ -430,63 +424,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
             )}
           </div>
 
-          {/* Promotion Rules */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-              Promotion Rules
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              Define which pieces each piece type can promote to.
-            </p>
-
-            {pieces && (
-              <div className="space-y-4">
-                {pieces.map(piece => {
-                  const currentRules = promotionRules[piece._id] || [];
-
-                  return (
-                    <div
-                      key={piece._id}
-                      className="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
-                    >
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-2">
-                        {piece.name} can promote to:
-                      </h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {pieces.map(targetPiece => (
-                          <label
-                            key={targetPiece._id}
-                            className="flex items-center space-x-2"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={currentRules.includes(targetPiece._id)}
-                              onChange={e => {
-                                const newRules = e.target.checked
-                                  ? [...currentRules, targetPiece._id]
-                                  : currentRules.filter(
-                                      id => id !== targetPiece._id
-                                    );
-
-                                setPromotionRules(prev => ({
-                                  ...prev,
-                                  [piece._id]: newRules,
-                                }));
-                              }}
-                              className="rounded"
-                            />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {targetPiece.name}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
           {/* Board Stats */}
           <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">

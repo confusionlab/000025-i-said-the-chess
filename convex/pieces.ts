@@ -38,6 +38,8 @@ export const create = mutation({
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),
     is_king: v.boolean(),
+    can_promote: v.optional(v.boolean()),
+    promotion_options: v.optional(v.array(v.id('piece_types'))),
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
@@ -61,6 +63,8 @@ export const update = mutation({
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.optional(v.array(v.string())),
     is_king: v.optional(v.boolean()),
+    can_promote: v.optional(v.boolean()),
+    promotion_options: v.optional(v.array(v.id('piece_types'))),
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
