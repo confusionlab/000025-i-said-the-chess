@@ -56,10 +56,12 @@ const PieceImage: React.FC<PieceImageProps> = ({
   if (asset && piece) {
     const imageUrl = asset.thumb_128_url || asset.thumb_256_url || asset.url;
     const backgroundCircle =
-      color === 'white' ? '/assets/circle-w.jpg' : '/assets/circle-b.jpg';
+      color === 'white' ? '/assets/circle-w.png' : '/assets/circle-b.png';
 
     return (
-      <div className={`${sizeClasses[size]} ${className} relative`}>
+      <div
+        className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
+      >
         {/* Background circle */}
         <img
           src={backgroundCircle}
@@ -70,7 +72,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={imageUrl}
           alt={`${color} ${piece.name}`}
-          className="w-full h-full object-contain relative z-10"
+          className="w-4/5 h-4/5 object-contain relative z-10"
           style={{
             filter: color === 'black' ? 'invert(1)' : 'none',
           }}
@@ -105,10 +107,10 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={backgroundCircle}
           alt=""
-          className="w-full h-full object-cover absolute inset-0"
+          className="w-full h-full object-cover absolute inset-0 rounded-full"
         />
         {/* Symbol */}
-        <span className="relative z-10">
+        <span className="relative z-10" style={{ fontSize: '80%' }}>
           {getFallbackSymbol(piece.name, color)}
         </span>
       </div>
@@ -127,10 +129,12 @@ const PieceImage: React.FC<PieceImageProps> = ({
       <img
         src={backgroundCircle}
         alt=""
-        className="w-full h-full object-cover absolute inset-0"
+        className="w-full h-full object-cover absolute inset-0 rounded-full"
       />
       {/* Loading symbol */}
-      <span className="text-gray-400 relative z-10">?</span>
+      <span className="text-gray-400 relative z-10" style={{ fontSize: '80%' }}>
+        ?
+      </span>
     </div>
   );
 };

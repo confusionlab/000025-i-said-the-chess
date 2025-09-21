@@ -427,10 +427,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               return (
                 <foreignObject
                   key={`piece-${square}`}
-                  x={centerX - squareSize * 0.3}
-                  y={centerY - squareSize * 0.3}
-                  width={squareSize * 0.6}
-                  height={squareSize * 0.6}
+                  x={centerX - squareSize * 0.5}
+                  y={centerY - squareSize * 0.5}
+                  width={squareSize}
+                  height={squareSize}
                   className={styles['chessPiece']}
                   data-square={square}
                   data-piece={pieceTypeId}
