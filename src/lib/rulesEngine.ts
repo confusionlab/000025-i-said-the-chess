@@ -656,18 +656,16 @@ function generatePieceMoves(
     false // not capture moves
   );
 
-  // Generate moves from capture pattern if it exists (for squares with pieces)
-  const captureMoves = capturePattern
-    ? generateMovesFromPattern(
-        position,
-        fromSquare,
-        pieceRule,
-        rules,
-        capturePattern,
-        isBlack,
-        true // capture moves
-      )
-    : [];
+  // Generate capture moves: if no capture pattern, fall back to movement pattern
+  const captureMoves = generateMovesFromPattern(
+    position,
+    fromSquare,
+    pieceRule,
+    rules,
+    capturePattern || movementPattern,
+    isBlack,
+    true // capture moves
+  );
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
@@ -728,20 +726,22 @@ function generateMovesFromPattern(
             const destinationPiece = position.board[currentRow]?.[currentCol];
             const hasPiece = !!destinationPiece;
 
-            // Apply capture pattern logic
-            if (isCapturePattern && !hasPiece) {
-              // Capture pattern but no piece to capture - skip this move
+            // Apply capture/movement logic for rays
+            if (isCapturePattern) {
+              // For capture rays: skip empty squares until first piece, then allow capture and stop
+              if (!hasPiece) {
+                currentRow += deltaRow;
+                currentCol += deltaCol;
+                continue;
+              }
+              possibleMoves.push(toSquare);
               break;
-            } else if (!isCapturePattern && hasPiece) {
-              // Movement pattern but there's a piece - skip this move
-              break;
-            }
-
-            possibleMoves.push(toSquare);
-
-            // Stop if we hit a piece (but include the capture square)
-            if (hasPiece) {
-              break;
+            } else {
+              // For movement rays: allow empty squares; stop at first piece
+              if (hasPiece) {
+                break;
+              }
+              possibleMoves.push(toSquare);
             }
 
             currentRow += deltaRow;
@@ -823,18 +823,16 @@ function generatePieceMovesWithFirstMove(
     false // not capture moves
   );
 
-  // Generate moves from capture pattern if it exists
-  const captureMoves = capturePattern
-    ? generateMovesFromPattern(
-        position,
-        fromSquare,
-        pieceRule,
-        rules,
-        capturePattern,
-        isBlack,
-        true // capture moves
-      )
-    : [];
+  // Generate capture moves: if no capture pattern, fall back to movement pattern
+  const captureMoves = generateMovesFromPattern(
+    position,
+    fromSquare,
+    pieceRule,
+    rules,
+    capturePattern || movementPattern,
+    isBlack,
+    true // capture moves
+  );
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
