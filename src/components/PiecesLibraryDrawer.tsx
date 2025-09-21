@@ -5,6 +5,7 @@ import React from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import PieceImage from './PieceImage';
 
 interface PiecesLibraryDrawerProps {
   isOpen: boolean;
@@ -93,7 +94,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                     : 'Select All'}
                 </button>
                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                  {selectedPieces.length} of {pieces?.length || 0} pieces selected
+                  {selectedPieces.length} of {pieces?.length || 0} pieces
+                  selected
                 </span>
               </div>
               <div className="text-sm text-gray-500 dark:text-gray-400">
@@ -147,28 +149,12 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       <div className="flex flex-col items-center text-center">
                         {/* Piece icon/artwork */}
                         <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3">
-                          {piece.art_asset_id ? (
-                            <img
-                              src={`/api/assets/${piece.art_asset_id}`}
-                              alt={piece.name}
-                              className="w-full h-full object-contain rounded"
-                              onError={e => {
-                                // Fallback to symbol if image fails to load
-                                const target = e.target as HTMLImageElement;
-                                target.style.display = 'none';
-                                const fallback = target.nextElementSibling as HTMLElement;
-                                if (fallback) fallback.style.display = 'block';
-                              }}
-                            />
-                          ) : null}
-                          <span
-                            className="text-2xl"
-                            style={{
-                              display: piece.art_asset_id ? 'none' : 'block',
-                            }}
-                          >
-                            {piece.is_king ? '♔' : '♟️'}
-                          </span>
+                          <PieceImage
+                            pieceTypeId={piece._id}
+                            color="white"
+                            size="large"
+                            fallbackSymbol={piece.is_king ? '♔' : '♟️'}
+                          />
                         </div>
 
                         {/* Piece name */}
@@ -243,4 +229,3 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 };
 
 export default PiecesLibraryDrawer;
-
