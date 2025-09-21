@@ -4,7 +4,7 @@ import LibraryHeader from './libraryHeader';
 import PieceCard from './PieceCard';
 import BoardCard from './BoardCard';
 import { Id } from '@/convex/_generated/dataModel';
-import { BoardLayout } from '@/store/useBoardsStore';
+// Remove this import since we'll define the layout type inline
 
 interface PieceType {
   _id: Id<'piece_types'>;
@@ -22,31 +22,40 @@ interface PieceType {
 
 interface BoardType {
   _id: Id<'boards'>;
+  _creationTime: number;
   name: string;
   size: {
     rows: number;
     cols: number;
   };
-  layout: BoardLayout[];
+  layout: Array<{
+    square: string;
+    piece_type_id: Id<'piece_types'>;
+    color: 'white' | 'black';
+    initial_status?: string;
+  }>;
+  metadata?: Record<string, unknown>;
 }
 
-interface LibraryProps {
+interface LibraryProps<T extends 'pieces' | 'boards'> {
   title: string;
   actionLabel: string;
-  type: 'pieces' | 'boards';
-  items?: PieceType[] | BoardType[];
-  onViewItem: (itemId: Id<'piece_types'> | Id<'boards'>) => void;
+  type: T;
+  items?: any[];
+  onViewItem: (
+    itemId: T extends 'pieces' ? Id<'piece_types'> : Id<'boards'>
+  ) => void;
   onCreateNew: () => void;
 }
 
-const Library: React.FC<LibraryProps> = ({
+const Library = <T extends 'pieces' | 'boards'>({
   title,
   actionLabel,
   type,
   items,
   onViewItem,
   onCreateNew,
-}) => {
+}: LibraryProps<T>) => {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">

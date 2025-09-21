@@ -33,8 +33,8 @@ export default function BoardsPage() {
     setSelectedBoardId(null);
   };
 
-  const handleViewBoard = (boardId: Id<'boards'> | Id<'piece_types'>) => {
-    setSelectedBoardId(boardId as Id<'boards'>);
+  const handleViewBoard = (boardId: Id<'boards'>) => {
+    setSelectedBoardId(boardId);
     setShowBuilder(false);
   };
 
