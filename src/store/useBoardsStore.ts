@@ -15,7 +15,6 @@ export interface Board {
     cols: number;
   };
   layout: BoardLayout[];
-  promotionRules: Record<string, string[]>; // pieceTypeId -> allowed promotion pieceTypeIds
   createdAt: Date;
   updatedAt: Date;
 }
