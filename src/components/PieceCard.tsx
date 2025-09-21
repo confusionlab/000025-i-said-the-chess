@@ -30,8 +30,8 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
     <div onClick={onView} className="bg-white cursor-pointer">
       {/* Piece Visual */}
-      <div className="w-full h-24 bg-gray-50 rounded-lg flex items-center justify-center mb-3 transition-colors">
-        <PieceImage pieceTypeId={piece._id} color="white" size="large" />
+      <div className="w-full aspect-square bg-gray-50 rounded-lg flex items-center justify-center mb-3 transition-colors">
+        <PieceImage pieceTypeId={piece._id} color="white" size="fill" />
       </div>
 
       {/* Piece Info */}

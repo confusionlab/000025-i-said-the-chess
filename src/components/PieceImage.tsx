@@ -9,7 +9,7 @@ import { Id } from '@/convex/_generated/dataModel';
 interface PieceImageProps {
   pieceTypeId: Id<'piece_types'>;
   color: 'white' | 'black';
-  size?: 'small' | 'medium' | 'large';
+  size?: 'small' | 'medium' | 'large' | 'fill';
   className?: string;
   fallbackSymbol?: string;
 }
@@ -32,6 +32,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
     small: 'w-6 h-6 text-lg',
     medium: 'w-8 h-8 text-2xl',
     large: 'w-12 h-12 text-4xl',
+    fill: 'w-full h-full text-4xl',
   };
 
   // Fallback symbols for different piece types
@@ -72,7 +73,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={imageUrl}
           alt={`${color} ${piece.name}`}
-          className="w-4/5 h-4/5 object-cover rounded-full relative z-10"
+          className="max-h-full max-w-full object-contain relative z-10"
           onError={e => {
             // Fallback to symbol if image fails to load
             const target = e.target as HTMLImageElement;
