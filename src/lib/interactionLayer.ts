@@ -37,6 +37,7 @@ export interface InteractionState {
   lastTap: { x: number; y: number; timestamp: number } | null;
   longPressTimeout: number | null;
   currentHover: string | null;
+  tapTimeout: number | null;
 }
 
 export class InteractionManager {
@@ -47,6 +48,7 @@ export class InteractionManager {
     onPointerMove?: (event: PointerEvent, square: string | null) => void;
     onPointerEnd?: (event: PointerEvent, square: string | null) => void;
     onHover?: (square: string | null) => void;
+    onTap?: (square: string | null) => void;
     onDoubleTap?: (square: string | null) => void;
     onLongPress?: (square: string | null) => void;
     onDragStart?: (event: PointerEvent, square: string | null) => void;
@@ -72,6 +74,7 @@ export class InteractionManager {
       lastTap: null,
       longPressTimeout: null,
       currentHover: null,
+      tapTimeout: null,
     };
 
     this.callbacks = {};
@@ -187,28 +190,57 @@ export class InteractionManager {
       this.state.longPressTimeout = null;
     }
 
-    // Handle double-tap detection
-    if (pointerEvent.isTouch && this.state.lastTap) {
-      const timeDiff = pointerEvent.timestamp - this.state.lastTap.timestamp;
-      const distance = this.getDistance(this.state.lastTap, pointerEvent);
-
-      if (
-        timeDiff <= this.config.doubleTapDelay &&
-        distance <= this.config.doubleTapThreshold
-      ) {
-        this.callbacks.onDoubleTap?.(square);
-        this.state.lastTap = null; // Prevent triple-tap
-        return;
-      }
-    }
-
-    // Update last tap for double-tap detection
+    // Handle tap / double-tap for touch
     if (pointerEvent.isTouch) {
-      this.state.lastTap = {
-        x: pointerEvent.x,
-        y: pointerEvent.y,
-        timestamp: pointerEvent.timestamp,
-      };
+      const movedDistance = this.state.dragStartPos
+        ? this.getDistance(this.state.dragStartPos, pointerEvent)
+        : 0;
+
+      const isTapCandidate =
+        !this.state.isDragging &&
+        movedDistance <= this.config.longPressThreshold;
+
+      if (isTapCandidate) {
+        // Double-tap check
+        if (this.state.lastTap) {
+          const timeDiff =
+            pointerEvent.timestamp - this.state.lastTap.timestamp;
+          const distance = this.getDistance(this.state.lastTap, pointerEvent);
+
+          if (
+            timeDiff <= this.config.doubleTapDelay &&
+            distance <= this.config.doubleTapThreshold
+          ) {
+            if (this.state.tapTimeout) {
+              clearTimeout(this.state.tapTimeout);
+              this.state.tapTimeout = null;
+            }
+            this.callbacks.onDoubleTap?.(square);
+            this.state.lastTap = null; // consume taps
+            // Do not call onPointerEnd in double-tap case
+            // Drag state will be reset below
+            this.state.isDragging = false;
+            this.state.dragStartPos = null;
+            return;
+          }
+        }
+
+        // Schedule single tap after the double-tap window
+        if (this.state.tapTimeout) {
+          clearTimeout(this.state.tapTimeout);
+          this.state.tapTimeout = null;
+        }
+        this.state.lastTap = {
+          x: pointerEvent.x,
+          y: pointerEvent.y,
+          timestamp: pointerEvent.timestamp,
+        };
+        this.state.tapTimeout = window.setTimeout(() => {
+          this.callbacks.onTap?.(square);
+          this.state.tapTimeout = null;
+          this.state.lastTap = null;
+        }, this.config.doubleTapDelay);
+      }
     }
 
     // Handle drag end
@@ -256,12 +288,19 @@ export class InteractionManager {
     event: React.PointerEvent | React.MouseEvent | React.TouchEvent,
     type: PointerEvent['type']
   ): PointerEvent {
-    const isTouch = 'touches' in event;
+    let isTouch = false;
+    // Prefer pointerType when available, fallback to TouchEvent detection
+    if ('pointerType' in (event as any)) {
+      const pe = event as unknown as React.PointerEvent;
+      isTouch = (pe as any).pointerType === 'touch';
+    } else if ('touches' in (event as any)) {
+      isTouch = true;
+    }
     let x = 0,
       y = 0;
     let touches = 0;
 
-    if (isTouch) {
+    if ('touches' in (event as any)) {
       const touchEvent = event as React.TouchEvent;
       const touch = touchEvent.touches[0] || touchEvent.changedTouches[0];
       if (touch) {
@@ -303,6 +342,9 @@ export class InteractionManager {
     }
     if (this.state.longPressTimeout) {
       clearTimeout(this.state.longPressTimeout);
+    }
+    if (this.state.tapTimeout) {
+      clearTimeout(this.state.tapTimeout);
     }
   }
 }
