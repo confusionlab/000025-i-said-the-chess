@@ -57,7 +57,7 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
             <button
               key={option}
               onClick={() => onSelect(option)}
-              className="w-full flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-amber-500 dark:hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 group"
+              className="w-full flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-stone-500 dark:hover:border-stone-400 hover:bg-stone-50 dark:hover:bg-stone-900/20 transition-all duration-200 group"
             >
               {/* Piece icon/image */}
               <div className="w-8 h-8 flex items-center justify-center">
@@ -77,7 +77,7 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
               </div>
 
               {/* Arrow indicator */}
-              <div className="text-gray-400 group-hover:text-amber-500 transition-colors">
+              <div className="text-gray-400 group-hover:text-stone-500 transition-colors">
                 <svg
                   className="w-4 h-4"
                   fill="none"

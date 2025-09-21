@@ -30,7 +30,7 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
     <div
       onClick={onView}
-      className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-amber-300 dark:hover:border-amber-600 transition-colors cursor-pointer group p-4"
+      className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-stone-300 dark:hover:border-stone-600 transition-colors cursor-pointer group p-4"
     >
       {/* Piece Visual */}
       <div className="w-full h-24 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center mb-3 group-hover:bg-gray-100 dark:group-hover:bg-gray-600 transition-colors">
@@ -43,7 +43,7 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
           {piece.name}
         </h3>
         {piece.is_king && (
-          <span className="text-xs bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 px-2 py-1 rounded-full">
+          <span className="text-xs bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-2 py-1 rounded-full">
             King
           </span>
         )}

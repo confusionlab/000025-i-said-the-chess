@@ -88,7 +88,7 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
           {/* Create New Button */}
           <button
             onClick={handleCreateNew}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Create New Piece
           </button>
@@ -119,7 +119,7 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
           </p>
           <button
             onClick={handleCreateNew}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             Create Your First Piece
           </button>

@@ -24,7 +24,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   if (!piece) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-stone-600"></div>
       </div>
     );
   }
@@ -60,7 +60,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               key={`${rowIndex}-${colIndex}`}
               className={`w-5 h-5 rounded-sm border border-gray-300 dark:border-gray-600 ${
                 cell === 1
-                  ? 'bg-amber-500 dark:bg-amber-600'
+                  ? 'bg-stone-500 dark:bg-stone-600'
                   : 'bg-white dark:bg-gray-800'
               }`}
               title={cell === 1 ? 'Can move here' : 'Cannot move here'}
@@ -99,7 +99,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             {piece.name}
           </h2>
           {piece.is_king && (
-            <span className="bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 px-3 py-1 rounded-full text-sm font-medium">
+            <span className="bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-3 py-1 rounded-full text-sm font-medium">
               King Piece
             </span>
           )}
@@ -107,7 +107,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
         <button
           onClick={() => onEdit(pieceId)}
-          className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+          className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
         >
           Edit Piece
         </button>
@@ -145,7 +145,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               {renderMovementPattern()}
               <div className="space-y-2">
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  <span className="w-4 h-4 bg-amber-500 dark:bg-amber-600 rounded-sm inline-block mr-2"></span>
+                  <span className="w-4 h-4 bg-stone-500 dark:bg-stone-600 rounded-sm inline-block mr-2"></span>
                   Can move to this square
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -167,7 +167,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             <div className="space-y-3">
               {getMovementSummary().map((feature, index) => (
                 <div key={index} className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
                   <span className="text-gray-700 dark:text-gray-300">
                     {feature}
                   </span>
@@ -232,7 +232,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </button>
           <button
             onClick={() => onEdit(pieceId)}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Edit Piece
           </button>

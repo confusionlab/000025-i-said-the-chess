@@ -76,7 +76,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             placeholder="Search boards..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-stone-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
           />
           <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
             <svg
@@ -104,8 +104,8 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             onClick={() => handleBoardSelect(board._id)}
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
               selectedBoardId === board._id
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20'
-                : 'border-gray-200 dark:border-gray-700 hover:border-amber-300 dark:hover:border-amber-600'
+                ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
+                : 'border-gray-200 dark:border-gray-700 hover:border-stone-300 dark:hover:border-stone-600'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
@@ -143,8 +143,8 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
                       key={i}
                       className={`w-3 h-3 rounded-sm ${
                         (row + col) % 2 === 0
-                          ? 'bg-amber-100 dark:bg-amber-800'
-                          : 'bg-amber-200 dark:bg-amber-700'
+                          ? 'bg-stone-100 dark:bg-stone-800'
+                          : 'bg-stone-200 dark:bg-stone-700'
                       }`}
                       title={
                         piece ? `${piece.color} piece on ${square}` : square
@@ -182,7 +182,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
         <button
           onClick={handleStartGame}
           disabled={!selectedBoardId}
-          className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+          className="px-6 py-2 bg-stone-600 text-white rounded-lg hover:bg-stone-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
         >
           Start Game
         </button>

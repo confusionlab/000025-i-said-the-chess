@@ -341,7 +341,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               onClick={() => onToggle(rowIndex, colIndex)}
               className={`w-7 h-7 rounded-sm border border-gray-300 dark:border-gray-600 transition-colors ${
                 cell === 1
-                  ? 'bg-amber-500 dark:bg-amber-600 hover:bg-amber-600 dark:hover:bg-amber-700'
+                  ? 'bg-stone-500 dark:bg-stone-600 hover:bg-stone-600 dark:hover:bg-stone-700'
                   : 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700'
               }`}
               title={
@@ -530,7 +530,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                   infiniteRays: newInfiniteRays,
                                 }));
                               }}
-                              className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                              className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                             />
                             <label
                               htmlFor={`infinite-ray-${index}`}
@@ -561,7 +561,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                             canJump: e.target.checked,
                           }))
                         }
-                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                       />
                     </div>
 
@@ -589,7 +589,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               : {}),
                           }))
                         }
-                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                       />
                     </div>
 
@@ -618,7 +618,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               : { captureMove: undefined }),
                           }))
                         }
-                        className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                       />
                     </div>
                   </div>
@@ -923,7 +923,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         setPromotionOptions([]);
                       }
                     }}
-                    className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                    className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                   />
                 </div>
 
@@ -941,7 +941,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </div>
                       <button
                         onClick={() => setShowPromotionDrawer(true)}
-                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors font-medium text-sm"
+                        className="px-4 py-2 bg-stone-600 hover:bg-stone-700 text-white rounded-lg transition-colors font-medium text-sm"
                       >
                         {promotionOptions.length > 0
                           ? `Edit Options (${promotionOptions.length})`

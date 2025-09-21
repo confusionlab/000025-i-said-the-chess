@@ -292,7 +292,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
               key={preset.id}
               className={`border rounded-lg p-4 cursor-pointer transition-colors ${
                 selectedEffects.includes(preset.name)
-                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20'
+                  ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
                   : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
               }`}
               onClick={() => handlePresetSelect(preset.id)}
@@ -305,7 +305,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
                   type="checkbox"
                   checked={selectedEffects.includes(preset.name)}
                   onChange={() => handlePresetSelect(preset.id)}
-                  className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                  className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 dark:focus:ring-stone-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                 />
               </div>
 
@@ -344,7 +344,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
                   trigger: { ...prev.trigger, event: e.target.value },
                 }))
               }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-stone-500 focus:border-transparent"
             >
               <option value="OnMove">On Move</option>
               <option value="OnCapture">On Capture</option>
@@ -445,7 +445,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
                   priority: parseInt(e.target.value) || 10,
                 }))
               }
-              className="w-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-stone-500 focus:border-transparent"
               min="1"
               max="100"
             />
@@ -455,7 +455,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
           <button
             onClick={handleCreateCustomEffect}
             disabled={customEffect.steps.length === 0}
-            className="w-full bg-amber-600 hover:bg-amber-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="w-full bg-stone-600 hover:bg-stone-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Create Custom Effect
           </button>
@@ -472,9 +472,9 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
             {selectedEffects.map((effectName, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3"
+                className="flex items-center justify-between bg-stone-50 dark:bg-stone-900/20 border border-stone-200 dark:border-stone-800 rounded-lg p-3"
               >
-                <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                <span className="text-sm font-medium text-stone-800 dark:text-stone-200">
                   {effectName}
                 </span>
                 <button
@@ -483,7 +483,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
                       selectedEffects.filter(name => name !== effectName)
                     )
                   }
-                  className="text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200"
+                  className="text-stone-600 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
                 >
                   <svg
                     className="w-4 h-4"

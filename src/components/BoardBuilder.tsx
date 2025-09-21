@@ -183,7 +183,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         key={square}
         className={`
           w-12 h-12 border border-gray-300 dark:border-gray-600 flex items-center justify-center cursor-pointer transition-colors
-          ${isLight ? 'bg-amber-100 dark:bg-amber-900/30' : 'bg-amber-200 dark:bg-amber-800/30'}
+          ${isLight ? 'bg-stone-100 dark:bg-stone-900/30' : 'bg-stone-200 dark:bg-stone-800/30'}
           ${isHovered ? 'hover:bg-blue-200 dark:hover:bg-blue-800/50' : ''}
           ${piece ? 'ring-2 ring-blue-500' : ''}
         `}

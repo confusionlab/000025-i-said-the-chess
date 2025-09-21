@@ -254,7 +254,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
         <div className="flex items-center gap-4">
           <button
             onClick={handleCreateNew}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             Create New Board
           </button>
@@ -291,7 +291,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           </p>
           <button
             onClick={handleCreateNew}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             Create Your First Board
           </button>

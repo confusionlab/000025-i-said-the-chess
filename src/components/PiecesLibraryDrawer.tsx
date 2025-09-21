@@ -87,7 +87,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               <div className="flex items-center gap-4">
                 <button
                   onClick={handleSelectAll}
-                  className="text-sm text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 font-medium"
+                  className="text-sm text-stone-600 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300 font-medium"
                 >
                   {pieces && selectedPieces.length === pieces.length
                     ? 'Deselect All'
@@ -117,7 +117,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       key={piece._id}
                       className={`relative border-2 rounded-lg p-4 cursor-pointer transition-all duration-200 ${
                         isSelected
-                          ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20'
+                          ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
                           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                       }`}
                       onClick={() => handlePieceToggle(piece._id)}
@@ -126,7 +126,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       <div
                         className={`absolute top-2 right-2 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
                           isSelected
-                            ? 'border-amber-500 bg-amber-500'
+                            ? 'border-stone-500 bg-stone-500'
                             : 'border-gray-300 dark:border-gray-600'
                         }`}
                       >
@@ -218,7 +218,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors font-medium"
+            className="px-4 py-2 bg-stone-600 hover:bg-stone-700 text-white rounded-lg transition-colors font-medium"
           >
             Done ({selectedPieces.length})
           </button>
