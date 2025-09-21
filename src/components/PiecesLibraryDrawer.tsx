@@ -111,7 +111,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                   return (
                     <div
                       key={piece._id}
-                      className={`relative border-2 rounded-lg p-4 cursor-pointer transition-all duration-200 ${
+                      className={`relative border-2 rounded-lg p-4 cursor-pointer transition-all duration-200 h-48 flex flex-col ${
                         isSelected
                           ? 'border-stone-500 bg-stone-50'
                           : 'border-gray-200'
@@ -142,17 +142,19 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       </div>
 
                       {/* Piece info */}
-                      <div className="flex flex-col items-center text-center">
+                      <div className="flex flex-col items-center text-center h-full justify-between">
                         {/* Piece icon/artwork */}
-                        <PieceImage pieceTypeId={piece._id} color="white" />
+                        <div className="flex-1 flex items-center justify-center">
+                          <PieceImage pieceTypeId={piece._id} color="white" />
+                        </div>
 
                         {/* Piece name */}
-                        <h4 className="font-medium text-gray-900 text-sm mb-1">
+                        <h4 className="font-medium text-gray-900 text-sm mb-2">
                           {piece.name}
                         </h4>
 
                         {/* Piece type indicator */}
-                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                        <div className="flex items-center justify-center gap-1 text-xs text-gray-500 flex-wrap">
                           {piece.is_king && (
                             <span className="bg-purple-100 text-purple-700 px-2 py-1 rounded">
                               King
