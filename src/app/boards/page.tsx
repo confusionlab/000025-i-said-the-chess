@@ -7,7 +7,7 @@ import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
 import Library from '@/components/library';
-import BoardDetails from '@/components/BoardsDetails';
+import BoardDetails from '@/components/BoardDetails';
 import BoardBuilder from '@/components/BoardBuilder';
 
 export default function BoardsPage() {
@@ -33,8 +33,8 @@ export default function BoardsPage() {
     setSelectedBoardId(null);
   };
 
-  const handleViewBoard = (boardId: Id<'boards'>) => {
-    setSelectedBoardId(boardId);
+  const handleViewBoard = (boardId: Id<'boards'> | Id<'piece_types'>) => {
+    setSelectedBoardId(boardId as Id<'boards'>);
     setShowBuilder(false);
   };
 
