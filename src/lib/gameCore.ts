@@ -10,7 +10,7 @@ import {
   squareToCoords,
   coordsToSquare,
   positionToFEN,
-  encodePiece,
+  encodePieceWithInstanceId,
   decodePiece,
   getPieceIdentifier,
 } from './serialization';
@@ -508,8 +508,8 @@ export function spawnPiece(
     return position;
   }
 
-  // Encode the new piece
-  const newPiece = encodePiece(color, pieceTypeId);
+  // Encode the new piece with unique instance ID for proper tracking
+  const newPiece = encodePieceWithInstanceId(color, pieceTypeId);
 
   // Place the piece on the board
   const targetRow = newBoard[coords.row];
@@ -544,11 +544,16 @@ function applyMoveToPosition(position: Position, move: Move): Position {
       fromRow[fromCoords.col] = null;
     }
 
-    // Spawn the new promoted piece at the destination
-    const toRow = newBoard[toCoords.row];
-    if (toRow) {
-      toRow[toCoords.col] = encodePiece(color, move.promotion);
-    }
+    // Use spawnPiece for consistent piece creation with instance ID
+    const positionWithSpawnedPiece = spawnPiece(
+      { ...position, board: newBoard },
+      move.to,
+      move.promotion,
+      color
+    );
+
+    // Update the board with the spawned piece
+    newBoard.splice(0, newBoard.length, ...positionWithSpawnedPiece.board);
   } else {
     // Regular move - just move the piece
     const fromRow = newBoard[fromCoords.row];
