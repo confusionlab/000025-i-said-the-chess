@@ -12,7 +12,34 @@ import {
   positionToFEN,
   encodePiece,
   decodePiece,
+  getPieceIdentifier,
 } from './serialization';
+
+// Direction constants for infinite rays
+// [up, down, left, right, up-left, up-right, down-left, down-right]
+const DIRECTION_VECTORS = [
+  [-1, 0], // up
+  [1, 0], // down
+  [0, -1], // left
+  [0, 1], // right
+  [-1, -1], // up-left
+  [-1, 1], // up-right
+  [1, -1], // down-left
+  [1, 1], // down-right
+];
+
+/**
+ * Convert a direction vector to a direction index for infinite rays array
+ */
+function getDirectionIndex(stepRow: number, stepCol: number): number {
+  for (let i = 0; i < DIRECTION_VECTORS.length; i++) {
+    const vector = DIRECTION_VECTORS[i];
+    if (vector && vector[0] === stepRow && vector[1] === stepCol) {
+      return i;
+    }
+  }
+  return -1; // Invalid direction
+}
 
 export interface GameCoreState {
   // Current game state
@@ -479,6 +506,13 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   // Note: In a full implementation, you'd need access to rules to check for pawn moves
   const newHalfMoveClock = move.capturedPiece ? 0 : position.halfMoveClock + 1;
 
+  // Update piece moved tracking - mark the piece as moved
+  const newPieceMoved = new Set(position.pieceMoved);
+  if (piece) {
+    const pieceIdentifier = getPieceIdentifier(piece);
+    newPieceMoved.add(pieceIdentifier);
+  }
+
   return {
     board: newBoard,
     currentTurn: newTurn,
@@ -486,6 +520,7 @@ function applyMoveToPosition(position: Position, move: Move): Position {
     halfMoveClock: newHalfMoveClock,
     enPassantTarget: null, // v1 doesn't support en passant
     castlingRights: position.castlingRights, // v1 doesn't support castling
+    pieceMoved: newPieceMoved,
   };
 }
 
@@ -497,7 +532,7 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
     for (let col = 0; col < rules.boardSize.cols; col++) {
-      const piece = position.board[row][col];
+      const piece = position.board[row]?.[col];
       if (piece && isPieceOfCurrentPlayer(piece, position.currentTurn)) {
         const fromSquare = coordsToSquare(row, col);
         const { pieceTypeId } = decodePiece(piece);
@@ -543,7 +578,14 @@ function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
 function generatePossibleMovesForPiece(
   position: Position,
   fromSquare: string,
-  pieceRule: { movement: { pattern: number[][]; infiniteRays: boolean } },
+  pieceRule: {
+    movement: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+      firstMove?: number[][];
+    };
+  },
   rules: GameRules
 ): string[] {
   const fromCoords = squareToCoords(fromSquare);
@@ -552,11 +594,16 @@ function generatePossibleMovesForPiece(
   // Iterate through the movement pattern
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
-      if (pieceRule.movement.pattern[row][col] === 1) {
+      if (pieceRule.movement.pattern[row]?.[col] === 1) {
         const deltaRow = row - 2;
         const deltaCol = col - 2;
 
-        if (pieceRule.movement.infiniteRays) {
+        // Check if this direction has infinite rays enabled
+        const directionIndex = getDirectionIndex(deltaRow, deltaCol);
+        if (
+          directionIndex !== -1 &&
+          pieceRule.movement.infiniteRays[directionIndex]
+        ) {
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
           let currentCol = fromCoords.col + deltaCol;
@@ -571,7 +618,7 @@ function generatePossibleMovesForPiece(
             possibleMoves.push(toSquare);
 
             // Stop if we hit a piece
-            if (position.board[currentRow][currentCol] !== null) {
+            if (position.board[currentRow]?.[currentCol] !== null) {
               break;
             }
 
@@ -709,7 +756,12 @@ function canPieceAttackSquare(
   fromSquare: string,
   toSquare: string,
   pieceRule: {
-    movement: { pattern: number[][]; infiniteRays: boolean; canJump: boolean };
+    movement: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+      firstMove?: number[][];
+    };
   }
 ): boolean {
   const fromCoords = squareToCoords(fromSquare);
@@ -730,12 +782,19 @@ function canPieceAttackSquare(
 
   // Check if pattern allows this movement
   const pattern = pieceRule.movement.pattern;
-  if (pattern[patternRow][patternCol] === 0) {
+  if (pattern[patternRow]?.[patternCol] === 0) {
     return false;
   }
 
   // For infinite rays, check for blocking pieces
-  if (pieceRule.movement.infiniteRays) {
+  const directionIndex = getDirectionIndex(
+    deltaRow === 0 ? 0 : deltaRow > 0 ? 1 : -1,
+    deltaCol === 0 ? 0 : deltaCol > 0 ? 1 : -1
+  );
+  if (
+    directionIndex !== -1 &&
+    pieceRule.movement.infiniteRays[directionIndex]
+  ) {
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
@@ -767,7 +826,7 @@ function isPathBlocked(position: Position, from: string, to: string): boolean {
   let currentCol = fromCoords.col + stepCol;
 
   while (currentRow !== toCoords.row || currentCol !== toCoords.col) {
-    if (position.board[currentRow][currentCol] !== null) {
+    if (position.board[currentRow]?.[currentCol] !== null) {
       return true; // Path is blocked
     }
     currentRow += stepRow;
@@ -795,7 +854,10 @@ function rebuildCapturedPieces(
   history: GameStateSnapshot[],
   upToIndex: number
 ): { white: CapturedPiece[]; black: CapturedPiece[] } {
-  const capturedPieces = { white: [], black: [] };
+  const capturedPieces: { white: CapturedPiece[]; black: CapturedPiece[] } = {
+    white: [],
+    black: [],
+  };
 
   for (let i = 1; i <= upToIndex; i++) {
     const snapshot = history[i];
@@ -833,6 +895,7 @@ function createInitialPosition(rules: GameRules): Position {
       white: { kingside: true, queenside: true },
       black: { kingside: true, queenside: true },
     },
+    pieceMoved: new Set<string>(),
   };
 }
 
@@ -875,7 +938,7 @@ export function getMoveHistory(state: GameCoreState): string[] {
 
   for (let i = 1; i < state.history.length; i++) {
     const snapshot = state.history[i];
-    if (snapshot.move) {
+    if (snapshot?.move) {
       moves.push(snapshot.move.notation);
     }
   }

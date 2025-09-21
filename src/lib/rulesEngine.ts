@@ -10,6 +10,7 @@ import {
   squareToCoords,
   coordsToSquare,
   decodePiece,
+  getPieceIdentifier,
 } from './serialization';
 
 // Direction constants for infinite rays
@@ -231,8 +232,15 @@ function isValidPieceMovement(
 
   // Note: direction vectors will be computed later depending on jump/non-jump logic
 
-  // Get pattern for validation
-  const pattern = pieceRule.movement.pattern;
+  // Check if this piece has moved before for firstMove pattern validation
+  const pieceIdentifier = getPieceIdentifier(piece);
+  const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
+
+  // Get pattern for validation - use firstMove pattern if available and it's the first move
+  const pattern =
+    isFirstMove && pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove
+      : pieceRule.movement.pattern;
 
   // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
   if (pieceRule.movement.canJump) {
@@ -704,10 +712,9 @@ function generatePieceMovesWithFirstMove(
   const { color } = decodePiece(piece);
   const isWhite = color === 'white';
 
-  // Check if this is the piece's first move
-  // For white pieces, first move is from row 6 (7th rank), for black pieces from row 1 (2nd rank)
-  const isFirstMove =
-    (isWhite && fromCoords.row === 6) || (!isWhite && fromCoords.row === 1);
+  // Check if this piece has moved before using per-piece tracking
+  const pieceIdentifier = getPieceIdentifier(piece);
+  const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
 
   // Use firstMove pattern if it's the first move, otherwise use normal pattern
   const patternToUse =
@@ -804,6 +811,13 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   // In a modular system, we can't assume specific piece types, so reset on any capture
   const newHalfMoveClock = move.capturedPiece ? 0 : position.halfMoveClock + 1;
 
+  // Update piece moved tracking - mark the piece as moved
+  const newPieceMoved = new Set(position.pieceMoved);
+  if (piece) {
+    const pieceIdentifier = getPieceIdentifier(piece);
+    newPieceMoved.add(pieceIdentifier);
+  }
+
   return {
     board: newBoard,
     currentTurn: newTurn,
@@ -811,6 +825,7 @@ function applyMoveToPosition(position: Position, move: Move): Position {
     halfMoveClock: newHalfMoveClock,
     enPassantTarget: null,
     castlingRights: position.castlingRights,
+    pieceMoved: newPieceMoved,
   };
 }
 

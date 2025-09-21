@@ -11,6 +11,7 @@ import {
   parseFEN,
   encodeMoveDelta,
   decodeMoveDelta,
+  getPieceIdentifier,
 } from './serialization';
 
 export interface GameState {
@@ -151,9 +152,13 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   const toCoords = squareToCoords(move.to);
 
   // Move the piece
-  const piece = newBoard[fromCoords.row][fromCoords.col];
-  newBoard[fromCoords.row][fromCoords.col] = null;
-  newBoard[toCoords.row][toCoords.col] = piece;
+  const piece = newBoard[fromCoords.row]?.[fromCoords.col];
+  if (newBoard[fromCoords.row]) {
+    newBoard[fromCoords.row][fromCoords.col] = null;
+  }
+  if (newBoard[toCoords.row] && piece) {
+    newBoard[toCoords.row][toCoords.col] = piece;
+  }
 
   // Update turn
   const newTurn = position.currentTurn === 'white' ? 'black' : 'white';
@@ -169,6 +174,13 @@ function applyMoveToPosition(position: Position, move: Move): Position {
   // you'd need access to the rules to check if the piece can promote
   const newHalfMoveClock = move.capturedPiece ? 0 : position.halfMoveClock + 1;
 
+  // Update piece moved tracking - mark the piece as moved
+  const newPieceMoved = new Set(position.pieceMoved);
+  if (piece) {
+    const pieceIdentifier = getPieceIdentifier(piece);
+    newPieceMoved.add(pieceIdentifier);
+  }
+
   return {
     board: newBoard,
     currentTurn: newTurn,
@@ -176,6 +188,7 @@ function applyMoveToPosition(position: Position, move: Move): Position {
     halfMoveClock: newHalfMoveClock,
     enPassantTarget: null, // Simplified - would need proper en passant logic
     castlingRights: position.castlingRights, // Simplified - would need proper castling logic
+    pieceMoved: newPieceMoved,
   };
 }
 
@@ -226,6 +239,7 @@ function createInitialPositionForSize(size: {
       white: { kingside: true, queenside: true },
       black: { kingside: true, queenside: true },
     },
+    pieceMoved: new Set<string>(),
   };
 }
 
@@ -234,7 +248,7 @@ function createInitialPositionForSize(size: {
  */
 function squareToCoords(square: string): { row: number; col: number } {
   const col = square.charCodeAt(0) - 'a'.charCodeAt(0);
-  const row = parseInt(square[1], 10) - 1;
+  const row = parseInt(square[1] || '0', 10) - 1;
   return { row, col };
 }
 
@@ -247,9 +261,9 @@ export function getPieceAt(position: Position, square: string): string | null {
     row >= 0 &&
     row < position.board.length &&
     col >= 0 &&
-    col < position.board[row].length
+    col < (position.board[row]?.length || 0)
   ) {
-    return position.board[row][col];
+    return position.board[row]?.[col] || null;
   }
   return null;
 }
@@ -260,16 +274,20 @@ export function getPieceAt(position: Position, square: string): string | null {
 export function positionToFlat(position: Position): Record<string, string> {
   const flat: Record<string, string> = {};
   for (let row = 0; row < position.board.length; row++) {
-    for (let col = 0; col < position.board[row].length; col++) {
-      const piece = position.board[row][col];
-      if (piece) {
-        const square = String.fromCharCode('a'.charCodeAt(0) + col) + (row + 1);
-        flat[square] = piece;
+    const boardRow = position.board[row];
+    if (boardRow) {
+      for (let col = 0; col < boardRow.length; col++) {
+        const piece = boardRow[col];
+        if (piece) {
+          const square =
+            String.fromCharCode('a'.charCodeAt(0) + col) + (row + 1);
+          flat[square] = piece;
+        }
       }
     }
   }
   // Add turn information for compatibility
-  flat.turn = position.currentTurn;
+  flat['turn'] = position.currentTurn;
   return flat;
 }
 

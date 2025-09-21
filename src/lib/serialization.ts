@@ -13,6 +13,7 @@ export interface Position {
     white: { kingside: boolean; queenside: boolean };
     black: { kingside: boolean; queenside: boolean };
   };
+  pieceMoved: Set<string>; // Track which pieces have moved (using piece ID + color)
 }
 
 /**
@@ -45,6 +46,14 @@ export function decodePiece(encoded: string): {
   return { color, pieceTypeId };
 }
 
+/**
+ * Generate a unique piece identifier for tracking moves
+ * Format: "w:<id>" or "b:<id>" (same as encoded piece)
+ */
+export function getPieceIdentifier(piece: string): string {
+  return piece; // The piece string itself is already the identifier
+}
+
 export interface Move {
   from: string; // e.g., "e2"
   to: string; // e.g., "e4"
@@ -70,7 +79,7 @@ export interface MoveDelta {
 
 /**
  * Convert a position to FEN-like string format
- * Format: <board> <turn> <move_number> <half_move_clock> <en_passant> <castling>
+ * Format: <board> <turn> <move_number> <half_move_clock> <en_passant> <castling> <moved_pieces>
  */
 export function positionToFEN(position: Position): string {
   const boardStr = boardToFENString(position.board);
@@ -79,8 +88,9 @@ export function positionToFEN(position: Position): string {
   const halfMoveClock = position.halfMoveClock.toString();
   const enPassant = position.enPassantTarget || '-';
   const castling = getCastlingString(position.castlingRights);
+  const movedPieces = Array.from(position.pieceMoved).join(',');
 
-  return `${boardStr} ${turn} ${moveNumber} ${halfMoveClock} ${enPassant} ${castling}`;
+  return `${boardStr} ${turn} ${moveNumber} ${halfMoveClock} ${enPassant} ${castling} ${movedPieces}`;
 }
 
 /**
@@ -88,12 +98,24 @@ export function positionToFEN(position: Position): string {
  */
 export function parseFEN(fen: string): Position {
   const parts = fen.split(' ');
-  if (parts.length !== 6) {
+  if (parts.length < 6) {
     throw new Error('Invalid FEN format');
   }
 
-  const [boardStr, turn, moveNumber, halfMoveClock, enPassant, castling] =
-    parts as [string, string, string, string, string, string];
+  const [
+    boardStr,
+    turn,
+    moveNumber,
+    halfMoveClock,
+    enPassant,
+    castling,
+    movedPiecesStr,
+  ] = parts as [string, string, string, string, string, string, string?];
+
+  const movedPieces =
+    movedPiecesStr && movedPiecesStr !== ''
+      ? new Set(movedPiecesStr.split(',').filter(s => s !== ''))
+      : new Set<string>();
 
   return {
     board: parseBoardString(boardStr),
@@ -102,6 +124,7 @@ export function parseFEN(fen: string): Position {
     halfMoveClock: parseInt(halfMoveClock, 10),
     enPassantTarget: enPassant === '-' ? null : enPassant,
     castlingRights: parseCastlingString(castling),
+    pieceMoved: movedPieces,
   };
 }
 

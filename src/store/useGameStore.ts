@@ -417,6 +417,7 @@ function convertBoardToPosition(
       white: { kingside: true, queenside: true },
       black: { kingside: true, queenside: true },
     },
+    pieceMoved: new Set<string>(),
   };
 }
 
