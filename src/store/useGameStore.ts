@@ -177,34 +177,36 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Validate move using rules engine
     const validation = validateMove(gameCore.position, move, gameCore.rules);
 
+    // Check for promotion first (even if move is valid)
+    if (validation.isPromotion) {
+      // Handle promotion - store the original move
+      // Use promotion options from validation, or fallback to available piece types
+      const promotionOptions =
+        validation.promotionOptions ||
+        (gameCore
+          ? Array.from(gameCore.rules.pieceRules.keys()).filter(
+              symbol => !gameCore.rules.pieceRules.get(symbol)?.isKing
+            )
+          : []);
+      set({
+        pendingPromotion: {
+          square: to,
+          piece: piece || '',
+          options: promotionOptions,
+        },
+        // Store the original move for promotion
+        originalMove: { from, to, piece: piece || '' },
+      });
+      return;
+    }
+
+    // Check if move is invalid (after promotion check)
     if (!validation.isValid) {
-      if (validation.isPromotion) {
-        // Handle promotion - store the original move
-        // Use promotion options from validation, or fallback to available piece types
-        const promotionOptions =
-          validation.promotionOptions ||
-          (gameCore
-            ? Array.from(gameCore.rules.pieceRules.keys()).filter(
-                symbol => !gameCore.rules.pieceRules.get(symbol)?.isKing
-              )
-            : []);
-        set({
-          pendingPromotion: {
-            square: to,
-            piece: piece || '',
-            options: promotionOptions,
-          },
-          // Store the original move for promotion
-          originalMove: { from, to, piece: piece || '' },
-        });
-        return;
-      } else {
-        // Invalid move
-        set({
-          gameMessage: `Invalid move: ${validation.reason}`,
-        });
-        return;
-      }
+      // Invalid move
+      set({
+        gameMessage: `Invalid move: ${validation.reason}`,
+      });
+      return;
     }
 
     // Apply move through reducer

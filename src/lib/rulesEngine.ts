@@ -165,14 +165,9 @@ export function validateMove(
 
   // Check for promotion
   const isPromotion = checkPromotion(position, move, rules);
-  if (isPromotion && !move.promotion) {
-    return {
-      isValid: false,
-      reason: 'Promotion required',
-      isPromotion: true,
-      promotionOptions: pieceRule.promotionOptions || [],
-    };
-  }
+
+  // Note: We allow the move to the final rank even for promotable pieces
+  // The promotion choice will be handled by the UI after move validation
 
   // Check if move would put own king in check
   const newPosition = applyMoveToPosition(position, move);
