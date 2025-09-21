@@ -10,15 +10,11 @@ import PieceBuilder from './PieceBuilder';
 import PieceCard from './PieceCard';
 import PieceDetails from './PieceDetails';
 
-
-type ViewMode = 'list' | 'grid';
-
 interface PiecesLibraryProps {
   className?: string;
 }
 
 const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [selectedPieceId, setSelectedPieceId] =
     useState<Id<'piece_types'> | null>(null);
   const [showBuilder, setShowBuilder] = useState(false);
@@ -89,30 +85,6 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* View Mode Toggle */}
-          <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-              }`}
-            >
-              Grid
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-              }`}
-            >
-              List
-            </button>
-          </div>
-
           {/* Create New Button */}
           <button
             onClick={handleCreateNew}
@@ -123,22 +95,14 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
         </div>
       </div>
 
-      {/* Pieces Grid/List */}
+      {/* Pieces Grid */}
       {pieces && pieces.length > 0 ? (
-        <div
-          className={
-            viewMode === 'grid'
-              ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'
-              : 'space-y-3'
-          }
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {pieces.map(piece => (
             <PieceCard
               key={piece._id}
               piece={piece}
-              viewMode={viewMode}
               onView={() => handleViewPiece(piece._id)}
-              onEdit={() => handleEditPiece(piece._id)}
             />
           ))}
         </div>

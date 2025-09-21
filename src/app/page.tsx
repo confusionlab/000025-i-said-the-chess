@@ -68,45 +68,6 @@ export default function Home() {
               </Link>
             </Card>
           </div>
-
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="text-3xl text-center">Features</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
-                    Custom Pieces
-                  </h3>
-                  <ul className="space-y-2 text-muted-foreground">
-                    <li>• Design unique movement patterns</li>
-                    <li>• Upload custom artwork</li>
-                    <li>• Add special effects and abilities</li>
-                    <li>• Configure first-move variations</li>
-                  </ul>
-                </div>
-                <div className="space-y-4">
-                  <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
-                    Custom Boards
-                  </h3>
-                  <ul className="space-y-2 text-muted-foreground">
-                    <li>• Choose any board size</li>
-                    <li>• Drag and drop piece placement</li>
-                    <li>• Set promotion rules</li>
-                    <li>• Validate board configurations</li>
-                  </ul>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Admin Link */}
-          <div className="text-center mt-8">
-            <Button variant="ghost" asChild>
-              <Link href="/admin">Admin Panel</Link>
-            </Button>
-          </div>
         </main>
       </div>
     </div>

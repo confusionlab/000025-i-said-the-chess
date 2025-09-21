@@ -178,7 +178,6 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 };
 
 const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
@@ -253,30 +252,6 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* View Mode Toggle */}
-          <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-              }`}
-            >
-              Grid
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-              }`}
-            >
-              List
-            </button>
-          </div>
-
           <button
             onClick={handleCreateNew}
             className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
@@ -286,7 +261,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
         </div>
       </div>
 
-      {/* Boards Grid/List */}
+      {/* Boards Grid */}
       {!boards ? (
         <div className="text-center py-12">
           <div className="text-gray-500">Loading boards...</div>
@@ -322,92 +297,28 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           </button>
         </div>
       ) : (
-        <div
-          className={
-            viewMode === 'grid'
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
-              : 'space-y-4'
-          }
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {boards.map(board => (
             <div
               key={board._id}
-              className={
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-shadow cursor-pointer'
-                  : 'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-shadow cursor-pointer'
-              }
+              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-shadow cursor-pointer"
               onClick={() => handleViewBoard(board._id)}
             >
-              {viewMode === 'grid' ? (
-                <div className="space-y-4">
-                  {/* Board Preview */}
-                  <div className="w-full h-32 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                    <span className="text-gray-400">
-                      {board.size.rows}×{board.size.cols}
-                    </span>
-                  </div>
-
-                  {/* Board Info */}
-                  <div>
-                    <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-1">
-                      {board.name}
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {board.size.rows} × {board.size.cols} board
-                    </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {board.layout.length} pieces
-                    </p>
-                  </div>
+              <div className="space-y-4">
+                {/* Board Preview */}
+                <div className="w-full h-32 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+                  <span className="text-gray-400">
+                    {board.size.rows}×{board.size.cols}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex items-center space-x-4">
-                  {/* Board Preview */}
-                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm text-gray-400">
-                      {board.size.rows}×{board.size.cols}
-                    </span>
-                  </div>
 
-                  {/* Board Info */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
-                      {board.name}
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {board.size.rows} × {board.size.cols} board •{' '}
-                      {board.layout.length} pieces
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        handleEditBoard(board._id);
-                      }}
-                      className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                      title="Edit board"
-                    >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                        />
-                      </svg>
-                    </button>
-                  </div>
+                {/* Board Info */}
+                <div>
+                  <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                    {board.name}
+                  </h3>
                 </div>
-              )}
+              </div>
             </div>
           ))}
         </div>
