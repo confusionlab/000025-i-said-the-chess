@@ -2,7 +2,9 @@
 import React from 'react';
 import LibraryHeader from './libraryHeader';
 import PieceCard from './PieceCard';
+import BoardCard from './BoardCard';
 import { Id } from '@/convex/_generated/dataModel';
+import { BoardLayout } from '@/store/useBoardsStore';
 
 interface PieceType {
   _id: Id<'piece_types'>;
@@ -18,12 +20,22 @@ interface PieceType {
   is_king: boolean;
 }
 
+interface BoardType {
+  _id: Id<'boards'>;
+  name: string;
+  size: {
+    rows: number;
+    cols: number;
+  };
+  layout: BoardLayout[];
+}
+
 interface LibraryProps {
   title: string;
   actionLabel: string;
   type: 'pieces' | 'boards';
-  items?: PieceType[];
-  onViewItem: (pieceId: Id<'piece_types'>) => void;
+  items?: PieceType[] | BoardType[];
+  onViewItem: (itemId: Id<'piece_types'> | Id<'boards'>) => void;
   onCreateNew: () => void;
 }
 
@@ -54,10 +66,16 @@ const Library: React.FC<LibraryProps> = ({
                   type === 'pieces' ? (
                     <PieceCard
                       key={item._id}
-                      piece={item}
+                      piece={item as PieceType}
                       onView={() => onViewItem(item._id)}
                     />
-                  ) : null
+                  ) : (
+                    <BoardCard
+                      key={item._id}
+                      board={item as BoardType}
+                      onView={() => onViewItem(item._id)}
+                    />
+                  )
                 )}
               </div>
             ) : (
