@@ -16,7 +16,7 @@ export default function BackButton({ href, className = '' }: BackButtonProps) {
     if (href) {
       router.push(href);
     } else {
-      router.back();
+      router.push('/');
     }
   };
 
