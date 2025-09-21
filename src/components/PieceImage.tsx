@@ -55,13 +55,22 @@ const PieceImage: React.FC<PieceImageProps> = ({
   // If we have an asset, render the image
   if (asset && piece) {
     const imageUrl = asset.thumb_128_url || asset.thumb_256_url || asset.url;
+    const backgroundCircle =
+      color === 'white' ? '/assets/circle-w.jpg' : '/assets/circle-b.jpg';
 
     return (
       <div className={`${sizeClasses[size]} ${className} relative`}>
+        {/* Background circle */}
+        <img
+          src={backgroundCircle}
+          alt=""
+          className="w-full h-full object-cover absolute inset-0"
+        />
+        {/* Piece image */}
         <img
           src={imageUrl}
           alt={`${color} ${piece.name}`}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain relative z-10"
           style={{
             filter: color === 'black' ? 'invert(1)' : 'none',
           }}
@@ -74,7 +83,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
           }}
         />
         <div
-          className={`${sizeClasses[size]} hidden items-center justify-center absolute inset-0`}
+          className={`${sizeClasses[size]} hidden items-center justify-center absolute inset-0 z-20`}
           style={{ display: 'none' }}
         >
           <span>{getFallbackSymbol(piece.name, color)}</span>
@@ -85,21 +94,43 @@ const PieceImage: React.FC<PieceImageProps> = ({
 
   // Fallback to symbol
   if (piece) {
+    const backgroundCircle =
+      color === 'white' ? '/assets/circle-w.jpg' : '/assets/circle-b.jpg';
+
     return (
       <div
-        className={`${sizeClasses[size]} ${className} flex items-center justify-center`}
+        className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
       >
-        <span>{getFallbackSymbol(piece.name, color)}</span>
+        {/* Background circle */}
+        <img
+          src={backgroundCircle}
+          alt=""
+          className="w-full h-full object-cover absolute inset-0"
+        />
+        {/* Symbol */}
+        <span className="relative z-10">
+          {getFallbackSymbol(piece.name, color)}
+        </span>
       </div>
     );
   }
 
   // Loading state
+  const backgroundCircle =
+    color === 'white' ? '/assets/circle-w.jpg' : '/assets/circle-b.jpg';
+
   return (
     <div
-      className={`${sizeClasses[size]} ${className} flex items-center justify-center`}
+      className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
     >
-      <span className="text-gray-400">?</span>
+      {/* Background circle */}
+      <img
+        src={backgroundCircle}
+        alt=""
+        className="w-full h-full object-cover absolute inset-0"
+      />
+      {/* Loading symbol */}
+      <span className="text-gray-400 relative z-10">?</span>
     </div>
   );
 };
