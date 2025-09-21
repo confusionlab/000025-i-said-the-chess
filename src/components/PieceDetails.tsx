@@ -104,12 +104,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         <div className="flex gap-3">
           <button
             onClick={() => onEdit(pieceId)}
-            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
-          >
-            Duplicate
-          </button>
-          <button
-            onClick={() => onEdit(pieceId)}
             className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Edit Piece
@@ -129,7 +123,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               <PieceImage
                 pieceTypeId={piece._id}
                 color="white"
-                size="large"
                 className="scale-150"
               />
             </div>

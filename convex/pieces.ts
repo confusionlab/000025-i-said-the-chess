@@ -80,6 +80,30 @@ export const remove = mutation({
   },
 });
 
+export const duplicate = mutation({
+  args: { id: v.id('piece_types') },
+  handler: async (ctx, args) => {
+    const originalPiece = await ctx.db.get(args.id);
+    if (!originalPiece) {
+      throw new Error('Piece not found');
+    }
+
+    // Create a copy with a new name
+    const duplicatedPiece = {
+      name: `${originalPiece.name} (Copy)`,
+      movement: originalPiece.movement,
+      art_asset_id: originalPiece.art_asset_id,
+      effect_triggers: originalPiece.effect_triggers,
+      is_king: originalPiece.is_king,
+      can_promote: originalPiece.can_promote,
+      promotion_options: originalPiece.promotion_options,
+      metadata: originalPiece.metadata,
+    };
+
+    return await ctx.db.insert('piece_types', duplicatedPiece);
+  },
+});
+
 /**
  * Migration function to convert boolean infiniteRays to array format
  * This should be run once to migrate existing pieces

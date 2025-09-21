@@ -84,6 +84,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   );
   const createPiece = useMutation(api.pieces.create);
   const updatePiece = useMutation(api.pieces.update);
+  const removePiece = useMutation(api.pieces.remove);
+  const duplicatePiece = useMutation(api.pieces.duplicate);
   const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
   const saveStorageId = useMutation(api.assets.saveStorageId);
 
@@ -272,6 +274,37 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setUploadError(error);
   }, []);
 
+  const handleDelete = async () => {
+    if (!pieceId) return;
+
+    if (
+      window.confirm(
+        'Are you sure you want to delete this piece? This action cannot be undone.'
+      )
+    ) {
+      try {
+        await removePiece({ id: pieceId });
+        onSave(); // This will close the editor and refresh the list
+      } catch (error) {
+        console.error('Failed to delete piece:', error);
+        alert('Failed to delete piece. Please try again.');
+      }
+    }
+  };
+
+  const handleDuplicate = async () => {
+    if (!pieceId) return;
+
+    try {
+      await duplicatePiece({ id: pieceId });
+      alert('Piece duplicated successfully!');
+      onSave(); // This will close the editor and refresh the list
+    } catch (error) {
+      console.error('Failed to duplicate piece:', error);
+      alert('Failed to duplicate piece. Please try again.');
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       alert('Please enter a piece name');
@@ -378,6 +411,24 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         </div>
 
         <div className="flex gap-3">
+          {pieceId && (
+            <>
+              <Button
+                variant="outline"
+                onClick={handleDuplicate}
+                className="text-blue-700 border-blue-200 hover:bg-blue-50"
+              >
+                Duplicate
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleDelete}
+                className="text-red-700 border-red-200 hover:bg-red-50"
+              >
+                Delete
+              </Button>
+            </>
+          )}
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>

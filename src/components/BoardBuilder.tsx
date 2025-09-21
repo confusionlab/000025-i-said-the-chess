@@ -76,6 +76,8 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   const pieces = useQuery(api.pieces.list);
   const createBoard = useMutation(api.boards.create);
   const updateBoard = useMutation(api.boards.update);
+  const removeBoard = useMutation(api.boards.remove);
+  const duplicateBoard = useMutation(api.boards.duplicate);
 
   // Load existing board data
   React.useEffect(() => {
@@ -176,11 +178,36 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     []
   );
 
-  // Clear selected piece
-  const clearSelectedPiece = useCallback(() => {
-    setDraggedPiece(null);
-    draggedPieceRef.current = null;
-  }, []);
+  const handleDelete = async () => {
+    if (!boardId) return;
+
+    if (
+      window.confirm(
+        'Are you sure you want to delete this board? This action cannot be undone.'
+      )
+    ) {
+      try {
+        await removeBoard({ id: boardId });
+        onSave(); // This will close the editor and refresh the list
+      } catch (error) {
+        console.error('Failed to delete board:', error);
+        alert('Failed to delete board. Please try again.');
+      }
+    }
+  };
+
+  const handleDuplicate = async () => {
+    if (!boardId) return;
+
+    try {
+      await duplicateBoard({ id: boardId });
+      alert('Board duplicated successfully!');
+      onSave(); // This will close the editor and refresh the list
+    } catch (error) {
+      console.error('Failed to duplicate board:', error);
+      alert('Failed to duplicate board. Please try again.');
+    }
+  };
 
   // Handle save
   const handleSave = useCallback(async () => {
@@ -255,6 +282,24 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         </div>
 
         <div className="flex gap-3">
+          {boardId && (
+            <>
+              <Button
+                variant="outline"
+                onClick={handleDuplicate}
+                className="text-blue-700 border-blue-200 hover:bg-blue-50"
+              >
+                Duplicate
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleDelete}
+                className="text-red-700 border-red-200 hover:bg-red-50"
+              >
+                Delete
+              </Button>
+            </>
+          )}
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
@@ -413,7 +458,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                               <PieceImage
                                 pieceTypeId={piece._id}
                                 color="white"
-                                size="medium"
                               />
                             </div>
                             <div className="text-xs text-muted-foreground truncate">
@@ -447,7 +491,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                               <PieceImage
                                 pieceTypeId={piece._id}
                                 color="black"
-                                size="medium"
                               />
                             </div>
                             <div className="text-xs text-muted-foreground truncate">
