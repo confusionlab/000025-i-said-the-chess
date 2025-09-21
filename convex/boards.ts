@@ -161,3 +161,29 @@ export const remove = mutation({
     return await ctx.db.delete(args.id);
   },
 });
+
+export const duplicate = mutation({
+  args: { id: v.id('boards') },
+  handler: async (ctx, args) => {
+    const originalBoard = await ctx.db.get(args.id);
+    if (!originalBoard) {
+      throw new Error('Board not found');
+    }
+
+    // Create a copy with a new name
+    const duplicatedBoard = {
+      name: `${originalBoard.name} (Copy)`,
+      size: originalBoard.size,
+      layout: originalBoard.layout,
+      metadata: originalBoard.metadata,
+    };
+
+    // Validate the duplicated board
+    const validation = await validateBoardState(ctx, duplicatedBoard);
+    if (!validation.isValid) {
+      throw new Error(`Invalid board state: ${validation.errors.join(', ')}`);
+    }
+
+    return await ctx.db.insert('boards', duplicatedBoard);
+  },
+});

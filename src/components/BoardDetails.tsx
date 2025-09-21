@@ -23,6 +23,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 }) => {
   const board = useQuery(api.boards.get, { id: boardId });
   const removeBoard = useMutation(api.boards.remove);
+  const duplicateBoard = useMutation(api.boards.duplicate);
 
   if (!board) {
     return (
@@ -36,6 +37,18 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     if (window.confirm('Are you sure you want to delete this board?')) {
       await removeBoard({ id: boardId });
       onClose();
+    }
+  };
+
+  const handleDuplicate = async () => {
+    try {
+      await duplicateBoard({ id: boardId });
+      // Optionally show a success message or close the details view
+      // For now, we'll just show an alert
+      alert('Board duplicated successfully!');
+    } catch (error) {
+      console.error('Failed to duplicate board:', error);
+      alert('Failed to duplicate board. Please try again.');
     }
   };
 
@@ -103,6 +116,12 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
               Play
             </button>
           )}
+          <button
+            onClick={handleDuplicate}
+            className="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg transition-colors font-medium"
+          >
+            Duplicate
+          </button>
           <button
             onClick={handleDelete}
             className="bg-red-100 text-red-700 px-4 py-2 rounded-lg transition-colors font-medium"
