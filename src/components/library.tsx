@@ -4,7 +4,6 @@ import LibraryHeader from './libraryHeader';
 import PieceCard from './PieceCard';
 import BoardCard from './BoardCard';
 import { Id } from '@/convex/_generated/dataModel';
-// Remove this import since we'll define the layout type inline
 
 interface PieceType {
   _id: Id<'piece_types'>;

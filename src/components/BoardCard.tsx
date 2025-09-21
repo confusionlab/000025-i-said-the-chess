@@ -70,14 +70,6 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
         <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
           {board.name}
         </h3>
-        <span className="text-xs bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 px-2 py-1 rounded-full">
-          {board.size.rows}×{board.size.cols}
-        </span>
-      </div>
-
-      {/* Additional Info */}
-      <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-        {board.layout.length} pieces
       </div>
     </div>
   );
