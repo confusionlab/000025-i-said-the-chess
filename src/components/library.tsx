@@ -9,12 +9,14 @@ import { Id } from '@/convex/_generated/dataModel';
 import PieceBuilder from './PieceBuilder';
 import PieceCard from './PieceCard';
 import PieceDetails from './PieceDetails';
+import LibraryHeader from './libraryHeader';
 
-interface PiecesLibraryProps {
+interface libraryProps {
+  title: string;
   className?: string;
 }
 
-const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
+const library: React.FC<libraryProps> = ({ title, className }) => {
   const [selectedPieceId, setSelectedPieceId] =
     useState<Id<'piece_types'> | null>(null);
   const [showBuilder, setShowBuilder] = useState(false);
@@ -54,9 +56,7 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
       <PieceBuilder
         pieceId={editingPieceId}
         onClose={handleCloseBuilder}
-        onSave={() => {
-          handleCloseBuilder();
-        }}
+        onSave={handleCloseBuilder}
       />
     );
   }
@@ -74,26 +74,11 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
   return (
     <div className={className}>
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
-            Your Pieces
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Create and manage custom chess pieces
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Create New Button */}
-          <button
-            onClick={handleCreateNew}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-          >
-            Create New Piece
-          </button>
-        </div>
-      </div>
+      <LibraryHeader
+        title={title}
+        onAction={handleCreateNew}
+        actionLabel="Create New Piece"
+      ></LibraryHeader>
 
       {/* Pieces Grid */}
       {pieces && pieces.length > 0 ? (
@@ -129,4 +114,4 @@ const PiecesLibrary: React.FC<PiecesLibraryProps> = ({ className }) => {
   );
 };
 
-export default PiecesLibrary;
+export default library;
