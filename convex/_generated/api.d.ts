@@ -19,8 +19,6 @@ import type * as effects from "../effects.js";
 import type * as featureFlags from "../featureFlags.js";
 import type * as gameStates from "../gameStates.js";
 import type * as pieces from "../pieces.js";
-import type * as seedEffects from "../seedEffects.js";
-import type * as seedPieces from "../seedPieces.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -37,8 +35,6 @@ declare const fullApi: ApiFromModules<{
   featureFlags: typeof featureFlags;
   gameStates: typeof gameStates;
   pieces: typeof pieces;
-  seedEffects: typeof seedEffects;
-  seedPieces: typeof seedPieces;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,
