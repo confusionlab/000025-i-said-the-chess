@@ -443,7 +443,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                     <PieceImage
                       pieceTypeId={pieceTypeId as any}
                       color={piece.color as 'white' | 'black'}
-                      size="large"
                     />
                   </div>
                 </foreignObject>

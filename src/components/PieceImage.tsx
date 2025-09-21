@@ -9,7 +9,6 @@ import { Id } from '@/convex/_generated/dataModel';
 interface PieceImageProps {
   pieceTypeId: Id<'piece_types'>;
   color: 'white' | 'black';
-  size?: 'small' | 'medium' | 'large' | 'fill';
   className?: string;
   fallbackSymbol?: string;
 }
@@ -17,7 +16,6 @@ interface PieceImageProps {
 const PieceImage: React.FC<PieceImageProps> = ({
   pieceTypeId,
   color,
-  size = 'medium',
   className = '',
   fallbackSymbol,
 }) => {
@@ -27,13 +25,8 @@ const PieceImage: React.FC<PieceImageProps> = ({
     piece?.art_asset_id ? { id: piece.art_asset_id } : 'skip'
   );
 
-  // Size mappings
-  const sizeClasses = {
-    small: 'w-6 h-6 text-lg',
-    medium: 'w-8 h-8 text-2xl',
-    large: 'w-12 h-12 text-4xl',
-    fill: 'w-full h-full text-4xl',
-  };
+  // Always use full size
+  const containerClass = 'w-full h-full text-4xl';
 
   // Fallback symbols for different piece types
   const getFallbackSymbol = (pieceName: string, color: 'white' | 'black') => {
@@ -61,7 +54,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
 
     return (
       <div
-        className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
+        className={`${containerClass} ${className} relative flex items-center justify-center`}
       >
         {/* Background circle */}
         <img
@@ -73,7 +66,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={imageUrl}
           alt={`${color} ${piece.name}`}
-          className="max-h-full max-w-full object-contain relative z-10"
+          className="max-h-full max-w-full object-contain rounded-full relative z-10"
           onError={e => {
             // Fallback to symbol if image fails to load
             const target = e.target as HTMLImageElement;
@@ -83,7 +76,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
           }}
         />
         <div
-          className={`${sizeClasses[size]} hidden items-center justify-center absolute inset-0 z-20`}
+          className={`${containerClass} hidden items-center justify-center absolute inset-0 z-20`}
           style={{ display: 'none' }}
         >
           <span>{getFallbackSymbol(piece.name, color)}</span>
@@ -99,7 +92,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
 
     return (
       <div
-        className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
+        className={`${containerClass} ${className} relative flex items-center justify-center`}
       >
         {/* Background circle */}
         <img
@@ -121,7 +114,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
 
   return (
     <div
-      className={`${sizeClasses[size]} ${className} relative flex items-center justify-center`}
+      className={`${containerClass} ${className} relative flex items-center justify-center`}
     >
       {/* Background circle */}
       <img
