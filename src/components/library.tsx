@@ -70,7 +70,7 @@ const Library = <T extends 'pieces' | 'boards'>({
             {/* {type} Grid */}
             {items && items.length > 0 ? (
               <div
-                className="grid gap-4"
+                className="grid gap-4 justify-items-center"
                 style={{
                   gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
                 }}

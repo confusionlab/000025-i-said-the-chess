@@ -35,8 +35,8 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
       </div>
 
       {/* Piece Info */}
-      <div className="flex flex-col items-center justify-center gap-1">
-        <h3 className="font-medium text-gray-900 truncate text-sm">
+      <div className="flex flex-col items-center justify-center gap-1 w-full">
+        <h3 className="font-medium text-gray-900 truncate text-sm w-full text-center">
           {piece.name}
         </h3>
         {piece.is_king && (
