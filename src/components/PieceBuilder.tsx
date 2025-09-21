@@ -625,7 +625,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                       .fill(0)
                                       .map(() => Array(5).fill(0)),
                                   }
-                                : {}),
+                                : { captureMove: undefined }),
                             }))
                           }
                           className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"

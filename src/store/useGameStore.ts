@@ -39,6 +39,7 @@ export interface GamePiece {
     infiniteRays: boolean;
     canJump: boolean;
     firstMove?: number[][];
+    captureMove?: number[][];
   };
   art_asset_id?: Id<'assets'>;
   effect_triggers: string[];
@@ -237,9 +238,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     // Get piece type information for logging
-    const pieceRule = state.gameCoreState.rules.pieceRules.get(
-      piece.toUpperCase()
-    );
+    const { pieceTypeId } = decodePiece(piece);
+    const pieceRule = state.gameCoreState.rules.pieceRules.get(pieceTypeId);
     const pieceType = pieceRule?.name || 'Unknown';
     console.log(`Square ${square} clicked - piece: ${piece} (${pieceType})`);
 
@@ -439,6 +439,7 @@ function buildRulesFromBoard(
         infiniteRays: piece.movement.infiniteRays,
         canJump: piece.movement.canJump,
         firstMove: piece.movement.firstMove,
+        captureMove: piece.movement.captureMove,
       },
       isKing: piece.is_king,
       canPromote: true,

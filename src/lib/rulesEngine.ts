@@ -645,7 +645,7 @@ function generatePieceMoves(
   const movementPattern = pieceRule.movement.pattern;
   const capturePattern = pieceRule.movement.captureMove;
 
-  // Generate moves from movement pattern
+  // Generate moves from movement pattern (for empty squares)
   const movementMoves = generateMovesFromPattern(
     position,
     fromSquare,
@@ -656,7 +656,7 @@ function generatePieceMoves(
     false // not capture moves
   );
 
-  // Generate moves from capture pattern if it exists
+  // Generate moves from capture pattern if it exists (for squares with pieces)
   const captureMoves = capturePattern
     ? generateMovesFromPattern(
         position,
