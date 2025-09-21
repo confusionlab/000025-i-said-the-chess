@@ -11,9 +11,10 @@ import BoardDetails from './BoardDetails';
 
 interface BoardsLibraryProps {
   className?: string;
+  onPlay?: (boardId: Id<'boards'>) => void;
 }
 
-const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
+const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
@@ -69,6 +70,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           boardId={selectedBoardId}
           onClose={handleCloseDetails}
           onEdit={handleEditBoard}
+          onPlay={onPlay}
         />
       </div>
     );
@@ -79,9 +81,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-800">
-            Your Boards
-          </h2>
+          <h2 className="text-2xl font-semibold text-gray-800">Your Boards</h2>
           <p className="text-gray-600 mt-1">
             {boards ? `${boards.length} boards` : 'Loading...'}
           </p>
@@ -150,9 +150,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
 
                 {/* Board Info */}
                 <div>
-                  <h3 className="font-medium text-gray-900">
-                    {board.name}
-                  </h3>
+                  <h3 className="font-medium text-gray-900">{board.name}</h3>
                 </div>
               </div>
             </div>

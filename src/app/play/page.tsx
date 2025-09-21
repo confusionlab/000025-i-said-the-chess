@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 import BoardSelector from '@/components/BoardSelector';
 import GameInterface from '@/components/GameInterface';
@@ -9,10 +10,20 @@ import { Id } from '@/convex/_generated/dataModel';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function PlayPage() {
+  const searchParams = useSearchParams();
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
   const [showBoardSelector, setShowBoardSelector] = useState(true);
+
+  // Check for board parameter in URL
+  useEffect(() => {
+    const boardParam = searchParams.get('board');
+    if (boardParam) {
+      setSelectedBoardId(boardParam as Id<'boards'>);
+      setShowBoardSelector(false);
+    }
+  }, [searchParams]);
 
   const handleBoardSelected = (boardId: Id<'boards'>) => {
     setSelectedBoardId(boardId);

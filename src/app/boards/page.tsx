@@ -47,6 +47,11 @@ export default function BoardsPage() {
     setSelectedBoardId(null);
   };
 
+  const handlePlayBoard = (boardId: Id<'boards'>) => {
+    // Navigate to play page with the selected board
+    window.location.href = `/play?board=${boardId}`;
+  };
+
   if (showBuilder) {
     return (
       <div className="min-h-screen bg-background">
@@ -72,6 +77,7 @@ export default function BoardsPage() {
               boardId={selectedBoardId}
               onClose={handleCloseDetails}
               onEdit={handleEditBoard}
+              onPlay={handlePlayBoard}
             />
           </main>
         </div>

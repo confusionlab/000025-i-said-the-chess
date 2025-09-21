@@ -13,12 +13,14 @@ interface BoardDetailsProps {
   boardId: Id<'boards'>;
   onClose: () => void;
   onEdit: (boardId: Id<'boards'>) => void;
+  onPlay?: (boardId: Id<'boards'>) => void;
 }
 
 const BoardDetails: React.FC<BoardDetailsProps> = ({
   boardId,
   onClose,
   onEdit,
+  onPlay,
 }) => {
   const board = useQuery(api.boards.get, { id: boardId });
   const pieces = useQuery(api.pieces.list);
@@ -178,9 +180,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
               />
             </svg>
           </button>
-          <h2 className="text-2xl font-semibold text-gray-800">
-            {board.name}
-          </h2>
+          <h2 className="text-2xl font-semibold text-gray-800">{board.name}</h2>
           <div className="flex items-center gap-2">
             <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
               {board.size.rows}×{board.size.cols}
@@ -194,6 +194,14 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         </div>
 
         <div className="flex gap-3">
+          {onPlay && (
+            <button
+              onClick={() => onPlay(boardId)}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            >
+              Play
+            </button>
+          )}
           <button
             onClick={handleDelete}
             className="bg-red-100 text-red-700 px-4 py-2 rounded-lg transition-colors font-medium"
@@ -236,33 +244,25 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 <div className="text-2xl font-bold text-gray-900">
                   {stats.totalPieces}
                 </div>
-                <div className="text-sm text-gray-600">
-                  Total Pieces
-                </div>
+                <div className="text-sm text-gray-600">Total Pieces</div>
               </div>
               <div className="bg-gray-50 rounded-lg p-4">
                 <div className="text-2xl font-bold text-gray-900">
                   {stats.kings}
                 </div>
-                <div className="text-sm text-gray-600">
-                  Kings
-                </div>
+                <div className="text-sm text-gray-600">Kings</div>
               </div>
               <div className="bg-gray-50 rounded-lg p-4">
                 <div className="text-2xl font-bold text-blue-600">
                   {stats.whitePieces}
                 </div>
-                <div className="text-sm text-gray-600">
-                  White Pieces
-                </div>
+                <div className="text-sm text-gray-600">White Pieces</div>
               </div>
               <div className="bg-gray-50 rounded-lg p-4">
                 <div className="text-2xl font-bold text-gray-800">
                   {stats.blackPieces}
                 </div>
-                <div className="text-sm text-gray-600">
-                  Black Pieces
-                </div>
+                <div className="text-sm text-gray-600">Black Pieces</div>
               </div>
             </div>
           </div>
@@ -278,9 +278,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
             <div className="space-y-3">
               <div className="flex justify-between">
                 <span className="text-gray-600">Name:</span>
-                <span className="text-gray-900 font-medium">
-                  {board.name}
-                </span>
+                <span className="text-gray-900 font-medium">{board.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Size:</span>
@@ -289,25 +287,19 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">
-                  Total Squares:
-                </span>
+                <span className="text-gray-600">Total Squares:</span>
                 <span className="text-gray-900 font-medium">
                   {board.size.rows * board.size.cols}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">
-                  Occupied Squares:
-                </span>
+                <span className="text-gray-600">Occupied Squares:</span>
                 <span className="text-gray-900 font-medium">
                   {stats.totalPieces}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">
-                  Empty Squares:
-                </span>
+                <span className="text-gray-600">Empty Squares:</span>
                 <span className="text-gray-900 font-medium">
                   {board.size.rows * board.size.cols - stats.totalPieces}
                 </span>
@@ -328,13 +320,9 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
-                    <span className="text-gray-700">
-                      {pieceName}
-                    </span>
+                    <span className="text-gray-700">{pieceName}</span>
                   </div>
-                  <span className="text-gray-900 font-medium">
-                    {count}
-                  </span>
+                  <span className="text-gray-900 font-medium">{count}</span>
                 </div>
               ))}
             </div>
@@ -395,21 +383,24 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
       {/* Piece List */}
       <div>
-        <h3 className="text-lg font-medium text-gray-900 mb-3">
-          Piece Layout
-        </h3>
+        <h3 className="text-lg font-medium text-gray-900 mb-3">Piece Layout</h3>
         {renderPieceList()}
       </div>
 
       {/* Actions */}
       <div className="flex justify-between pt-6 border-t border-gray-200">
-        <button
-          onClick={onClose}
-          className="text-gray-600 transition-colors"
-        >
+        <button onClick={onClose} className="text-gray-600 transition-colors">
           Back to Boards Library
         </button>
         <div className="flex gap-3">
+          {onPlay && (
+            <button
+              onClick={() => onPlay(boardId)}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            >
+              Play Board
+            </button>
+          )}
           <button
             onClick={handleDelete}
             className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg transition-colors font-medium"
