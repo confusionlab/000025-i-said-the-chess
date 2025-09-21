@@ -201,11 +201,13 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             onSquareClick?.(square);
           }
         },
-        onDoubleTap: square => {
-          if (square) {
-            onSquareDoubleTap?.(square);
-          }
-        },
+        ...(onSquareDoubleTap
+          ? {
+              onDoubleTap: (square: string | null) => {
+                if (square) onSquareDoubleTap(square);
+              },
+            }
+          : {}),
         onLongPress: square => {
           if (square) {
             onSquareLongPress?.(square);
@@ -324,53 +326,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   );
 
   // Touch event handlers for fallback
-  const handleTouchStart = useCallback(
-    (event: React.TouchEvent) => {
-      event.preventDefault();
-      const touch = event.touches[0];
-      if (touch) {
-        const square = getSquareFromCoords(touch.clientX, touch.clientY);
-        interactionManagerRef.current?.handlePointerStart(event, square);
-      }
-    },
-    [getSquareFromCoords]
-  );
-
-  const handleTouchMove = useCallback(
-    (event: React.TouchEvent) => {
-      event.preventDefault();
-      const touch = event.touches[0];
-      if (touch) {
-        const square = getSquareFromCoords(touch.clientX, touch.clientY);
-        interactionManagerRef.current?.handlePointerMove(event, square);
-      }
-    },
-    [getSquareFromCoords]
-  );
-
-  const handleTouchEnd = useCallback(
-    (event: React.TouchEvent) => {
-      event.preventDefault();
-      const touch = event.changedTouches[0];
-      if (touch) {
-        const square = getSquareFromCoords(touch.clientX, touch.clientY);
-        interactionManagerRef.current?.handlePointerEnd(event, square);
-      }
-    },
-    [getSquareFromCoords]
-  );
-
-  const handleTouchCancel = useCallback(
-    (event: React.TouchEvent) => {
-      event.preventDefault();
-      const touch = event.changedTouches[0];
-      if (touch) {
-        const square = getSquareFromCoords(touch.clientX, touch.clientY);
-        interactionManagerRef.current?.handlePointerCancel(event, square);
-      }
-    },
-    [getSquareFromCoords]
-  );
+  // Touch-specific handlers were removed in favor of unified pointer events
 
   // 60fps render loop
   const renderFrame = useCallback(
@@ -429,10 +385,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchCancel}
+        // Rely on unified pointer events; touch handlers not needed and can cause duplicates
         style={{
           cursor: 'pointer',
           userSelect: 'none',

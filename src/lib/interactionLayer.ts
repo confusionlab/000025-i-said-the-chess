@@ -201,45 +201,50 @@ export class InteractionManager {
         movedDistance <= this.config.longPressThreshold;
 
       if (isTapCandidate) {
-        // Double-tap check
-        if (this.state.lastTap) {
-          const timeDiff =
-            pointerEvent.timestamp - this.state.lastTap.timestamp;
-          const distance = this.getDistance(this.state.lastTap, pointerEvent);
-
-          if (
-            timeDiff <= this.config.doubleTapDelay &&
-            distance <= this.config.doubleTapThreshold
-          ) {
-            if (this.state.tapTimeout) {
-              clearTimeout(this.state.tapTimeout);
-              this.state.tapTimeout = null;
-            }
-            this.callbacks.onDoubleTap?.(square);
-            this.state.lastTap = null; // consume taps
-            // Do not call onPointerEnd in double-tap case
-            // Drag state will be reset below
-            this.state.isDragging = false;
-            this.state.dragStartPos = null;
-            return;
-          }
-        }
-
-        // Schedule single tap after the double-tap window
-        if (this.state.tapTimeout) {
-          clearTimeout(this.state.tapTimeout);
-          this.state.tapTimeout = null;
-        }
-        this.state.lastTap = {
-          x: pointerEvent.x,
-          y: pointerEvent.y,
-          timestamp: pointerEvent.timestamp,
-        };
-        this.state.tapTimeout = window.setTimeout(() => {
+        // If no double-tap handler is provided, fire onTap immediately
+        if (!this.callbacks.onDoubleTap) {
           this.callbacks.onTap?.(square);
-          this.state.tapTimeout = null;
-          this.state.lastTap = null;
-        }, this.config.doubleTapDelay);
+        } else {
+          // Double-tap check
+          if (this.state.lastTap) {
+            const timeDiff =
+              pointerEvent.timestamp - this.state.lastTap.timestamp;
+            const distance = this.getDistance(this.state.lastTap, pointerEvent);
+
+            if (
+              timeDiff <= this.config.doubleTapDelay &&
+              distance <= this.config.doubleTapThreshold
+            ) {
+              if (this.state.tapTimeout) {
+                clearTimeout(this.state.tapTimeout);
+                this.state.tapTimeout = null;
+              }
+              this.callbacks.onDoubleTap?.(square);
+              this.state.lastTap = null; // consume taps
+              // Do not call onPointerEnd in double-tap case
+              // Drag state will be reset below
+              this.state.isDragging = false;
+              this.state.dragStartPos = null;
+              return;
+            }
+          }
+
+          // Schedule single tap after the double-tap window
+          if (this.state.tapTimeout) {
+            clearTimeout(this.state.tapTimeout);
+            this.state.tapTimeout = null;
+          }
+          this.state.lastTap = {
+            x: pointerEvent.x,
+            y: pointerEvent.y,
+            timestamp: pointerEvent.timestamp,
+          };
+          this.state.tapTimeout = window.setTimeout(() => {
+            this.callbacks.onTap?.(square);
+            this.state.tapTimeout = null;
+            this.state.lastTap = null;
+          }, this.config.doubleTapDelay);
+        }
       }
     }
 
