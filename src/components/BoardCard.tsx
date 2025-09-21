@@ -48,10 +48,7 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
   }, [board.layout]);
 
   return (
-    <div
-      onClick={onView}
-      className="bg-white rounded-lg border border-gray-200 transition-colors cursor-pointer group p-4 w-48 h-60"
-    >
+    <div onClick={onView} className="cursor-pointer group p-4 w-48 h-60">
       {/* Board Visual */}
       <div className="w-full aspect-square bg-gray-50 rounded-lg flex items-center justify-center mb-2 transition-colors overflow-hidden">
         <div className="scale-[0.3] origin-center">

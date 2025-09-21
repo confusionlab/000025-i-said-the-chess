@@ -28,7 +28,7 @@ interface PieceCardProps {
 
 const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
-    <div onClick={onView} className="bg-white cursor-pointer p-2 w-24 h-32">
+    <div onClick={onView} className="cursor-pointer p-2 w-24 h-32">
       {/* Piece Visual */}
       <PieceImage pieceTypeId={piece._id} color="white" />
 

@@ -2,14 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 
 interface BackButtonProps {
   href?: string;
   className?: string;
 }
 
-export default function BackButton({ href, className = '' }: BackButtonProps) {
+export default function BackButton({ href }: BackButtonProps) {
   const router = useRouter();
 
   const handleClick = () => {
@@ -21,13 +20,8 @@ export default function BackButton({ href, className = '' }: BackButtonProps) {
   };
 
   return (
-    <Button
-      variant="outline"
-      onClick={handleClick}
-      className={`flex items-center gap-2 ${className}`}
-    >
-      <ArrowLeft className="h-4 w-4" />
-      Back
+    <Button onClick={handleClick} className={`cursor-pointer`}>
+      <img src="/assets/home.png" alt="Back" className="w-6 h-6 object-cover" />
     </Button>
   );
 }
