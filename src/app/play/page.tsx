@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 
 import BoardSelector from '@/components/BoardSelector';
 import GameInterface from '@/components/GameInterface';
+import BackButton from '@/components/BackButton';
 import { Id } from '@/convex/_generated/dataModel';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -26,6 +27,9 @@ export default function PlayPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
+        <div className="mb-6">
+          <BackButton />
+        </div>
         <header className="text-center mb-8">
           <h1 className="text-4xl font-bold text-amber-800 dark:text-amber-200 mb-4">
             Play Chess
