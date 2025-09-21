@@ -119,7 +119,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             <h3 className="text-lg font-medium text-gray-900 mb-3">
               Visual Preview
             </h3>
-            <div className="w-full h-48 bg-gray-50 rounded-lg flex items-center justify-center">
+            <div className="w-full h-48 bg-gray-50 flex items-center justify-center overflow-hidden">
               <PieceImage
                 pieceTypeId={piece._id}
                 color="white"
