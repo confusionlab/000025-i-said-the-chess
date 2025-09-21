@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Beattle';
+  src: url('/assets/beattle-webfont.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     /* Base colors */
@@ -43,7 +51,8 @@
     background-repeat: repeat;
     background-size: initial;
     color: hsl(var(--foreground));
-    font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+    font-family:
+      'Beattle', var(--font-geist-sans), Arial, Helvetica, sans-serif;
   }
 
   /* Override bg-background to be transparent so felt-paper shows through */
