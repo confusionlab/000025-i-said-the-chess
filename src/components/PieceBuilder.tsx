@@ -8,7 +8,6 @@ import { Id } from '@/convex/_generated/dataModel';
 import { ProcessedAsset } from '@/lib/assetManager';
 import { TintingOptions } from '@/lib/tintingEngine';
 
-
 import AssetUploader from './AssetUploader';
 import EffectsTab from './EffectsTab';
 
@@ -36,6 +35,7 @@ interface MovementPattern {
   infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
   canJump: boolean;
   firstMove?: number[][];
+  captureMove?: number[][];
 }
 
 const PieceBuilder: React.FC<PieceBuilderProps> = ({
@@ -131,6 +131,26 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       return {
         ...prev,
         firstMove: newFirstMove,
+      };
+    });
+  }, []);
+
+  const toggleCaptureMoveSquare = useCallback((row: number, col: number) => {
+    setMovement(prev => {
+      const captureMove =
+        prev.captureMove ||
+        Array(5)
+          .fill(null)
+          .map(() => Array(5).fill(0));
+      const newCaptureMove = captureMove.map((patternRow, rowIndex) =>
+        patternRow.map((cell, colIndex) =>
+          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
+        )
+      );
+
+      return {
+        ...prev,
+        captureMove: newCaptureMove,
       };
     });
   }, []);
@@ -469,6 +489,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       )}
                     </div>
                   )}
+
+                  {movement.captureMove && (
+                    <div className="mt-6">
+                      {renderMovementGrid(
+                        movement.captureMove,
+                        toggleCaptureMoveSquare,
+                        'Capture Pattern'
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Movement Options */}
@@ -572,6 +602,35 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                           className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                         />
                       </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Special Capture Pattern
+                          </label>
+                          <p className="text-xs text-gray-500 dark:text-gray-500">
+                            Has different movement pattern for capturing pieces
+                            (separate from normal movement)
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={!!movement.captureMove}
+                          onChange={e =>
+                            setMovement(prev => ({
+                              ...prev,
+                              ...(e.target.checked
+                                ? {
+                                    captureMove: Array(5)
+                                      .fill(0)
+                                      .map(() => Array(5).fill(0)),
+                                  }
+                                : {}),
+                            }))
+                          }
+                          className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -608,6 +667,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         <p>
                           <strong>First Move:</strong>{' '}
                           {movement.firstMove ? 'Special' : 'Normal'}
+                        </p>
+                        <p>
+                          <strong>Capture Pattern:</strong>{' '}
+                          {movement.captureMove
+                            ? 'Special'
+                            : 'Same as Movement'}
                         </p>
                       </div>
                     </div>

@@ -33,6 +33,7 @@ export const create = mutation({
       infiniteRays: v.array(v.boolean()), // 8-element array for each direction
       canJump: v.boolean(),
       firstMove: v.optional(v.array(v.array(v.number()))),
+      captureMove: v.optional(v.array(v.array(v.number()))), // 5x5 grid pattern for captures
     }),
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),
@@ -54,6 +55,7 @@ export const update = mutation({
         infiniteRays: v.array(v.boolean()), // 8-element array for each direction
         canJump: v.boolean(),
         firstMove: v.optional(v.array(v.array(v.number()))),
+        captureMove: v.optional(v.array(v.array(v.number()))), // 5x5 grid pattern for captures
       })
     ),
     art_asset_id: v.optional(v.id('assets')),

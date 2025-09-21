@@ -68,6 +68,7 @@ export interface PieceRule {
     infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
     canJump: boolean;
     firstMove?: number[][];
+    captureMove?: number[][]; // 5x5 grid pattern for captures (separate from movement)
   };
   isKing: boolean;
   canPromote: boolean;
@@ -233,17 +234,29 @@ function isValidPieceMovement(
   const originalDeltaRow = toCoords.row - fromCoords.row;
   const originalDeltaCol = toCoords.col - fromCoords.col;
 
-  // Note: direction vectors will be computed later depending on jump/non-jump logic
-
   // Check if this piece has moved before for firstMove pattern validation
   const pieceIdentifier = getPieceIdentifier(piece);
   const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
 
-  // Get pattern for validation - use firstMove pattern if available and it's the first move
-  const pattern =
+  // Get movement pattern - use firstMove pattern if available and it's the first move
+  const movementPattern =
     isFirstMove && pieceRule.movement.firstMove
       ? pieceRule.movement.firstMove
       : pieceRule.movement.pattern;
+
+  // Check if destination has a piece (capture scenario)
+  const destinationPiece = position.board[toCoords.row]?.[toCoords.col];
+  const isCapture = !!destinationPiece;
+
+  // Determine which pattern to use based on capture scenario
+  let patternToUse: number[][];
+  if (isCapture && pieceRule.movement.captureMove) {
+    // Use capture pattern if available and this is a capture
+    patternToUse = pieceRule.movement.captureMove;
+  } else {
+    // Use movement pattern for non-captures or when no capture pattern is defined
+    patternToUse = movementPattern;
+  }
 
   // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
   if (pieceRule.movement.canJump) {
@@ -259,7 +272,7 @@ function isValidPieceMovement(
     ) {
       return false;
     }
-    return pattern[targetPatternRow]?.[targetPatternCol] === 1;
+    return patternToUse[targetPatternRow]?.[targetPatternCol] === 1;
   }
 
   // Non-jumpers: first ensure the direction is allowed at distance 1
@@ -279,7 +292,7 @@ function isValidPieceMovement(
   ) {
     return false;
   }
-  if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
+  if (patternToUse[directionPatternRow]?.[directionPatternCol] === 0) {
     return false;
   }
 
@@ -304,7 +317,7 @@ function isValidPieceMovement(
   ) {
     return false;
   }
-  if (pattern[targetPatternRow]?.[targetPatternCol] !== 1) {
+  if (patternToUse[targetPatternRow]?.[targetPatternCol] !== 1) {
     return false;
   }
   return !isPathBlocked(position, move.from, move.to);
@@ -446,7 +459,8 @@ function canAttackSquare(
     deltaRow = -deltaRow;
   }
 
-  const pattern = pieceRule.movement.pattern;
+  // For attack validation, use capture pattern if available, otherwise use movement pattern
+  const pattern = pieceRule.movement.captureMove || pieceRule.movement.pattern;
 
   // Jumpers: destination must be explicitly allowed in pattern (no adjacency requirement)
   if (pieceRule.movement.canJump) {
@@ -627,9 +641,57 @@ function generatePieceMoves(
     );
   }
 
+  // Get movement pattern
+  const movementPattern = pieceRule.movement.pattern;
+  const capturePattern = pieceRule.movement.captureMove;
+
+  // Generate moves from movement pattern
+  const movementMoves = generateMovesFromPattern(
+    position,
+    fromSquare,
+    pieceRule,
+    rules,
+    movementPattern,
+    isBlack,
+    false // not capture moves
+  );
+
+  // Generate moves from capture pattern if it exists
+  const captureMoves = capturePattern
+    ? generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        capturePattern,
+        isBlack,
+        true // capture moves
+      )
+    : [];
+
+  // Combine and deduplicate moves
+  const allMoves = new Set([...movementMoves, ...captureMoves]);
+  return Array.from(allMoves);
+}
+
+/**
+ * Generate moves from a specific pattern
+ */
+function generateMovesFromPattern(
+  position: Position,
+  fromSquare: string,
+  pieceRule: PieceRule,
+  rules: GameRules,
+  pattern: number[][],
+  isBlack: boolean,
+  isCapturePattern: boolean
+): string[] {
+  const fromCoords = squareToCoords(fromSquare);
+  const possibleMoves: string[] = [];
+
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
-      if (pieceRule.movement.pattern[row]?.[col] === 1) {
+      if (pattern[row]?.[col] === 1) {
         let deltaRow = row - 2;
         const deltaCol = col - 2;
 
@@ -663,10 +725,22 @@ function generatePieceMoves(
             currentCol < rules.boardSize.cols
           ) {
             const toSquare = coordsToSquare(currentRow, currentCol);
+            const destinationPiece = position.board[currentRow]?.[currentCol];
+            const hasPiece = !!destinationPiece;
+
+            // Apply capture pattern logic
+            if (isCapturePattern && !hasPiece) {
+              // Capture pattern but no piece to capture - skip this move
+              break;
+            } else if (!isCapturePattern && hasPiece) {
+              // Movement pattern but there's a piece - skip this move
+              break;
+            }
+
             possibleMoves.push(toSquare);
 
             // Stop if we hit a piece (but include the capture square)
-            if (position.board[currentRow]?.[currentCol] !== null) {
+            if (hasPiece) {
               break;
             }
 
@@ -685,6 +759,18 @@ function generatePieceMoves(
             toCol < rules.boardSize.cols
           ) {
             const toSquare = coordsToSquare(toRow, toCol);
+            const destinationPiece = position.board[toRow]?.[toCol];
+            const hasPiece = !!destinationPiece;
+
+            // Apply capture pattern logic
+            if (isCapturePattern && !hasPiece) {
+              // Capture pattern but no piece to capture - skip this move
+              continue;
+            } else if (!isCapturePattern && hasPiece) {
+              // Movement pattern but there's a piece - skip this move
+              continue;
+            }
+
             possibleMoves.push(toSquare);
           }
         }
@@ -705,80 +791,54 @@ function generatePieceMovesWithFirstMove(
   rules: GameRules
 ): string[] {
   const fromCoords = squareToCoords(fromSquare);
-  const possibleMoves: string[] = [];
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
 
   if (!piece) {
-    return possibleMoves;
+    return [];
   }
 
   const { color } = decodePiece(piece);
-  const isWhite = color === 'white';
+  const isBlack = color === 'black';
 
   // Check if this piece has moved before using per-piece tracking
   const pieceIdentifier = getPieceIdentifier(piece);
   const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
 
   // Use firstMove pattern if it's the first move, otherwise use normal pattern
-  const patternToUse =
+  const movementPattern =
     isFirstMove && pieceRule.movement.firstMove
       ? pieceRule.movement.firstMove
       : pieceRule.movement.pattern;
 
-  // Generate moves based on the appropriate pattern
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 5; col++) {
-      if (patternToUse[row]?.[col] === 1) {
-        let deltaRow = row - 2;
-        const deltaCol = col - 2;
+  const capturePattern = pieceRule.movement.captureMove;
 
-        // For black pieces, invert the row direction
-        if (!isWhite) {
-          deltaRow = -deltaRow;
-        }
+  // Generate moves from movement pattern
+  const movementMoves = generateMovesFromPattern(
+    position,
+    fromSquare,
+    pieceRule,
+    rules,
+    movementPattern,
+    isBlack,
+    false // not capture moves
+  );
 
-        if (pieceRule.movement.infiniteRays) {
-          // Generate moves along the ray
-          let currentRow = fromCoords.row + deltaRow;
-          let currentCol = fromCoords.col + deltaCol;
+  // Generate moves from capture pattern if it exists
+  const captureMoves = capturePattern
+    ? generateMovesFromPattern(
+        position,
+        fromSquare,
+        pieceRule,
+        rules,
+        capturePattern,
+        isBlack,
+        true // capture moves
+      )
+    : [];
 
-          while (
-            currentRow >= 0 &&
-            currentRow < rules.boardSize.rows &&
-            currentCol >= 0 &&
-            currentCol < rules.boardSize.cols
-          ) {
-            const toSquare = coordsToSquare(currentRow, currentCol);
-            possibleMoves.push(toSquare);
-
-            // Stop if we hit a piece (but include the capture square)
-            if (position.board[currentRow]?.[currentCol] !== null) {
-              break;
-            }
-
-            currentRow += deltaRow;
-            currentCol += deltaCol;
-          }
-        } else {
-          // Single square move
-          const toRow = fromCoords.row + deltaRow;
-          const toCol = fromCoords.col + deltaCol;
-
-          if (
-            toRow >= 0 &&
-            toRow < rules.boardSize.rows &&
-            toCol >= 0 &&
-            toCol < rules.boardSize.cols
-          ) {
-            const toSquare = coordsToSquare(toRow, toCol);
-            possibleMoves.push(toSquare);
-          }
-        }
-      }
-    }
-  }
-
-  return possibleMoves;
+  // Combine and deduplicate moves
+  const allMoves = new Set([...movementMoves, ...captureMoves]);
+  return Array.from(allMoves);
 }
 
 /**
