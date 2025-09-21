@@ -168,7 +168,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   useEffect(() => {
     if (!interactionManagerRef.current) {
       interactionManagerRef.current = new InteractionManager({
-        dragThreshold: 20, // increased to tolerate small mouse motion
+        dragThreshold: 50, // increased significantly for touch devices to prevent accidental drags
         hoverDelay: 0, // disabled for touch-only
         doubleTapDelay: 300,
         doubleTapThreshold: 20,
@@ -184,7 +184,16 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           // Handle pointer move
         },
         onPointerEnd: (event, square) => {
-          if (!event.isDrag && square) {
+          // Always trigger click on pointer end for touch devices
+          // Only skip if it was a significant drag (not just small finger movement)
+          console.log('Pointer end:', {
+            square,
+            isDrag: event.isDrag,
+            dragDistance: event.dragDistance,
+            isTouch: event.isTouch,
+          });
+          if (square && (!event.isDrag || event.dragDistance < 30)) {
+            console.log('Triggering click for square:', square);
             onSquareClick?.(square);
           }
         },
