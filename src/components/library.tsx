@@ -99,7 +99,7 @@ const Library = <T extends 'pieces' | 'boards'>({
                 </p>
                 <button
                   onClick={onCreateNew}
-                  className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+                  className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
                 >
                   Create Your First {type}
                 </button>

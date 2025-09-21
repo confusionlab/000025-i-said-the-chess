@@ -161,7 +161,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         <div className="flex items-center gap-4">
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            className="p-2 rounded-lg transition-colors"
             title="Back to boards library"
           >
             <svg
@@ -196,13 +196,13 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         <div className="flex gap-3">
           <button
             onClick={handleDelete}
-            className="bg-red-100 dark:bg-red-900 hover:bg-red-200 dark:hover:bg-red-800 text-red-700 dark:text-red-300 px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Delete
           </button>
           <button
             onClick={() => onEdit(boardId)}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Edit Board
           </button>
@@ -405,20 +405,20 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
       <div className="flex justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
         <button
           onClick={onClose}
-          className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+          className="text-gray-600 dark:text-gray-400 transition-colors"
         >
           Back to Boards Library
         </button>
         <div className="flex gap-3">
           <button
             onClick={handleDelete}
-            className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Delete Board
           </button>
           <button
             onClick={() => onEdit(boardId)}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Edit Board
           </button>

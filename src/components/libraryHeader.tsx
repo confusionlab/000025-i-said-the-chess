@@ -39,7 +39,7 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
         <div className="flex items-center gap-4">
           <button
             onClick={onAction}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             {actionLabel}
           </button>

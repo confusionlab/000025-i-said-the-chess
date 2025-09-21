@@ -61,7 +61,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            className="p-2 rounded-lg transition-colors"
           >
             <svg
               className="w-5 h-5"
@@ -87,7 +87,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               <div className="flex items-center gap-4">
                 <button
                   onClick={handleSelectAll}
-                  className="text-sm text-stone-600 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300 font-medium"
+                  className="text-sm text-stone-600 dark:text-stone-400 font-medium"
                 >
                   {pieces && selectedPieces.length === pieces.length
                     ? 'Deselect All'
@@ -118,7 +118,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       className={`relative border-2 rounded-lg p-4 cursor-pointer transition-all duration-200 ${
                         isSelected
                           ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                          : 'border-gray-200 dark:border-gray-700'
                       }`}
                       onClick={() => handlePieceToggle(piece._id)}
                     >
@@ -212,13 +212,13 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+            className="px-4 py-2 text-gray-600 dark:text-gray-400 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-stone-600 hover:bg-stone-700 text-white rounded-lg transition-colors font-medium"
+            className="px-4 py-2 bg-stone-600 text-white rounded-lg transition-colors font-medium"
           >
             Done ({selectedPieces.length})
           </button>

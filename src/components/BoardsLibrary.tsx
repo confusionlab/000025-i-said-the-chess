@@ -90,7 +90,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
         <div className="flex items-center gap-4">
           <button
             onClick={handleCreateNew}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             Create New Board
           </button>
@@ -127,7 +127,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           </p>
           <button
             onClick={handleCreateNew}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
           >
             Create Your First Board
           </button>
@@ -137,7 +137,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className }) => {
           {boards.map(board => (
             <div
               key={board._id}
-              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-shadow cursor-pointer"
+              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 transition-shadow cursor-pointer"
               onClick={() => handleViewBoard(board._id)}
             >
               <div className="space-y-4">

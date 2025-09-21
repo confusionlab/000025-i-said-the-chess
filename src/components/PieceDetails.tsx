@@ -78,7 +78,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         <div className="flex items-center gap-4">
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            className="p-2 rounded-lg transition-colors"
             title="Back to pieces library"
           >
             <svg
@@ -107,7 +107,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
         <button
           onClick={() => onEdit(pieceId)}
-          className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+          className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
         >
           Edit Piece
         </button>
@@ -232,7 +232,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </button>
           <button
             onClick={() => onEdit(pieceId)}
-            className="bg-stone-600 hover:bg-stone-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Edit Piece
           </button>

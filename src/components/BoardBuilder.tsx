@@ -43,7 +43,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black';
   } | null>(null);
-  const [hoveredSquare, setHoveredSquare] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   // Use ref to maintain dragged piece state across re-renders
@@ -167,11 +166,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     }
   }, []);
 
-  // Handle square hover (guard to avoid redundant state updates)
-  const handleSquareHover = useCallback((square: string | null) => {
-    setHoveredSquare(prev => (prev === square ? prev : square));
-  }, []);
-
   // Handle piece drag start
   const handlePieceDragStart = useCallback(
     (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
@@ -186,7 +180,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   const clearSelectedPiece = useCallback(() => {
     setDraggedPiece(null);
     draggedPieceRef.current = null;
-    setHoveredSquare(null);
   }, []);
 
   // Handle save
@@ -227,11 +220,9 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   // Get highlighted squares for visual feedback
   const highlightedSquares = React.useMemo(() => {
     const squares: string[] = [];
-    if (hoveredSquare && draggedPieceRef.current) {
-      squares.push(hoveredSquare);
-    }
+    // No hover highlighting for touch-only interface
     return squares;
-  }, [hoveredSquare]);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -379,7 +370,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                     squareSize={48}
                     highlightedSquares={highlightedSquares}
                     onSquareClick={handleSquareClick}
-                    onSquareHover={handleSquareHover}
                     enableAnimations={false}
                   />
                 </div>
@@ -428,7 +418,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                             draggedPiece?.pieceTypeId === piece._id &&
                             draggedPiece?.color === 'white'
                               ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
-                              : 'bg-muted hover:bg-muted/80'
+                              : 'bg-muted'
                           }`}
                           onClick={() =>
                             handlePieceDragStart(piece._id, 'white')
@@ -462,7 +452,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                             draggedPiece?.pieceTypeId === piece._id &&
                             draggedPiece?.color === 'black'
                               ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500'
-                              : 'bg-muted hover:bg-muted/80'
+                              : 'bg-muted'
                           }`}
                           onClick={() =>
                             handlePieceDragStart(piece._id, 'black')

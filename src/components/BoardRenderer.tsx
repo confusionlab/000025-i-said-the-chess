@@ -17,7 +17,7 @@ import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
 import { InteractionManager } from '@/lib/interactionLayer';
 import { coordsToSquare } from '@/lib/serialization';
-import { tintingEngine, TintingOptions } from '@/lib/tintingEngine';
+import { TintingOptions } from '@/lib/tintingEngine';
 
 import styles from './BoardRenderer.module.css';
 import PieceImage from './PieceImage';
@@ -50,7 +50,6 @@ export interface BoardRendererProps {
 
   // Event handlers
   onSquareClick?: (square: string) => void;
-  onSquareHover?: (square: string | null) => void;
   onSquareDoubleTap?: (square: string) => void;
   onSquareLongPress?: (square: string) => void;
   onDragStart?: (square: string) => void;
@@ -83,7 +82,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   selectionColor = '#ff0000',
   pieceTinting,
   onSquareClick,
-  onSquareHover,
   onSquareDoubleTap,
   onSquareLongPress,
   onDragStart,
@@ -171,7 +169,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     if (!interactionManagerRef.current) {
       interactionManagerRef.current = new InteractionManager({
         dragThreshold: 20, // increased to tolerate small mouse motion
-        hoverDelay: 0, // immediate hover
+        hoverDelay: 0, // disabled for touch-only
         doubleTapDelay: 300,
         doubleTapThreshold: 20,
         longPressDelay: 500,
@@ -190,8 +188,8 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             onSquareClick?.(square);
           }
         },
-        onHover: square => {
-          onSquareHover?.(square);
+        onHover: () => {
+          // Disabled for touch-only interface
         },
         onDoubleTap: square => {
           if (square) {
@@ -221,7 +219,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     };
   }, [
     onSquareClick,
-    onSquareHover,
     onSquareDoubleTap,
     onSquareLongPress,
     onDragStart,
@@ -405,40 +402,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   const svgWidth = boardSize.cols * squareSize;
   const svgHeight = boardSize.rows * squareSize;
 
-  // Render pieces with proper symbols and tinting
-  const renderPiece = (piece: string, color: string) => {
-    const pieceMap: Record<string, string> = {
-      K: '♔',
-      Q: '♕',
-      R: '♖',
-      B: '♗',
-      N: '♘',
-      P: '♙',
-      k: '♚',
-      q: '♛',
-      r: '♜',
-      b: '♝',
-      n: '♞',
-      p: '♟',
-    };
-
-    const symbol = pieceMap[piece] || piece;
-
-    // Apply tinting if configured
-    let tintingFilter = '';
-    if (pieceTinting) {
-      const tintingConfig =
-        color === 'white' ? pieceTinting.white : pieceTinting.black;
-      if (tintingConfig?.color) {
-        tintingFilter = tintingEngine.generateCSSFilter(
-          tintingConfig.color,
-          tintingConfig.options || {}
-        );
-      }
-    }
-
-    return { symbol, tintingFilter };
-  };
+  // Note: renderPiece function removed as it was unused
 
   return (
     <div className={styles['boardContainer']}>

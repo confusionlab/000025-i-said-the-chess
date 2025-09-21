@@ -105,7 +105,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
               selectedBoardId === board._id
                 ? 'border-stone-500 bg-stone-50 dark:bg-stone-900/20'
-                : 'border-gray-200 dark:border-gray-700 hover:border-stone-300 dark:hover:border-stone-600'
+                : 'border-gray-200 dark:border-gray-700'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
@@ -175,14 +175,14 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
       <div className="flex justify-end gap-3">
         <button
           onClick={onCancel}
-          className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+          className="px-4 py-2 text-gray-600 dark:text-gray-400 transition-colors"
         >
           Cancel
         </button>
         <button
           onClick={handleStartGame}
           disabled={!selectedBoardId}
-          className="px-6 py-2 bg-stone-600 text-white rounded-lg hover:bg-stone-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+          className="px-6 py-2 bg-stone-600 text-white rounded-lg disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
         >
           Start Game
         </button>
