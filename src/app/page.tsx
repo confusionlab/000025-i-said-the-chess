@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export default function Home() {
   return (
@@ -16,97 +19,89 @@ export default function Home() {
 
         <main className="max-w-4xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            <Link
-              href="/play"
-              className="group bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">♔</span>
-                </div>
-                <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                  Play
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Start a new game with your custom boards and pieces
-                </p>
-              </div>
-            </Link>
+            <Card className="group hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer">
+              <Link href="/play" className="block">
+                <CardHeader className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
+                    <span className="text-2xl">♔</span>
+                  </div>
+                  <CardTitle className="text-2xl">Play</CardTitle>
+                  <CardDescription>
+                    Start a new game with your custom boards and pieces
+                  </CardDescription>
+                </CardHeader>
+              </Link>
+            </Card>
 
-            <Link
-              href="/pieces"
-              className="group bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">♟️</span>
-                </div>
-                <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                  Pieces Library
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Create and manage custom chess pieces with unique movements
-                </p>
-              </div>
-            </Link>
+            <Card className="group hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer">
+              <Link href="/pieces" className="block">
+                <CardHeader className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
+                    <span className="text-2xl">♟️</span>
+                  </div>
+                  <CardTitle className="text-2xl">Pieces Library</CardTitle>
+                  <CardDescription>
+                    Create and manage custom chess pieces with unique movements
+                  </CardDescription>
+                </CardHeader>
+              </Link>
+            </Card>
 
-            <Link
-              href="/boards"
-              className="group bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
-                  <span className="text-2xl">🏁</span>
-                </div>
-                <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                  Boards Library
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Design custom boards with different sizes and piece
-                  arrangements
-                </p>
-              </div>
-            </Link>
+            <Card className="group hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer">
+              <Link href="/boards" className="block">
+                <CardHeader className="text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center">
+                    <span className="text-2xl">🏁</span>
+                  </div>
+                  <CardTitle className="text-2xl">Boards Library</CardTitle>
+                  <CardDescription>
+                    Design custom boards with different sizes and piece
+                    arrangements
+                  </CardDescription>
+                </CardHeader>
+              </Link>
+            </Card>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-lg">
-            <h2 className="text-3xl font-semibold text-gray-800 dark:text-gray-200 mb-6 text-center">
-              Features
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
-                  Custom Pieces
-                </h3>
-                <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                  <li>• Design unique movement patterns</li>
-                  <li>• Upload custom artwork</li>
-                  <li>• Add special effects and abilities</li>
-                  <li>• Configure first-move variations</li>
-                </ul>
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="text-3xl text-center">Features</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
+                    Custom Pieces
+                  </h3>
+                  <ul className="space-y-2 text-muted-foreground">
+                    <li>• Design unique movement patterns</li>
+                    <li>• Upload custom artwork</li>
+                    <li>• Add special effects and abilities</li>
+                    <li>• Configure first-move variations</li>
+                  </ul>
+                </div>
+                <div className="space-y-4">
+                  <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
+                    Custom Boards
+                  </h3>
+                  <ul className="space-y-2 text-muted-foreground">
+                    <li>• Choose any board size</li>
+                    <li>• Drag and drop piece placement</li>
+                    <li>• Set promotion rules</li>
+                    <li>• Validate board configurations</li>
+                  </ul>
+                </div>
               </div>
-              <div className="space-y-4">
-                <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
-                  Custom Boards
-                </h3>
-                <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                  <li>• Choose any board size</li>
-                  <li>• Drag and drop piece placement</li>
-                  <li>• Set promotion rules</li>
-                  <li>• Validate board configurations</li>
-                </ul>
-              </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Admin Link */}
           <div className="text-center mt-8">
-            <Link
-              href="/admin"
-              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-            >
-              Admin Panel
-            </Link>
+            <Button variant="ghost" asChild>
+              <Link href="/admin">
+                Admin Panel
+              </Link>
+            </Button>
           </div>
         </main>
       </div>

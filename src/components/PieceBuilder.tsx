@@ -11,6 +11,13 @@ import { TintingOptions } from '@/lib/tintingEngine';
 import AssetUploader from './AssetUploader';
 import EffectsTab from './EffectsTab';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]
@@ -352,9 +359,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             title="Back to pieces library"
           >
             <svg
@@ -370,107 +378,77 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 d="M15 19l-7-7 7-7"
               />
             </svg>
-          </button>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+          </Button>
+          <h2 className="text-2xl font-semibold">
             {pieceId ? 'Edit Piece' : 'Create New Piece'}
           </h2>
         </div>
 
         <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
-          >
+          <Button variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSave}
             disabled={isUploading}
-            className={`px-4 py-2 rounded-lg transition-colors font-medium ${
-              isUploading
-                ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
-                : 'bg-amber-600 hover:bg-amber-700 text-white'
-            }`}
           >
             {isUploading
               ? 'Uploading Image...'
               : pieceId
                 ? 'Update Piece'
                 : 'Create Piece'}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Basic Info */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-          Basic Information
-        </h3>
+      <Card>
+        <CardHeader>
+          <CardTitle>Basic Information</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="pieceName">Piece Name</Label>
+              <Input
+                id="pieceName"
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Enter piece name"
+                className="mt-2"
+              />
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Piece Name
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Enter piece name"
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-            />
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="isKing"
+                checked={isKing}
+                onCheckedChange={e => setIsKing(!!e)}
+              />
+              <Label
+                htmlFor="isKing"
+                className="text-sm font-medium"
+              >
+                This is a king piece (can be captured to end the game)
+              </Label>
+            </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="isKing"
-              checked={isKing}
-              onChange={e => setIsKing(e.target.checked)}
-              className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 dark:focus:ring-amber-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-            />
-            <label
-              htmlFor="isKing"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              This is a king piece (can be captured to end the game)
-            </label>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-        <div className="border-b border-gray-200 dark:border-gray-700">
-          <nav className="flex space-x-8 px-6">
-            {[
-              { id: 'movement', label: 'Movement' },
-              { id: 'art', label: 'Artwork' },
-              { id: 'effects', label: 'Effects' },
-              { id: 'promotion', label: 'Promotion' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() =>
-                  setActiveTab(tab.id as 'movement' | 'art' | 'effects' | 'promotion')
-                }
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-amber-500 text-amber-600 dark:text-amber-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="p-6">
-          {/* Movement Tab */}
-          {activeTab === 'movement' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <Card>
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'movement' | 'art' | 'effects' | 'promotion')}>
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="movement">Movement</TabsTrigger>
+            <TabsTrigger value="art">Artwork</TabsTrigger>
+            <TabsTrigger value="effects">Effects</TabsTrigger>
+            <TabsTrigger value="promotion">Promotion</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="movement" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* 5x5 Pattern */}
                 <div className="space-y-4">
                   <div>
@@ -689,24 +667,22 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </TabsContent>
 
-          {/* Art Tab */}
-          {activeTab === 'art' && (
-            <div className="space-y-6">
-              <div>
-                <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                  Piece Artwork
-                </h4>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Upload custom artwork for your piece. Supports PNG and SVG
-                  formats with automatic thumbnail generation.
-                </p>
-              </div>
+          <TabsContent value="art" className="space-y-6">
+            <div>
+              <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                Piece Artwork
+              </h4>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Upload custom artwork for your piece. Supports PNG and SVG
+                formats with automatic thumbnail generation.
+              </p>
+            </div>
 
-              {/* Current Asset Display */}
-              {existingAsset && (
-                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+            {/* Current Asset Display */}
+            {existingAsset && (
+              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
                   <div className="flex items-center space-x-4">
                     <div className="w-16 h-16 bg-white dark:bg-gray-700 rounded-lg flex items-center justify-center">
                       {existingAsset.thumb_128_url ? (
@@ -907,16 +883,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             </div>
           )}
 
-          {/* Effects Tab */}
-          {activeTab === 'effects' && (
+          <TabsContent value="effects" className="space-y-6">
             <EffectsTab
               selectedEffects={effectTriggers}
               onEffectsChange={setEffectTriggers}
             />
-          )}
+          </TabsContent>
 
-          {/* Promotion Tab */}
-          {activeTab === 'promotion' && (
+          <TabsContent value="promotion" className="space-y-6">
             <div className="space-y-6">
               <div>
                 <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
@@ -1021,9 +995,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 )}
               </div>
             </div>
-          )}
-        </div>
-      </div>
+          </TabsContent>
+        </Tabs>
+      </Card>
 
       {/* Pieces Library Drawer */}
       <PiecesLibraryDrawer

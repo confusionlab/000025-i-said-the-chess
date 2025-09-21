@@ -7,6 +7,11 @@ import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
 import PieceImage from './PieceImage';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 
 interface BoardBuilderProps {
   boardId?: Id<'boards'> | null;
@@ -202,9 +207,10 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             title="Back to boards library"
           >
             <svg
@@ -220,74 +226,70 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                 d="M15 19l-7-7 7-7"
               />
             </svg>
-          </button>
-          <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+          </Button>
+          <h2 className="text-2xl font-semibold">
             {boardId ? 'Edit Board' : 'Create New Board'}
           </h2>
         </div>
 
         <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg transition-colors font-medium"
-          >
+          <Button variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-          >
+          </Button>
+          <Button onClick={handleSave}>
             {boardId ? 'Update Board' : 'Create Board'}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Validation Errors */}
       {validationErrors.length > 0 && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-          <h3 className="font-medium text-red-900 dark:text-red-100 mb-2">
-            Please fix the following issues:
-          </h3>
-          <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
-            {validationErrors.map((error, index) => (
-              <li key={index}>• {error}</li>
-            ))}
-          </ul>
-        </div>
+        <Card className="border-destructive">
+          <CardHeader>
+            <CardTitle className="text-destructive">
+              Please fix the following issues:
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="text-sm text-destructive space-y-1">
+              {validationErrors.map((error, index) => (
+                <li key={index}>• {error}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Panel - Board Configuration */}
         <div className="lg:col-span-2 space-y-6">
           {/* Basic Info */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-              Board Information
-            </h3>
-            <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Board Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Board Name
-                </label>
-                <input
+                <Label htmlFor="boardName">Board Name</Label>
+                <Input
+                  id="boardName"
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   placeholder="Enter board name..."
+                  className="mt-2"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Board Size
-                </label>
-                <div className="grid grid-cols-2 gap-4">
+                <Label>Board Size</Label>
+                <div className="grid grid-cols-2 gap-4 mt-2">
                   <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                    <Label htmlFor="rows" className="text-xs text-muted-foreground">
                       Rows
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="rows"
                       type="number"
                       min="4"
                       max="12"
@@ -298,14 +300,15 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                           rows: parseInt(e.target.value) || 8,
                         }))
                       }
-                      className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="mt-1"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                    <Label htmlFor="cols" className="text-xs text-muted-foreground">
                       Columns
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="cols"
                       type="number"
                       min="4"
                       max="12"
@@ -316,19 +319,20 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                           cols: parseInt(e.target.value) || 8,
                         }))
                       }
-                      className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className="mt-1"
                     />
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Board Layout */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-              Board Layout
-            </h3>
+          <Card>
+            <CardHeader>
+              <CardTitle>Board Layout</CardTitle>
+            </CardHeader>
+            <CardContent>
             <div className="flex justify-center">
               <div
                 className="grid gap-0 border-2 border-gray-400 dark:border-gray-500"
@@ -345,33 +349,35 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                 )}
               </div>
             </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-4 text-center">
+            <p className="text-sm text-muted-foreground mt-4 text-center">
               Click squares to place pieces. Click again to remove pieces.
             </p>
-          </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Right Panel - Pieces Library */}
         <div className="space-y-6">
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-              Pieces Library
-            </h3>
+          <Card>
+            <CardHeader>
+              <CardTitle>Pieces Library</CardTitle>
+            </CardHeader>
+            <CardContent>
             {!pieces ? (
               <div className="text-center py-8">
-                <div className="text-gray-500">Loading pieces...</div>
+                <div className="text-muted-foreground">Loading pieces...</div>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <h4 className="text-sm font-medium mb-2">
                     White Pieces
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
                     {pieces.map(piece => (
                       <div
                         key={piece._id}
-                        className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                        className="p-3 bg-muted rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
                         onClick={() => handlePieceDragStart(piece._id, 'white')}
                         title={`Click to place ${piece.name} on board`}
                       >
@@ -383,7 +389,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                               size="medium"
                             />
                           </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                          <div className="text-xs text-muted-foreground truncate">
                             {piece.name}
                           </div>
                         </div>
@@ -393,14 +399,14 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <h4 className="text-sm font-medium mb-2">
                     Black Pieces
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
                     {pieces.map(piece => (
                       <div
                         key={`black-${piece._id}`}
-                        className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                        className="p-3 bg-muted rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
                         onClick={() => handlePieceDragStart(piece._id, 'black')}
                         title={`Click to place ${piece.name} on board`}
                       >
@@ -412,7 +418,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                               size="medium"
                             />
                           </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                          <div className="text-xs text-muted-foreground truncate">
                             {piece.name}
                           </div>
                         </div>
@@ -422,49 +428,51 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                 </div>
               </div>
             )}
-          </div>
-
+            </CardContent>
+          </Card>
 
           {/* Board Stats */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
-              Board Statistics
-            </h3>
+          <Card>
+            <CardHeader>
+              <CardTitle>Board Statistics</CardTitle>
+            </CardHeader>
+            <CardContent>
             <div className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-muted-foreground">
                   Size:
                 </span>
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <span className="text-sm font-medium">
                   {boardSize.rows} × {boardSize.cols}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-muted-foreground">
                   Total Pieces:
                 </span>
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <span className="text-sm font-medium">
                   {layout.length}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-muted-foreground">
                   White Pieces:
                 </span>
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <span className="text-sm font-medium">
                   {layout.filter(p => p.color === 'white').length}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <span className="text-sm text-muted-foreground">
                   Black Pieces:
                 </span>
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <span className="text-sm font-medium">
                   {layout.filter(p => p.color === 'black').length}
                 </span>
               </div>
             </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

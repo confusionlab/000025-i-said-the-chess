@@ -15,6 +15,9 @@ import { useGameStore } from '@/store/useGameStore';
 import BoardRenderer from './BoardRenderer';
 import { coordsToSquare } from '@/lib/serialization';
 import PromotionChooser from './PromotionChooser';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface GameInterfaceProps {
   boardId: Id<'boards'>;
@@ -223,8 +226,8 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     return (
       <div className="flex items-center justify-center min-h-96">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading game...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading game...</p>
         </div>
       </div>
     );
@@ -233,7 +236,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   if (error) {
     return (
       <div className="text-center py-8">
-        <div className="text-red-600 dark:text-red-400 mb-4">
+        <div className="text-destructive mb-4">
           <svg
             className="w-12 h-12 mx-auto mb-2"
             fill="none"
@@ -249,13 +252,10 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           </svg>
           <p className="text-lg font-semibold">Error Loading Game</p>
         </div>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
-        <button
-          onClick={onExit}
-          className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-        >
+        <p className="text-muted-foreground mb-4">{error}</p>
+        <Button onClick={onExit}>
           Back to Board Selection
-        </button>
+        </Button>
       </div>
     );
   }
@@ -263,15 +263,12 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   if (!gameCoreState || !gameBoard) {
     return (
       <div className="text-center py-8">
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
+        <p className="text-muted-foreground mb-4">
           Game not initialized
         </p>
-        <button
-          onClick={onExit}
-          className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-        >
+        <Button onClick={onExit}>
           Back to Board Selection
-        </button>
+        </Button>
       </div>
     );
   }
@@ -282,76 +279,78 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200">
+            <h2 className="text-2xl font-bold">
               {gameBoard.name}
             </h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground">
               {gameBoard.size.rows}×{gameBoard.size.cols} board
             </p>
           </div>
-          <button
-            onClick={onExit}
-            className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-          >
+          <Button variant="ghost" onClick={onExit}>
             Exit Game
-          </button>
+          </Button>
         </div>
 
         {/* Game Status */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              {/* Turn Indicator */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                {/* Turn Indicator */}
+                <div className="flex items-center space-x-2">
+                  <div
+                    className={`w-4 h-4 rounded-full ${
+                      gameCoreState.position.currentTurn === 'white'
+                        ? 'bg-white border-2 border-gray-800'
+                        : 'bg-gray-800 border-2 border-white'
+                    }`}
+                  />
+                  <span className="font-semibold">
+                    {gameCoreState.position.currentTurn === 'white'
+                      ? 'White'
+                      : 'Black'}{' '}
+                    to move
+                  </span>
+                </div>
+
+                {/* Game Status */}
+                <div className="text-sm text-muted-foreground">
+                  {gameMessage}
+                </div>
+              </div>
+
+              {/* Game Actions */}
               <div className="flex items-center space-x-2">
-                <div
-                  className={`w-4 h-4 rounded-full ${
-                    gameCoreState.position.currentTurn === 'white'
-                      ? 'bg-white border-2 border-gray-800'
-                      : 'bg-gray-800 border-2 border-white'
-                  }`}
-                />
-                <span className="font-semibold text-gray-800 dark:text-gray-200">
-                  {gameCoreState.position.currentTurn === 'white'
-                    ? 'White'
-                    : 'Black'}{' '}
-                  to move
-                </span>
-              </div>
-
-              {/* Game Status */}
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                {gameMessage}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleUndo}
+                  disabled={
+                    !isGameActive || gameCoreState.currentHistoryIndex <= 0
+                  }
+                >
+                  Undo
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleReset}
+                  disabled={!isGameActive}
+                >
+                  New Game
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleResign}
+                  disabled={!isGameActive}
+                >
+                  Resign
+                </Button>
               </div>
             </div>
-
-            {/* Game Actions */}
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={handleUndo}
-                disabled={
-                  !isGameActive || gameCoreState.currentHistoryIndex <= 0
-                }
-                className="px-3 py-1 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Undo
-              </button>
-              <button
-                onClick={handleReset}
-                disabled={!isGameActive}
-                className="px-3 py-1 text-sm bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 rounded hover:bg-amber-200 dark:hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                New Game
-              </button>
-              <button
-                onClick={handleResign}
-                disabled={!isGameActive}
-                className="px-3 py-1 text-sm bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 rounded hover:bg-red-200 dark:hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Resign
-              </button>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Game Board */}
@@ -376,37 +375,39 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       </div>
 
       {/* Move History */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3">
-          Move History
-        </h3>
-        <div className="max-h-32 overflow-y-auto">
-          {gameCoreState.history.length > 1 ? (
-            <div className="space-y-1">
-              {gameCoreState.history.slice(1).map((snapshot, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between text-sm"
-                >
-                  <span className="text-gray-600 dark:text-gray-400">
-                    {index + 1}.
-                  </span>
-                  <span className="text-gray-800 dark:text-gray-200">
-                    {snapshot.move?.notation || 'Unknown move'}
-                  </span>
-                  <span className="text-gray-500 dark:text-gray-500 text-xs">
-                    {new Date(snapshot.timestamp).toLocaleTimeString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500 dark:text-gray-400 text-sm">
-              No moves yet
-            </p>
-          )}
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Move History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="max-h-32 overflow-y-auto">
+            {gameCoreState.history.length > 1 ? (
+              <div className="space-y-1">
+                {gameCoreState.history.slice(1).map((snapshot, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="text-muted-foreground">
+                      {index + 1}.
+                    </span>
+                    <span>
+                      {snapshot.move?.notation || 'Unknown move'}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {new Date(snapshot.timestamp).toLocaleTimeString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                No moves yet
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Promotion Chooser Modal */}
       {pendingPromotion && (
