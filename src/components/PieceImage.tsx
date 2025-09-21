@@ -72,7 +72,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={imageUrl}
           alt={`${color} ${piece.name}`}
-          className="w-4/5 h-4/5 object-contain relative z-10"
+          className="w-4/5 h-4/5 object-cover rounded-full relative z-10"
           onError={e => {
             // Fallback to symbol if image fails to load
             const target = e.target as HTMLImageElement;

@@ -49,8 +49,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     selectSquare,
     deselectSquare,
     undoMove,
-    resign,
-    resetGame,
     // setGameMessage,
     setPendingPromotion,
     promotePiece,
@@ -188,23 +186,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     }
   }, [isGameActive, gameCoreState, undoMove]);
 
-  // Handle resign
-  const handleResign = useCallback(() => {
-    if (isGameActive && gameCoreState) {
-      const currentPlayer = gameCoreState.position.currentTurn;
-      if (confirm(`Are you sure you want to resign as ${currentPlayer}?`)) {
-        resign(currentPlayer);
-      }
-    }
-  }, [isGameActive, gameCoreState, resign]);
-
-  // Handle reset
-  const handleReset = useCallback(() => {
-    if (confirm('Are you sure you want to start a new game?')) {
-      resetGame();
-    }
-  }, [resetGame]);
-
   // Handle promotion
   const handlePromotion = useCallback(
     (pieceType: string) => {
@@ -297,8 +278,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                   <span className="font-semibold">
                     {gameCoreState.position.currentTurn === 'white'
                       ? 'White'
-                      : 'Black'}{' '}
-                    to move
+                      : 'Black'}
                   </span>
                 </div>
 
@@ -319,22 +299,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                   }
                 >
                   Undo
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleReset}
-                  disabled={!isGameActive}
-                >
-                  New Game
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleResign}
-                  disabled={!isGameActive}
-                >
-                  Resign
                 </Button>
               </div>
             </div>
