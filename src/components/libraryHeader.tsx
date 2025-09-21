@@ -27,9 +27,7 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
       <BackButton />
 
       <div>
-        <h2 className="text-2xl font-semibold text-gray-800">
-          {title}
-        </h2>
+        <h2 className="text-2xl font-semibold text-gray-800">{title}</h2>
         {subtitle && (
           <p className="text-gray-600 mt-1">
             {count !== undefined ? `${count} ${subtitle}` : subtitle}
