@@ -8,6 +8,7 @@ import { Id } from '@/convex/_generated/dataModel';
 
 import BoardRenderer from './BoardRenderer';
 import PieceImage from './PieceImage';
+import { NavHeader } from './NavHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -16,7 +17,7 @@ import { Label } from '@/components/ui/label';
 interface BoardDetailsProps {
   boardId: Id<'boards'> | null;
   onClose: () => void;
-  onEdit: (boardId: Id<'boards'>) => void;
+  onEdit?: (boardId: Id<'boards'>) => void;
   onPlay?: (boardId: Id<'boards'>) => void;
   onSave?: () => void;
   isEditMode?: boolean;
@@ -43,6 +44,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   isEditMode = false,
 }) => {
   // Edit mode state
+  const [isEditModeState, setIsEditModeState] = useState(isEditMode);
   const [name, setName] = useState('');
   const [boardSize, setBoardSize] = useState<BoardSize>({ rows: 8, cols: 8 });
   const [layout, setLayout] = useState<BoardLayout[]>([]);
@@ -65,8 +67,6 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   const pieces = useQuery(api.pieces.list);
   const createBoard = useMutation(api.boards.create);
   const updateBoard = useMutation(api.boards.update);
-  const removeBoard = useMutation(api.boards.remove);
-  const duplicateBoard = useMutation(api.boards.duplicate);
 
   // Initialize layout ref on mount
   useEffect(() => {
@@ -82,12 +82,12 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
   // Load existing board data when entering edit mode
   useEffect(() => {
-    if (isEditMode && board) {
+    if (isEditModeState && board) {
       setName(board.name);
       setBoardSize(board.size);
       setLayout(board.layout);
     }
-  }, [isEditMode, board]);
+  }, [isEditModeState, board]);
 
   // Convert layout to position format for BoardRenderer
   const position = React.useMemo(() => {
@@ -147,7 +147,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   // Handle square click - use functional state update to get current state
   const handleSquareClick = useCallback(
     (square: string) => {
-      if (!isEditMode) return;
+      if (!isEditModeState) return;
 
       const currentDraggedPiece = draggedPieceRef.current;
       const isOccupied = occupiedSquaresRef.current.has(square);
@@ -170,50 +170,19 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         setLayout(prev => [...prev, newPiece]);
       }
     },
-    [isEditMode]
+    [isEditModeState]
   );
 
   // Handle piece drag start
   const handlePieceDragStart = useCallback(
     (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
-      if (!isEditMode) return;
+      if (!isEditModeState) return;
       const piece = { pieceTypeId, color };
       setDraggedPiece(piece);
       draggedPieceRef.current = piece;
     },
-    [isEditMode]
+    [isEditModeState]
   );
-
-  const handleDelete = async () => {
-    if (!boardId) return;
-
-    if (
-      window.confirm(
-        'Are you sure you want to delete this board? This action cannot be undone.'
-      )
-    ) {
-      try {
-        await removeBoard({ id: boardId });
-        onSave?.(); // This will close the editor and refresh the list
-      } catch (error) {
-        console.error('Failed to delete board:', error);
-        alert('Failed to delete board. Please try again.');
-      }
-    }
-  };
-
-  const handleDuplicate = async () => {
-    if (!boardId) return;
-
-    try {
-      await duplicateBoard({ id: boardId });
-      alert('Board duplicated successfully!');
-      onSave?.(); // This will close the editor and refresh the list
-    } catch (error) {
-      console.error('Failed to duplicate board:', error);
-      alert('Failed to duplicate board. Please try again.');
-    }
-  };
 
   // Handle save
   const handleSave = useCallback(async () => {
@@ -234,6 +203,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
         await createBoard(boardData);
       }
 
+      setIsEditModeState(false);
       onSave?.();
     } catch (error) {
       console.error('Error saving board:', error);
@@ -257,7 +227,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     return squares;
   }, []);
 
-  if (!isEditMode && !board) {
+  if (!isEditModeState && !board) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-stone-600"></div>
@@ -265,56 +235,21 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     );
   }
 
-  const renderBoardPreview = () => {
-    if (isEditMode) {
-      return (
-        <div className="w-full h-full">
-          <BoardRenderer
-            boardSize={boardSize}
-            position={position}
-            squareToPieceTypeId={squareToPieceTypeId}
-            squareSize={48}
-            highlightedSquares={highlightedSquares}
-            onSquareClick={handleSquareClick}
-            enableAnimations={false}
-          />
-        </div>
-      );
-    } else if (board) {
-      // Convert board layout to position format for BoardRenderer
-      const position: Record<string, string> = {};
-      const squareToPieceTypeId = new Map<string, Id<'piece_types'>>();
-
-      board.layout.forEach(piece => {
-        const colorPrefix = piece.color === 'white' ? 'w' : 'b';
-        position[piece.square] = `${colorPrefix}:${piece.piece_type_id}`;
-        squareToPieceTypeId.set(piece.square, piece.piece_type_id);
-      });
-
-      return (
-        <div className="w-full h-full">
-          <BoardRenderer
-            boardSize={board.size}
-            position={position}
-            squareToPieceTypeId={squareToPieceTypeId}
-            squareSize={40}
-          />
-        </div>
-      );
-    }
-    return null;
-  };
-
-  if (isEditMode) {
-    return (
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+  return (
+    <div className="">
+      <NavHeader
+        leftButton={
+          isEditModeState ? (
             <Button
-              variant="ghost"
-              size="icon"
+              onClick={() => (boardId ? setIsEditModeState(false) : onClose())}
+              variant="link"
+            >
+              Cancel
+            </Button>
+          ) : (
+            <button
               onClick={onClose}
+              className="p-2 rounded-lg transition-colors"
               title="Back to boards library"
             >
               <svg
@@ -330,147 +265,150 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                   d="M15 19l-7-7 7-7"
                 />
               </svg>
+            </button>
+          )
+        }
+        rightButton={
+          isEditModeState ? (
+            <Button onClick={handleSave} variant="link">
+              Save Changes
             </Button>
-            <h2 className="text-2xl font-semibold">
-              {boardId ? 'Edit Board' : 'Create New Board'}
-            </h2>
-          </div>
-
-          <div className="flex gap-3">
-            {boardId && (
-              <>
+          ) : (
+            <div className="flex items-center gap-2">
+              {onPlay && boardId && (
                 <Button
-                  variant="outline"
-                  onClick={handleDuplicate}
-                  className="text-blue-700 border-blue-200 hover:bg-blue-50"
+                  onClick={() => onPlay(boardId)}
+                  variant="link"
+                  className="text-green-600 hover:text-green-700"
                 >
-                  Duplicate
+                  Play
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleDelete}
-                  className="text-red-700 border-red-200 hover:bg-red-50"
-                >
-                  Delete
-                </Button>
-              </>
-            )}
-            <Button variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave}>
-              {boardId ? 'Update Board' : 'Create Board'}
-            </Button>
-          </div>
-        </div>
+              )}
+              <Button onClick={() => setIsEditModeState(true)} variant="link">
+                Edit Board
+              </Button>
+            </div>
+          )
+        }
+      />
 
-        {/* Validation Errors */}
-        {validationErrors.length > 0 && (
-          <Card className="border-destructive">
-            <CardHeader>
-              <CardTitle className="text-destructive">
-                Please fix the following issues:
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="text-sm text-destructive space-y-1">
-                {validationErrors.map((error, index) => (
-                  <li key={index}>• {error}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+      {/* Title */}
+      <div className="flex flex-col items-center justify-center gap-8 pt-16">
+        {isEditModeState ? (
+          <input
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Board Name"
+            className="text-7xl font-bold text-center border-2 border-dashed border-gray-300 bg-transparent hover:border-gray-400 focus:border-blue-500 focus:outline-none px-4 py-2 rounded-lg w-full max-w-md"
+            autoFocus
+          />
+        ) : (
+          <h1 className="text-7xl font-bold">{board?.name || 'New Board'}</h1>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Panel - Board Configuration */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Basic Info */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Board Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="boardName">Board Name</Label>
-                  <Input
-                    id="boardName"
-                    type="text"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    placeholder="Enter board name..."
-                    className="mt-2"
-                  />
-                </div>
+        {/* Board Size Display */}
+        {!isEditModeState && board && (
+          <div className="flex items-center gap-2">
+            <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
+              {board.size.rows}×{board.size.cols}
+            </span>
+          </div>
+        )}
+      </div>
 
-                <div>
-                  <Label>Board Size</Label>
-                  <div className="grid grid-cols-2 gap-4 mt-2">
-                    <div>
-                      <Label
-                        htmlFor="rows"
-                        className="text-xs text-muted-foreground"
-                      >
-                        Rows
-                      </Label>
-                      <Input
-                        id="rows"
-                        type="number"
-                        min="4"
-                        max="12"
-                        value={boardSize.rows}
-                        onChange={e =>
-                          setBoardSize(prev => ({
-                            ...prev,
-                            rows: parseInt(e.target.value) || 8,
-                          }))
-                        }
-                        className="mt-1"
-                      />
-                    </div>
-                    <div>
-                      <Label
-                        htmlFor="cols"
-                        className="text-xs text-muted-foreground"
-                      >
-                        Columns
-                      </Label>
-                      <Input
-                        id="cols"
-                        type="number"
-                        min="4"
-                        max="12"
-                        value={boardSize.cols}
-                        onChange={e =>
-                          setBoardSize(prev => ({
-                            ...prev,
-                            cols: parseInt(e.target.value) || 8,
-                          }))
-                        }
-                        className="mt-1"
-                      />
-                    </div>
+      {/* Board Preview - Full Screen */}
+      <div className="flex-1 flex items-center justify-center px-4 py-8">
+        {isEditModeState ? (
+          <div className="w-full max-w-4xl flex flex-col items-center gap-6">
+            {/* Board Configuration for Edit Mode */}
+            <div className="w-full max-w-md space-y-4">
+              <div>
+                <Label>Board Size</Label>
+                <div className="grid grid-cols-2 gap-4 mt-2">
+                  <div>
+                    <Label
+                      htmlFor="rows"
+                      className="text-xs text-muted-foreground"
+                    >
+                      Rows
+                    </Label>
+                    <Input
+                      id="rows"
+                      type="number"
+                      min="4"
+                      max="12"
+                      value={boardSize.rows}
+                      onChange={e =>
+                        setBoardSize(prev => ({
+                          ...prev,
+                          rows: parseInt(e.target.value) || 8,
+                        }))
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label
+                      htmlFor="cols"
+                      className="text-xs text-muted-foreground"
+                    >
+                      Columns
+                    </Label>
+                    <Input
+                      id="cols"
+                      type="number"
+                      min="4"
+                      max="12"
+                      value={boardSize.cols}
+                      onChange={e =>
+                        setBoardSize(prev => ({
+                          ...prev,
+                          cols: parseInt(e.target.value) || 8,
+                        }))
+                      }
+                      className="mt-1"
+                    />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            {/* Board Layout */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Board Layout</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-center">
-                  <div className="w-fit">{renderBoardPreview()}</div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+            {/* Validation Errors */}
+            {validationErrors.length > 0 && (
+              <Card className="border-destructive max-w-md">
+                <CardHeader>
+                  <CardTitle className="text-destructive">
+                    Please fix the following issues:
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-destructive space-y-1">
+                    {validationErrors.map((error, index) => (
+                      <li key={index}>• {error}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
 
-          {/* Right Panel - Pieces Library */}
-          <div className="space-y-6">
-            <Card>
+            {/* Board Renderer */}
+            <div className="w-full flex justify-center">
+              <div className="w-fit">
+                <BoardRenderer
+                  boardSize={boardSize}
+                  position={position}
+                  squareToPieceTypeId={squareToPieceTypeId}
+                  squareSize={48}
+                  highlightedSquares={highlightedSquares}
+                  onSquareClick={handleSquareClick}
+                  enableAnimations={false}
+                />
+              </div>
+            </div>
+
+            {/* Pieces Library */}
+            <Card className="w-full max-w-md">
               <CardHeader>
                 <CardTitle>Pieces Library</CardTitle>
               </CardHeader>
@@ -553,69 +491,51 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
               </CardContent>
             </Card>
           </div>
-        </div>
-      </div>
-    );
-  }
+        ) : (
+          // View Mode - Just the board
+          <div className="w-full flex justify-center">
+            <div className="w-fit">
+              {board && (
+                <BoardRenderer
+                  boardSize={board.size}
+                  position={(() => {
+                    const position: Record<string, string> = {};
+                    const squareToPieceTypeId = new Map<
+                      string,
+                      Id<'piece_types'>
+                    >();
 
-  // View mode
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg transition-colors"
-            title="Back to boards library"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </button>
-          <h2 className="text-2xl font-semibold text-gray-800">
-            {board?.name}
-          </h2>
-          <div className="flex items-center gap-2">
-            <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
-              {board?.size.rows}×{board?.size.cols}
-            </span>
+                    board.layout.forEach(piece => {
+                      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+                      position[piece.square] =
+                        `${colorPrefix}:${piece.piece_type_id}`;
+                      squareToPieceTypeId.set(
+                        piece.square,
+                        piece.piece_type_id
+                      );
+                    });
+
+                    return position;
+                  })()}
+                  squareToPieceTypeId={(() => {
+                    const squareToPieceTypeId = new Map<
+                      string,
+                      Id<'piece_types'>
+                    >();
+                    board.layout.forEach(piece => {
+                      squareToPieceTypeId.set(
+                        piece.square,
+                        piece.piece_type_id
+                      );
+                    });
+                    return squareToPieceTypeId;
+                  })()}
+                  squareSize={80}
+                />
+              )}
+            </div>
           </div>
-        </div>
-
-        <div className="flex gap-3">
-          {onPlay && boardId && (
-            <button
-              onClick={() => onPlay(boardId)}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-            >
-              Play
-            </button>
-          )}
-          {boardId && (
-            <button
-              onClick={() => onEdit(boardId)}
-              className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-            >
-              Edit Board
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Board Preview */}
-      <div className="w-full h-full flex items-center justify-center">
-        {renderBoardPreview()}
+        )}
       </div>
     </div>
   );
