@@ -457,51 +457,64 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         ]}
         sectionContent={
           isEditMode ? (
-            <div className="space-y-6">
-              <MovementPattern
-                data={movement.baseMovement}
-                onChange={data =>
-                  setMovement(prev => ({
-                    ...prev,
-                    baseMovement: data,
-                  }))
-                }
-                title="Normal Movement"
-              />
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700">
-                    Special First Move
-                  </Label>
-                  <p className="text-xs text-gray-500">
-                    Has different movement options for the first move only
-                  </p>
-                </div>
-                <Checkbox
-                  checked={!!movement.specialFirstMovement}
-                  onCheckedChange={checked =>
+            <div className="grid grid-cols-3 gap-6">
+              {/* Normal Movement - Always visible and enabled */}
+              <div>
+                <MovementPattern
+                  data={movement.baseMovement}
+                  onChange={data =>
                     setMovement(prev => ({
                       ...prev,
-                      ...(checked
-                        ? {
-                            specialFirstMovement: {
-                              pattern: Array(5)
-                                .fill(0)
-                                .map(() => Array(5).fill(0)),
-                              infiniteRays: Array(8).fill(false),
-                              canJump: false,
-                            },
-                          }
-                        : { specialFirstMovement: undefined }),
+                      baseMovement: data,
                     }))
                   }
+                  title="Normal Movement"
                 />
               </div>
 
-              {movement.specialFirstMovement && (
+              {/* First Move - Always visible, conditionally enabled */}
+              <div
+                className={!movement.specialFirstMovement ? 'opacity-50' : ''}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700">
+                      Special First Move
+                    </Label>
+                    <p className="text-xs text-gray-500">
+                      Different movement for first move only
+                    </p>
+                  </div>
+                  <Checkbox
+                    checked={!!movement.specialFirstMovement}
+                    onCheckedChange={checked =>
+                      setMovement(prev => ({
+                        ...prev,
+                        ...(checked
+                          ? {
+                              specialFirstMovement: {
+                                pattern: Array(7)
+                                  .fill(null)
+                                  .map(() => Array(7).fill(0)),
+                                infiniteRays: Array(8).fill(false),
+                                canJump: false,
+                              },
+                            }
+                          : { specialFirstMovement: undefined }),
+                      }))
+                    }
+                  />
+                </div>
                 <MovementPattern
-                  data={movement.specialFirstMovement}
+                  data={
+                    movement.specialFirstMovement || {
+                      pattern: Array(7)
+                        .fill(null)
+                        .map(() => Array(7).fill(0)),
+                      infiniteRays: Array(8).fill(false),
+                      canJump: false,
+                    }
+                  }
                   onChange={data =>
                     setMovement(prev => ({
                       ...prev,
@@ -509,42 +522,53 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                     }))
                   }
                   title="First Move Only"
-                />
-              )}
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700">
-                    Special Capture Pattern
-                  </Label>
-                  <p className="text-xs text-gray-500">
-                    Has different movement pattern for capturing pieces
-                  </p>
-                </div>
-                <Checkbox
-                  checked={!!movement.specialCaptureMovement}
-                  onCheckedChange={checked =>
-                    setMovement(prev => ({
-                      ...prev,
-                      ...(checked
-                        ? {
-                            specialCaptureMovement: {
-                              pattern: Array(5)
-                                .fill(0)
-                                .map(() => Array(5).fill(0)),
-                              infiniteRays: Array(8).fill(false),
-                              canJump: false,
-                            },
-                          }
-                        : { specialCaptureMovement: undefined }),
-                    }))
-                  }
+                  disabled={!movement.specialFirstMovement}
                 />
               </div>
 
-              {movement.specialCaptureMovement && (
+              {/* Capture Move - Always visible, conditionally enabled */}
+              <div
+                className={!movement.specialCaptureMovement ? 'opacity-50' : ''}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700">
+                      Special Capture Pattern
+                    </Label>
+                    <p className="text-xs text-gray-500">
+                      Different movement for capturing pieces
+                    </p>
+                  </div>
+                  <Checkbox
+                    checked={!!movement.specialCaptureMovement}
+                    onCheckedChange={checked =>
+                      setMovement(prev => ({
+                        ...prev,
+                        ...(checked
+                          ? {
+                              specialCaptureMovement: {
+                                pattern: Array(7)
+                                  .fill(null)
+                                  .map(() => Array(7).fill(0)),
+                                infiniteRays: Array(8).fill(false),
+                                canJump: false,
+                              },
+                            }
+                          : { specialCaptureMovement: undefined }),
+                      }))
+                    }
+                  />
+                </div>
                 <MovementPattern
-                  data={movement.specialCaptureMovement}
+                  data={
+                    movement.specialCaptureMovement || {
+                      pattern: Array(7)
+                        .fill(null)
+                        .map(() => Array(7).fill(0)),
+                      infiniteRays: Array(8).fill(false),
+                      canJump: false,
+                    }
+                  }
                   onChange={data =>
                     setMovement(prev => ({
                       ...prev,
@@ -552,8 +576,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                     }))
                   }
                   title="Capture Pattern"
+                  disabled={!movement.specialCaptureMovement}
                 />
-              )}
+              </div>
             </div>
           ) : (
             renderMovementPatterns()
