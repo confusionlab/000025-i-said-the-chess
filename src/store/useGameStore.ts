@@ -6,6 +6,10 @@ import {
   createInitialGameState,
   gameReducer,
 } from '@/lib/gameCore';
+import {
+  handleMakeMoveWithEffects,
+  setupChessGameEngine,
+} from '@/lib/effects/gameEngineIntegration';
 import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
 import {
   Position,
@@ -71,7 +75,7 @@ interface GameState {
 
   // Actions
   initializeGame: (board: GameBoard, pieces: GamePiece[]) => void;
-  makeMove: (from: string, to: string) => void;
+  makeMove: (from: string, to: string) => Promise<void>;
   selectSquare: (square: string) => void;
   deselectSquare: () => void;
   undoMove: () => void;
@@ -95,6 +99,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   initializeGame: (board, pieces) => {
     try {
+      // Set up the effects engine
+      setupChessGameEngine();
+
       // Create piece map for quick lookup
       const pieceMap = new Map<Id<'piece_types'>, GamePiece>();
       pieces.forEach(piece => {
@@ -148,7 +155,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  makeMove: (from, to) => {
+  makeMove: async (from, to) => {
     const state = get();
 
     if (!state.gameCoreState || !state.isGameActive) {
@@ -209,11 +216,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    // Apply move through reducer
-    const newGameCoreState = gameReducer(gameCore, {
-      type: 'MAKE_MOVE',
-      move,
-    });
+    // Apply move through effects-enabled reducer
+    const newGameCoreState = await handleMakeMoveWithEffects(gameCore, move);
 
     // Update UI state
     set({

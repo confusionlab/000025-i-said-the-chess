@@ -110,7 +110,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   // Handle square clicks
   const handleSquareClick = useCallback(
-    (square: string) => {
+    async (square: string) => {
       // Get fresh state from store instead of relying on component state
       const storeState = useGameStore.getState();
       const {
@@ -134,7 +134,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         // Try to make a move
         if (currentLegalMoves.includes(square)) {
           console.log('Making move from', currentSelectedSquare, 'to', square);
-          makeMove(currentSelectedSquare, square);
+          await makeMove(currentSelectedSquare, square);
         } else {
           // Select a different piece or deselect
           console.log('Selecting different piece:', square);
@@ -156,7 +156,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   // Handle double tap (for mobile)
   const handleDoubleTap = useCallback(
-    (square: string) => {
+    async (square: string) => {
       if (
         selectedSquare === square &&
         legalMoves.length > 0 &&
@@ -164,7 +164,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         legalMoves[0]
       ) {
         // Double tap on selected piece - confirm move to first legal move
-        makeMove(selectedSquare, legalMoves[0]);
+        await makeMove(selectedSquare, legalMoves[0]);
       }
     },
     [selectedSquare, legalMoves, makeMove]

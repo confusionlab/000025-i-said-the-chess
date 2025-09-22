@@ -292,6 +292,12 @@ export function setupChessGameEngine(): ChessGameEngine {
     );
   });
 
+  gameEngine.addEventListener('OnCaptured', async context => {
+    console.log(
+      `Captured: ${context.targetPiece?.name} was captured by ${context.sourcePiece?.name}`
+    );
+  });
+
   return gameEngine;
 }
 
