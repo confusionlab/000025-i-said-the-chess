@@ -64,7 +64,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
   const allTags = useQuery(api.pieces.getAllTags, {});
   const updatePiece = useMutation(api.pieces.update);
   const createPiece = useMutation(api.pieces.create);
-  const allEffects = useQuery(api.effects.list, {});
 
   // Filter available tags based on current input and existing tags
   const availableTags =
@@ -76,32 +75,10 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
     }) || [];
 
   // Helper function to convert effect names to effect objects
-  const convertEffectNamesToObjects = useCallback(
-    (_effectNames: string[]) => {
-      // For now, return empty array to avoid dependency on allEffects query
-      // TODO: Re-enable when effects are properly set up
-      return [];
-
-      // if (!allEffects) return [];
-
-      // return effectNames
-      //   .map(name => allEffects.find(effect => effect.name === name))
-      //   .filter(
-      //     (effect): effect is NonNullable<typeof effect> => effect !== undefined
-      //   )
-      //   .map(effect => ({
-      //     id: effect._id,
-      //     name: effect.name,
-      //     trigger: effect.plan.trigger,
-      //     commands: effect.plan.steps.map(step => ({
-      //       command: step.op,
-      //       params: step.params,
-      //     })),
-      //     priority: effect.plan.priority,
-      //   }));
-    },
-    [allEffects]
-  );
+  const convertEffectNamesToObjects = useCallback((_effectNames: string[]) => {
+    // Effects functionality has been removed - return empty array
+    return [];
+  }, []);
 
   // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
