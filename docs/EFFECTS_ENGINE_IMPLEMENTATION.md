@@ -77,10 +77,10 @@ Runs piece effects when events occur.
 
 #### 1.4 Effect Executor
 
-- [ ] Create `EffectExecutor` class
-- [ ] Add effect filtering by trigger
-- [ ] Add command execution pipeline
-- [ ] Add error handling and logging
+- [x] Create `EffectExecutor` class
+- [x] Add effect filtering by trigger
+- [x] Add command execution pipeline
+- [x] Add error handling and logging
 
 ### Phase 2: Carrying Commands (Week 2)
 

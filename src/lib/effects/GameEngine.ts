@@ -6,16 +6,19 @@
 
 import { GameContext, CommandHandler, EventListener } from './types';
 import { EventSystem } from './EventSystem';
+import { EffectExecutor, EffectFilterOptions } from './EffectExecutor';
 
 export class GameEngine {
   private commands: Map<string, CommandHandler> = new Map();
   private eventSystem: EventSystem;
+  private effectExecutor: EffectExecutor;
   private isExecuting: boolean = false;
   private executionCount: number = 0;
   private maxExecutionsPerTurn: number = 1000;
 
   constructor() {
     this.eventSystem = new EventSystem();
+    this.effectExecutor = new EffectExecutor(this.executeCommand.bind(this));
   }
 
   /**
@@ -131,48 +134,29 @@ export class GameEngine {
    * @param piece - Piece with effects to execute
    * @param event - Event that triggered the effects
    * @param context - Game context
+   * @param options - Filtering options
    */
   async executePieceEffects(
     piece: any,
     event: string,
-    context: GameContext
+    context: GameContext,
+    options: EffectFilterOptions = {}
   ): Promise<void> {
-    if (!piece.effects || !Array.isArray(piece.effects)) {
-      return;
-    }
-
-    // Filter effects that match the event
-    const matchingEffects = piece.effects.filter(
-      (effect: any) => effect.trigger && effect.trigger.event === event
+    const results = await this.effectExecutor.executePieceEffects(
+      piece,
+      event,
+      context,
+      options
     );
 
-    if (matchingEffects.length === 0) {
-      return;
-    }
+    // Log execution results
+    const successful = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success).length;
 
-    // Sort by priority (higher priority first)
-    matchingEffects.sort(
-      (a: any, b: any) => (b.priority || 0) - (a.priority || 0)
-    );
-
-    console.log(
-      `Executing ${matchingEffects.length} effects for piece '${piece.name}' on event '${event}'`
-    );
-
-    for (const effect of matchingEffects) {
-      if (this.executionCount >= this.maxExecutionsPerTurn) {
-        console.warn(
-          `Maximum executions per turn reached. Stopping effect execution.`
-        );
-        break;
-      }
-
-      try {
-        await this.executeEffect(effect, context);
-        this.executionCount++;
-      } catch (error) {
-        console.error(`Effect '${effect.id || 'unnamed'}' failed:`, error);
-      }
+    if (results.length > 0) {
+      console.log(
+        `Effect execution completed: ${successful} successful, ${failed} failed`
+      );
     }
   }
 
@@ -180,8 +164,13 @@ export class GameEngine {
    * Execute all effects for all pieces
    * @param event - Event that triggered the effects
    * @param context - Game context
+   * @param options - Filtering options
    */
-  async executeAllEffects(event: string, context: GameContext): Promise<void> {
+  async executeAllEffects(
+    event: string,
+    context: GameContext,
+    options: EffectFilterOptions = {}
+  ): Promise<void> {
     if (!context.gameState || !context.gameState.pieces) {
       console.warn('No pieces found in game state. Skipping effect execution.');
       return;
@@ -191,55 +180,52 @@ export class GameEngine {
       ? context.gameState.pieces
       : Object.values(context.gameState.pieces);
 
-    console.log(
-      `Executing effects for ${pieces.length} pieces on event '${event}'`
+    const results = await this.effectExecutor.executeAllEffects(
+      pieces,
+      event,
+      context,
+      options
     );
 
-    for (const piece of pieces) {
-      await this.executePieceEffects(piece, event, context);
-    }
+    // Log execution results
+    const successful = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success).length;
+
+    console.log(
+      `All effects execution completed: ${successful} successful, ${failed} failed`
+    );
   }
 
   /**
-   * Execute a single effect
-   * @param effect - Effect configuration
-   * @param context - Game context
+   * Get effect execution statistics
+   * @returns Effect execution statistics
    */
-  private async executeEffect(
-    effect: any,
-    context: GameContext
-  ): Promise<void> {
-    if (!effect.commands || !Array.isArray(effect.commands)) {
-      console.warn(
-        `Effect '${effect.id || 'unnamed'}' has no commands. Skipping.`
-      );
-      return;
-    }
+  getEffectStats() {
+    return this.effectExecutor.getStats();
+  }
 
-    console.log(`Executing effect: ${effect.name || effect.id || 'unnamed'}`);
+  /**
+   * Get recent effect executions
+   * @param count - Number of recent executions to return
+   * @returns Array of recent execution results
+   */
+  getRecentEffectExecutions(count: number = 10) {
+    return this.effectExecutor.getRecentExecutions(count);
+  }
 
-    for (const command of effect.commands) {
-      if (!command.command) {
-        console.warn(
-          `Command missing name in effect '${effect.id || 'unnamed'}'. Skipping.`
-        );
-        continue;
-      }
+  /**
+   * Clear effect execution history
+   */
+  clearEffectHistory(): void {
+    this.effectExecutor.clearHistory();
+  }
 
-      try {
-        await this.executeCommand(
-          command.command,
-          command.params || {},
-          context
-        );
-      } catch (error) {
-        console.error(
-          `Command '${command.command}' failed in effect '${effect.id || 'unnamed'}':`,
-          error
-        );
-        // Continue with next command even if one fails
-      }
-    }
+  /**
+   * Set maximum effect executions per turn
+   * @param max - Maximum number of effect executions per turn
+   */
+  setMaxEffectExecutionsPerTurn(max: number): void {
+    this.effectExecutor.setMaxExecutionsPerTurn(max);
   }
 
   /**
