@@ -32,194 +32,55 @@ interface EffectsSectionProps {
   onEffectsChange: (effects: string[]) => void;
 }
 
-const EFFECT_PRESETS = [
-  {
-    id: 'explode_on_captured',
-    name: 'Explode on Captured',
-    description:
-      'When this piece is captured, explode all pieces in a 3x3 area',
-    trigger: 'OnCaptured',
-    steps: [
-      {
-        op: 'explode',
-        params: {
-          area: 'square',
-          radius: 1,
-          affects: 'all',
-        },
-      },
-    ],
-    priority: 10,
-  },
-  {
-    id: 'spawn_on_capture',
-    name: 'Spawn on Capture',
-    description:
-      'When this piece captures another, spawn a pawn at the capture square',
-    trigger: 'OnCapture',
-    steps: [
-      {
-        op: 'spawn',
-        params: {
-          pieceType: 'pawn',
-          color: 'same',
-          location: 'capture_square',
-          limit: 1,
-        },
-      },
-    ],
-    priority: 5,
-  },
-  {
-    id: 'teleport_on_move',
-    name: 'Teleport on Move',
-    description: 'After moving, teleport to a random empty square',
-    trigger: 'OnMove',
-    steps: [
-      {
-        op: 'transform',
-        params: {
-          action: 'teleport',
-          target: 'self',
-          location: 'random_empty',
-          condition: 'randomChance',
-          chance: 0.3,
-        },
-      },
-    ],
-    priority: 15,
-  },
-  {
-    id: 'burning_status',
-    name: 'Burning Status',
-    description: 'At turn start, damage adjacent pieces if burning',
-    trigger: 'OnTurnStart',
-    steps: [
-      {
-        op: 'if',
-        params: {
-          condition: {
-            type: 'hasStatus',
-            status: 'burning',
-            target: 'self',
-          },
-          then: [
-            {
-              op: 'explode',
-              params: {
-                area: 'cross',
-                radius: 1,
-                affects: 'enemy',
-              },
-            },
-            {
-              op: 'status',
-              params: {
-                action: 'decrement',
-                status: 'burning',
-                target: 'self',
-              },
-            },
-          ],
-        },
-      },
-    ],
-    priority: 20,
-  },
-  {
-    id: 'polymorph_on_capture',
-    name: 'Polymorph on Capture',
-    description: 'When capturing a knight, transform into a queen',
-    trigger: 'OnCapture',
-    steps: [
-      {
-        op: 'if',
-        params: {
-          condition: {
-            type: 'pieceTypeIs',
-            pieceType: 'knight',
-            target: 'captured',
-          },
-          then: [
-            {
-              op: 'transform',
-              params: {
-                action: 'changeType',
-                target: 'self',
-                newType: 'queen',
-              },
-            },
-          ],
-        },
-      },
-    ],
-    priority: 8,
-  },
-  {
-    id: 'chain_reaction',
-    name: 'Chain Reaction',
-    description: 'When captured, cause captured piece to also explode',
-    trigger: 'OnCaptured',
-    steps: [
-      {
-        op: 'sequence',
-        params: {
-          steps: [
-            {
-              op: 'explode',
-              params: {
-                area: 'square',
-                radius: 1,
-                affects: 'enemy',
-              },
-            },
-            {
-              op: 'spawn',
-              params: {
-                pieceType: 'pawn',
-                color: 'enemy',
-                location: 'self',
-                condition: 'randomChance',
-                chance: 0.5,
-              },
-            },
-          ],
-        },
-      },
-    ],
-    priority: 12,
-  },
+// Available trigger events that match the engine
+const AVAILABLE_TRIGGERS = [
+  { value: 'OnMove', label: 'On Move' },
+  { value: 'OnCapture', label: 'On Capture' },
+  { value: 'OnCaptured', label: 'On Captured' },
+  { value: 'OnCheck', label: 'On Check' },
+  { value: 'OnCheckmate', label: 'On Checkmate' },
+  { value: 'OnPromotion', label: 'On Promotion' },
+  { value: 'OnTurnStart', label: 'On Turn Start' },
+  { value: 'OnTurnEnd', label: 'On Turn End' },
+  { value: 'OnGameStart', label: 'On Game Start' },
+  { value: 'OnGameEnd', label: 'On Game End' },
+  { value: 'OnSquareEnter', label: 'On Square Enter' },
+  { value: 'OnSquareLeave', label: 'On Square Leave' },
+  { value: 'OnPieceSpawn', label: 'On Piece Spawn' },
+  { value: 'OnPieceDestroy', label: 'On Piece Destroy' },
+];
+
+// Available operations that match the engine (PascalCase)
+const AVAILABLE_OPERATIONS = [
+  { value: 'SpawnPiece', label: 'Spawn Piece', color: 'green' },
+  { value: 'DestroyPiece', label: 'Destroy Piece', color: 'red' },
+  { value: 'MovePiece', label: 'Move Piece', color: 'blue' },
+  { value: 'TransformPiece', label: 'Transform Piece', color: 'purple' },
+  { value: 'ExplodeRadius', label: 'Explode Radius', color: 'red' },
+  { value: 'ApplyStatus', label: 'Apply Status', color: 'yellow' },
+  { value: 'RemoveStatus', label: 'Remove Status', color: 'yellow' },
+  { value: 'DamageSquare', label: 'Damage Square', color: 'red' },
+  { value: 'HealSquare', label: 'Heal Square', color: 'green' },
+  { value: 'TeleportPiece', label: 'Teleport Piece', color: 'blue' },
+  { value: 'SwapPieces', label: 'Swap Pieces', color: 'purple' },
+  { value: 'ClonePiece', label: 'Clone Piece', color: 'green' },
+  { value: 'CreateBarrier', label: 'Create Barrier', color: 'gray' },
+  { value: 'SendMessage', label: 'Send Message', color: 'gray' },
+  { value: 'PlaySound', label: 'Play Sound', color: 'gray' },
+  { value: 'PlayAnimation', label: 'Play Animation', color: 'gray' },
 ];
 
 const EffectsSection: React.FC<EffectsSectionProps> = ({
   selectedEffects,
   onEffectsChange,
 }) => {
-  // const [activePreset, setActivePreset] = useState<string | null>(null);
   const [customEffect, setCustomEffect] = useState<EffectPlan>({
     trigger: { event: 'OnMove' },
     steps: [],
     priority: 10,
   });
 
-  // const existingEffects = useQuery(api.effects.list, {});
   const createEffect = useMutation(api.effects.create);
-
-  const handlePresetSelect = useCallback(
-    (presetId: string) => {
-      const preset = EFFECT_PRESETS.find(p => p.id === presetId);
-      if (!preset) return;
-
-      if (selectedEffects.includes(preset.name)) {
-        // Remove effect
-        onEffectsChange(selectedEffects.filter(name => name !== preset.name));
-      } else {
-        // Add effect
-        onEffectsChange([...selectedEffects, preset.name]);
-      }
-    },
-    [selectedEffects, onEffectsChange]
-  );
 
   const handleCreateCustomEffect = async () => {
     if (!customEffect.trigger.event || customEffect.steps.length === 0) {
@@ -277,54 +138,14 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Presets Section */}
-      <div>
-        <h4 className="text-lg font-medium text-gray-900 mb-4">
-          Effect Presets
-        </h4>
-        <p className="text-sm text-gray-600 mb-4">
-          Choose from pre-built effects or create your own custom effects.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {EFFECT_PRESETS.map(preset => (
-            <div
-              key={preset.id}
-              className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                selectedEffects.includes(preset.name)
-                  ? 'border-stone-500 bg-stone-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-              onClick={() => handlePresetSelect(preset.id)}
-            >
-              <div className="flex items-start justify-between mb-2">
-                <h5 className="font-medium text-gray-900">{preset.name}</h5>
-                <input
-                  type="checkbox"
-                  checked={selectedEffects.includes(preset.name)}
-                  onChange={() => handlePresetSelect(preset.id)}
-                  className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                />
-              </div>
-
-              <p className="text-sm text-gray-600 mb-3">{preset.description}</p>
-
-              <div className="flex items-center gap-4 text-xs text-gray-500">
-                <span className="bg-gray-100 px-2 py-1 rounded">
-                  {preset.trigger}
-                </span>
-                <span>Priority: {preset.priority}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Custom Effects Section */}
       <div>
         <h4 className="text-lg font-medium text-gray-900 mb-4">
           Create Custom Effect
         </h4>
+        <p className="text-sm text-gray-600 mb-4">
+          Build custom effects using the available triggers and operations.
+        </p>
 
         <div className="bg-gray-50 rounded-lg p-6 space-y-4">
           {/* Trigger Selection */}
@@ -342,11 +163,11 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
               }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-stone-500 focus:border-transparent"
             >
-              <option value="OnMove">On Move</option>
-              <option value="OnCapture">On Capture</option>
-              <option value="OnCaptured">On Captured</option>
-              <option value="OnTurnStart">On Turn Start</option>
-              <option value="OnTurnEnd">On Turn End</option>
+              {AVAILABLE_TRIGGERS.map(trigger => (
+                <option key={trigger.value} value={trigger.value}>
+                  {trigger.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -356,25 +177,28 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
               <label className="text-sm font-medium text-gray-700">
                 Effect Steps
               </label>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => addStep('explode')}
-                  className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded hover:bg-red-200"
-                >
-                  + Explode
-                </button>
-                <button
-                  onClick={() => addStep('spawn')}
-                  className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded hover:bg-green-200"
-                >
-                  + Spawn
-                </button>
-                <button
-                  onClick={() => addStep('transform')}
-                  className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded hover:bg-blue-200"
-                >
-                  + Transform
-                </button>
+              <div className="flex flex-wrap gap-2">
+                {AVAILABLE_OPERATIONS.map(operation => (
+                  <button
+                    key={operation.value}
+                    onClick={() => addStep(operation.value)}
+                    className={`text-xs px-2 py-1 rounded hover:opacity-80 ${
+                      operation.color === 'red'
+                        ? 'bg-red-100 text-red-800 hover:bg-red-200'
+                        : operation.color === 'green'
+                          ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                          : operation.color === 'blue'
+                            ? 'bg-blue-100 text-blue-800 hover:bg-blue-200'
+                            : operation.color === 'purple'
+                              ? 'bg-purple-100 text-purple-800 hover:bg-purple-200'
+                              : operation.color === 'yellow'
+                                ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
+                                : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                    }`}
+                  >
+                    + {operation.label}
+                  </button>
+                ))}
               </div>
             </div>
 

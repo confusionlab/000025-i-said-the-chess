@@ -372,6 +372,240 @@ export class ChessGameEngine extends GameEngine {
         console.log(`[Chess Event] ${params.message}`);
       }
     );
+
+    // SpawnPiece command
+    this.registerCommand(
+      'SpawnPiece',
+      async (params: any, context: GameContext) => {
+        const pieceType = params.pieceType || 'pawn';
+        const color = params.color || 'white';
+        const location =
+          params.location || context.targetSquare || context.sourceSquare;
+
+        console.log(`[Chess] Spawning ${color} ${pieceType} at ${location}`);
+        // TODO: Implement actual piece spawning logic
+      }
+    );
+
+    // DestroyPiece command
+    this.registerCommand(
+      'DestroyPiece',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'target_piece',
+          context
+        );
+        if (!piece) {
+          console.warn(`Piece not found for destruction: ${params.piece}`);
+          return;
+        }
+
+        console.log(`[Chess] Destroying piece: ${piece.name}`);
+        // TODO: Implement actual piece destruction logic
+      }
+    );
+
+    // MovePiece command
+    this.registerCommand(
+      'MovePiece',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const fromSquare = params.from || context.sourceSquare;
+        const toSquare = params.to || context.targetSquare;
+
+        if (!piece || !fromSquare || !toSquare) {
+          console.warn(
+            `Invalid move parameters: piece=${piece?.name}, from=${fromSquare}, to=${toSquare}`
+          );
+          return;
+        }
+
+        console.log(
+          `[Chess] Moving ${piece.name} from ${fromSquare} to ${toSquare}`
+        );
+        // TODO: Implement actual piece movement logic
+      }
+    );
+
+    // TransformPiece command
+    this.registerCommand(
+      'TransformPiece',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const newType = params.newType;
+
+        if (!piece || !newType) {
+          console.warn(
+            `Invalid transform parameters: piece=${piece?.name}, newType=${newType}`
+          );
+          return;
+        }
+
+        console.log(`[Chess] Transforming ${piece.name} to ${newType}`);
+        // TODO: Implement actual piece transformation logic
+      }
+    );
+
+    // ExplodeRadius command
+    this.registerCommand(
+      'ExplodeRadius',
+      async (params: any, context: GameContext) => {
+        const centerSquare =
+          params.center || context.targetSquare || context.sourceSquare;
+        const radius = params.radius || 1;
+        const affects = params.affects || 'all';
+
+        console.log(
+          `[Chess] Exploding radius ${radius} at ${centerSquare}, affects: ${affects}`
+        );
+        // TODO: Implement actual explosion logic
+      }
+    );
+
+    // DamageSquare command
+    this.registerCommand(
+      'DamageSquare',
+      async (params: any, context: GameContext) => {
+        const square =
+          params.square || context.targetSquare || context.sourceSquare;
+        const damage = params.damage || 1;
+
+        console.log(`[Chess] Damaging square ${square} by ${damage}`);
+        // TODO: Implement actual square damage logic
+      }
+    );
+
+    // HealSquare command
+    this.registerCommand(
+      'HealSquare',
+      async (params: any, context: GameContext) => {
+        const square =
+          params.square || context.targetSquare || context.sourceSquare;
+        const healing = params.healing || 1;
+
+        console.log(`[Chess] Healing square ${square} by ${healing}`);
+        // TODO: Implement actual square healing logic
+      }
+    );
+
+    // TeleportPiece command
+    this.registerCommand(
+      'TeleportPiece',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const destination = params.destination;
+
+        if (!piece || !destination) {
+          console.warn(
+            `Invalid teleport parameters: piece=${piece?.name}, destination=${destination}`
+          );
+          return;
+        }
+
+        console.log(`[Chess] Teleporting ${piece.name} to ${destination}`);
+        // TODO: Implement actual teleportation logic
+      }
+    );
+
+    // SwapPieces command
+    this.registerCommand(
+      'SwapPieces',
+      async (params: any, context: GameContext) => {
+        const piece1 = this.getPieceFromContext(
+          params.piece1 || 'source_piece',
+          context
+        );
+        const piece2 = this.getPieceFromContext(
+          params.piece2 || 'target_piece',
+          context
+        );
+
+        if (!piece1 || !piece2) {
+          console.warn(
+            `Invalid swap parameters: piece1=${piece1?.name}, piece2=${piece2?.name}`
+          );
+          return;
+        }
+
+        console.log(`[Chess] Swapping ${piece1.name} with ${piece2.name}`);
+        // TODO: Implement actual piece swapping logic
+      }
+    );
+
+    // ClonePiece command
+    this.registerCommand(
+      'ClonePiece',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const location = params.location || context.targetSquare;
+
+        if (!piece || !location) {
+          console.warn(
+            `Invalid clone parameters: piece=${piece?.name}, location=${location}`
+          );
+          return;
+        }
+
+        console.log(`[Chess] Cloning ${piece.name} at ${location}`);
+        // TODO: Implement actual piece cloning logic
+      }
+    );
+
+    // CreateBarrier command
+    this.registerCommand(
+      'CreateBarrier',
+      async (params: any, context: GameContext) => {
+        const square = params.square || context.targetSquare;
+        const duration = params.duration || 1;
+
+        if (!square) {
+          console.warn(`Invalid barrier parameters: square=${square}`);
+          return;
+        }
+
+        console.log(
+          `[Chess] Creating barrier at ${square} for ${duration} turns`
+        );
+        // TODO: Implement actual barrier creation logic
+      }
+    );
+
+    // PlaySound command
+    this.registerCommand(
+      'PlaySound',
+      async (params: any, _context: GameContext) => {
+        const sound = params.sound || 'default';
+        const volume = params.volume || 1.0;
+
+        console.log(`[Chess] Playing sound: ${sound} at volume ${volume}`);
+        // TODO: Implement actual sound playing logic
+      }
+    );
+
+    // PlayAnimation command
+    this.registerCommand(
+      'PlayAnimation',
+      async (params: any, context: GameContext) => {
+        const animation = params.animation || 'default';
+        const target =
+          params.target || context.targetSquare || context.sourceSquare;
+
+        console.log(`[Chess] Playing animation: ${animation} at ${target}`);
+        // TODO: Implement actual animation playing logic
+      }
+    );
   }
 
   /**
