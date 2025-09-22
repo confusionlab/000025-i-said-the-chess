@@ -7,14 +7,17 @@ import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
 interface PieceImageProps {
-  pieceTypeId: Id<'piece_types'>;
+  pieceTypeId: Id<'piece_types'> | null;
   color: 'white' | 'black' | 'neutral';
   className?: string;
   fallbackSymbol?: string;
 }
 
 const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
-  const piece = useQuery(api.pieces.get, { id: pieceTypeId });
+  const piece = useQuery(
+    api.pieces.get,
+    pieceTypeId ? { id: pieceTypeId } : 'skip'
+  );
   const asset = useQuery(
     api.assets.get,
     piece?.art_asset_id ? { id: piece.art_asset_id } : 'skip'

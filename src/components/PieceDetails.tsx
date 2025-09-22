@@ -404,21 +404,10 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
               }}
             >
               <div className="flex items-center justify-center gap-8">
-                {pieceId ? (
-                  <>
-                    <PieceImage pieceTypeId={pieceId} color="white" />
-                    <PieceImage pieceTypeId={pieceId} color="black" />
-                  </>
-                ) : (
-                  <>
-                    <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
-                      <span className="text-2xl text-gray-400">?</span>
-                    </div>
-                    <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
-                      <span className="text-2xl text-gray-400">?</span>
-                    </div>
-                  </>
-                )}
+                <>
+                  <PieceImage pieceTypeId={pieceId} color="white" />
+                  <PieceImage pieceTypeId={pieceId} color="black" />
+                </>
               </div>
             </button>
 
