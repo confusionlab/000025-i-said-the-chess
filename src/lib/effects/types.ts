@@ -8,8 +8,8 @@
 export interface GameContext {
   gameState: GameState;
   event: string;
-  sourcePiece?: Piece;
-  targetPiece?: Piece;
+  sourcePiece?: Piece | null;
+  targetPiece?: Piece | null;
   sourceSquare?: string;
   targetSquare?: string;
   metadata?: any;

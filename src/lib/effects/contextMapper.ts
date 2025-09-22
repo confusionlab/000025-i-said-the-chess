@@ -1,0 +1,295 @@
+/**
+ * Context Mapping Utilities
+ * Helper functions for mapping between chess game state and GameEngine context
+ */
+
+import { GameContext, Piece, GameState } from './types';
+import { GameCoreState, Move, CapturedPiece } from '../gameCore';
+import { Position, squareToCoords, decodePiece } from '../serialization';
+
+/**
+ * Map chess move to GameEngine context
+ */
+export function mapMoveToContext(
+  move: Move,
+  gameState: GameCoreState,
+  event: string = 'OnMove'
+): GameContext {
+  const sourcePiece = getPieceFromSquare(move.from, gameState);
+  const targetPiece = getPieceFromSquare(move.to, gameState);
+
+  return {
+    gameState: mapGameState(gameState),
+    event,
+    sourcePiece,
+    targetPiece,
+    sourceSquare: move.from,
+    targetSquare: move.to,
+    metadata: {
+      move,
+      gameState: sanitizeGameState(gameState),
+      moveNumber: gameState.moveCount,
+      timestamp: new Date(),
+    },
+  };
+}
+
+/**
+ * Map capture event to GameEngine context
+ */
+export function mapCaptureToContext(
+  capturedPiece: CapturedPiece,
+  capturingPiece: Piece | null,
+  gameState: GameCoreState
+): GameContext {
+  return {
+    gameState: mapGameState(gameState),
+    event: 'OnCapture',
+    sourcePiece: capturingPiece,
+    targetPiece: mapCapturedPieceToPiece(capturedPiece),
+    sourceSquare: capturedPiece.square,
+    targetSquare: capturedPiece.square,
+    metadata: {
+      capturedPiece,
+      gameState: sanitizeGameState(gameState),
+      captureTime: capturedPiece.timestamp,
+    },
+  };
+}
+
+/**
+ * Map promotion event to GameEngine context
+ */
+export function mapPromotionToContext(
+  move: Move,
+  gameState: GameCoreState,
+  promotionPiece: Piece
+): GameContext {
+  return {
+    gameState: mapGameState(gameState),
+    event: 'OnPromotion',
+    sourcePiece: getPieceFromSquare(move.from, gameState),
+    targetPiece: promotionPiece,
+    sourceSquare: move.from,
+    targetSquare: move.to,
+    metadata: {
+      move,
+      promotionPiece,
+      gameState: sanitizeGameState(gameState),
+    },
+  };
+}
+
+/**
+ * Map GameCoreState to GameState
+ */
+export function mapGameState(gameState: GameCoreState): GameState {
+  const pieces: Piece[] = [];
+
+  // Convert all pieces on the board
+  for (let row = 0; row < gameState.position.board.length; row++) {
+    for (let col = 0; col < gameState.position.board[row].length; col++) {
+      const pieceString = gameState.position.board[row][col];
+      if (pieceString) {
+        const square = coordsToSquare(row, col);
+        const piece = mapPieceStringToPiece(pieceString, square, gameState);
+        if (piece) pieces.push(piece);
+      }
+    }
+  }
+
+  return {
+    pieces,
+    board: mapBoardToObject(gameState.position.board),
+    metadata: {
+      gameId: gameState.gameId,
+      moveCount: gameState.moveCount,
+      currentTurn: gameState.position.currentTurn,
+      gameStatus: gameState.gameStatus,
+      capturedPieces: gameState.capturedPieces,
+      carriedObjects: gameState.metadata?.carriedObjects || {},
+    },
+  };
+}
+
+/**
+ * Get piece from square
+ */
+export function getPieceFromSquare(
+  square: string,
+  gameState: GameCoreState
+): Piece | null {
+  const coords = squareToCoords(square);
+  const pieceString = gameState.position.board[coords.row]?.[coords.col];
+
+  if (!pieceString) return null;
+
+  return mapPieceStringToPiece(pieceString, square, gameState);
+}
+
+/**
+ * Convert piece string to Piece object
+ */
+export function mapPieceStringToPiece(
+  pieceString: string,
+  square: string,
+  gameState: GameCoreState
+): Piece | null {
+  try {
+    const { color, type, instanceId } = decodePiece(pieceString);
+
+    return {
+      id: instanceId || `${type}-${square}`,
+      name: type.charAt(0).toUpperCase() + type.slice(1),
+      type: type,
+      color: color as 'white' | 'black' | 'neutral',
+      is_object_piece: false, // This would be determined from piece type definition
+      effects: [], // This would be loaded from piece type definition
+      statuses: getPieceStatuses(instanceId, gameState),
+      metadata: {
+        square,
+        instanceId,
+        pieceTypeId: type,
+      },
+    };
+  } catch (error) {
+    console.error('Error converting piece string to piece:', error);
+    return null;
+  }
+}
+
+/**
+ * Convert captured piece to Piece object
+ */
+export function mapCapturedPieceToPiece(
+  capturedPiece: CapturedPiece
+): Piece | null {
+  try {
+    const { color, type, instanceId } = decodePiece(capturedPiece.piece);
+
+    return {
+      id: instanceId || `${type}-captured`,
+      name: type.charAt(0).toUpperCase() + type.slice(1),
+      type: type,
+      color: color as 'white' | 'black' | 'neutral',
+      is_object_piece: false,
+      effects: [],
+      statuses: [],
+      metadata: {
+        square: capturedPiece.square,
+        instanceId,
+        pieceTypeId: type,
+        capturedAt: capturedPiece.timestamp,
+        moveNumber: capturedPiece.moveNumber,
+      },
+    };
+  } catch (error) {
+    console.error('Error converting captured piece to piece:', error);
+    return null;
+  }
+}
+
+/**
+ * Convert board array to object
+ */
+export function mapBoardToObject(
+  board: (string | null)[][]
+): Record<string, string | null> {
+  const result: Record<string, string | null> = {};
+
+  for (let row = 0; row < board.length; row++) {
+    for (let col = 0; col < board[row].length; col++) {
+      const square = coordsToSquare(row, col);
+      result[square] = board[row][col];
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Convert coordinates to square notation
+ */
+export function coordsToSquare(row: number, col: number): string {
+  const file = String.fromCharCode(97 + col); // a-h
+  const rank = (8 - row).toString(); // 1-8
+  return file + rank;
+}
+
+/**
+ * Get piece statuses from game state
+ */
+export function getPieceStatuses(
+  instanceId: string | null,
+  gameState: GameCoreState
+): any[] {
+  if (!instanceId) return [];
+
+  // This would normally check gameState.metadata for piece statuses
+  // For now, return empty array
+  return [];
+}
+
+/**
+ * Sanitize game state for metadata
+ */
+export function sanitizeGameState(gameState: GameCoreState): any {
+  return {
+    gameId: gameState.gameId,
+    moveCount: gameState.moveCount,
+    currentTurn: gameState.position.currentTurn,
+    gameStatus: gameState.gameStatus,
+    boardSize: {
+      rows: gameState.position.board.length,
+      cols: gameState.position.board[0]?.length || 0,
+    },
+  };
+}
+
+/**
+ * Get piece from context by reference
+ */
+export function getPieceFromContext(
+  pieceRef: string,
+  context: GameContext
+): Piece | null {
+  switch (pieceRef) {
+    case 'source_piece':
+    case 'capturing_piece':
+      return context.sourcePiece || null;
+    case 'target_piece':
+    case 'captured_piece':
+      return context.targetPiece || null;
+    default:
+      // Try to find by ID in game state
+      if (context.gameState.pieces) {
+        const pieces = Array.isArray(context.gameState.pieces)
+          ? context.gameState.pieces
+          : Object.values(context.gameState.pieces);
+        return pieces.find(p => p.id === pieceRef) || null;
+      }
+      return null;
+  }
+}
+
+/**
+ * Create event context for specific game events
+ */
+export function createEventContext(
+  event: string,
+  gameState: GameCoreState,
+  additionalData: any = {}
+): GameContext {
+  return {
+    gameState: mapGameState(gameState),
+    event,
+    sourcePiece: null,
+    targetPiece: null,
+    sourceSquare: undefined,
+    targetSquare: undefined,
+    metadata: {
+      gameState: sanitizeGameState(gameState),
+      ...additionalData,
+    },
+  };
+}

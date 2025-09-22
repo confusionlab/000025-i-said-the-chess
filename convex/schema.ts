@@ -26,8 +26,27 @@ export default defineSchema({
       ),
     }),
     art_asset_id: v.optional(v.id('assets')),
-    effect_triggers: v.array(v.string()),
+    effects: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          name: v.string(),
+          trigger: v.object({
+            event: v.string(),
+            when: v.optional(v.any()),
+          }),
+          commands: v.array(
+            v.object({
+              command: v.string(),
+              params: v.optional(v.any()),
+            })
+          ),
+          priority: v.optional(v.number()),
+        })
+      )
+    ),
     is_king: v.boolean(),
+    is_object_piece: v.boolean(),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))), // Array of piece type IDs this piece can promote to
     tags: v.optional(v.array(v.string())), // Array of tag strings for filtering and categorization
@@ -47,7 +66,11 @@ export default defineSchema({
       v.object({
         square: v.string(), // e.g., "a1"
         piece_type_id: v.id('piece_types'),
-        color: v.union(v.literal('white'), v.literal('black')),
+        color: v.union(
+          v.literal('white'),
+          v.literal('black'),
+          v.literal('neutral')
+        ),
         initial_status: v.optional(v.string()),
       })
     ),

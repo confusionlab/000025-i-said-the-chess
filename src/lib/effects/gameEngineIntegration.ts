@@ -1,0 +1,320 @@
+/**
+ * Game Engine Integration for Chess Move Pipeline
+ * Integrates the GameEngine into the existing chess game system
+ */
+
+import { ChessGameEngine } from './ChessGameEngine';
+import { GameCoreState, Move, CapturedPiece } from '../gameCore';
+import {
+  mapMoveToContext,
+  mapCaptureToContext,
+  createEventContext,
+} from './contextMapper';
+
+// Singleton instance
+let gameEngineInstance: ChessGameEngine | null = null;
+
+/**
+ * Get the global GameEngine instance
+ */
+export function getGameEngine(): ChessGameEngine {
+  if (!gameEngineInstance) {
+    gameEngineInstance = new ChessGameEngine();
+  }
+  return gameEngineInstance;
+}
+
+/**
+ * Reset the GameEngine instance (useful for testing)
+ */
+export function resetGameEngine(): void {
+  gameEngineInstance = null;
+}
+
+/**
+ * Enhanced handleMakeMove with GameEngine integration
+ */
+export async function handleMakeMoveWithEffects(
+  state: GameCoreState,
+  move: Move
+): Promise<GameCoreState> {
+  const gameEngine = getGameEngine();
+
+  try {
+    // 1. Trigger OnMoveStart event
+    const moveStartContext = mapMoveToContext(move, state, 'OnMoveStart');
+    await gameEngine.triggerEvent('OnMoveStart', moveStartContext);
+
+    // 2. Validate move (existing logic)
+    const validation = validateMove(state.position, move, state.rules);
+    if (!validation.isValid) {
+      const invalidContext = mapMoveToContext(move, state, 'OnMoveInvalid');
+      await gameEngine.triggerEvent('OnMoveInvalid', invalidContext);
+      return state; // Invalid move, return unchanged state
+    }
+
+    // 3. Trigger OnMoveValidated event
+    const validatedContext = mapMoveToContext(move, state, 'OnMoveValidated');
+    await gameEngine.triggerEvent('OnMoveValidated', validatedContext);
+
+    // 4. Apply move to position (existing logic)
+    const newPosition = applyMoveToPosition(state.position, move);
+
+    // 5. Handle captured piece (existing logic)
+    let capturedPiece: CapturedPiece | undefined;
+    const toCoords = squareToCoords(move.to);
+    const destinationPiece = state.position.board[toCoords.row]?.[toCoords.col];
+    const fromCoords = squareToCoords(move.from);
+    const movingPiece = state.position.board[fromCoords.row]?.[toCoords.col];
+
+    // Capture destination piece if it exists
+    if (destinationPiece) {
+      capturedPiece = {
+        piece: destinationPiece,
+        square: move.to,
+        moveNumber: newPosition.moveNumber,
+        timestamp: new Date(),
+      };
+    }
+
+    // For promotion, also capture the original piece (it's being replaced)
+    if (move.promotion && movingPiece && !destinationPiece) {
+      capturedPiece = {
+        piece: movingPiece,
+        square: move.from,
+        moveNumber: newPosition.moveNumber,
+        timestamp: new Date(),
+      };
+    }
+
+    // 6. Trigger OnCapture event if piece was captured
+    if (capturedPiece) {
+      const captureContext = mapCaptureToContext(capturedPiece, null, state);
+      await gameEngine.triggerEvent('OnCapture', captureContext);
+    }
+
+    // 7. Update captured pieces (existing logic)
+    const newCapturedPieces = { ...state.capturedPieces };
+    if (capturedPiece) {
+      const { color: capturedColor } = decodePiece(capturedPiece.piece);
+      newCapturedPieces[capturedColor] = [
+        ...newCapturedPieces[capturedColor],
+        capturedPiece,
+      ];
+    }
+
+    // 8. Create new game state
+    const newState: GameCoreState = {
+      ...state,
+      position: newPosition,
+      capturedPieces: newCapturedPieces,
+      moveCount: state.moveCount + 1,
+      history: [
+        ...state.history,
+        {
+          position: newPosition,
+          timestamp: new Date(),
+          gameStatus: state.gameStatus,
+          legalMoves: state.legalMoves,
+        },
+      ],
+      currentHistoryIndex: state.history.length,
+    };
+
+    // 9. Trigger OnMoveApplied event
+    const appliedContext = mapMoveToContext(move, newState, 'OnMoveApplied');
+    await gameEngine.triggerEvent('OnMoveApplied', appliedContext);
+
+    // 10. Check for game end conditions and trigger appropriate events
+    const gameEndContext = createEventContext('OnGameEndCheck', newState);
+    await gameEngine.triggerEvent('OnGameEndCheck', gameEndContext);
+
+    // 11. Trigger OnMoveComplete event
+    const completeContext = mapMoveToContext(move, newState, 'OnMoveComplete');
+    await gameEngine.triggerEvent('OnMoveComplete', completeContext);
+
+    return newState;
+  } catch (error) {
+    console.error('Error in handleMakeMoveWithEffects:', error);
+
+    // Trigger error event
+    const errorContext = mapMoveToContext(move, state, 'OnMoveError');
+    errorContext.metadata = { ...errorContext.metadata, error: error.message };
+    await gameEngine.triggerEvent('OnMoveError', errorContext);
+
+    // Return original state on error
+    return state;
+  }
+}
+
+/**
+ * Enhanced gameReducer with GameEngine integration
+ */
+export async function gameReducerWithEffects(
+  state: GameCoreState,
+  action: any
+): Promise<GameCoreState> {
+  const gameEngine = getGameEngine();
+
+  try {
+    // Trigger action start event
+    const actionContext = createEventContext(
+      `OnActionStart_${action.type}`,
+      state,
+      { action }
+    );
+    await gameEngine.triggerEvent(
+      `OnActionStart_${action.type}`,
+      actionContext
+    );
+
+    let newState: GameCoreState;
+
+    switch (action.type) {
+      case 'MAKE_MOVE':
+        newState = await handleMakeMoveWithEffects(state, action.move);
+        break;
+
+      case 'UNDO_MOVE':
+        newState = handleUndoMove(state);
+        break;
+
+      case 'REDO_MOVE':
+        newState = handleRedoMove(state);
+        break;
+
+      case 'SELECT_SQUARE':
+        newState = handleSelectSquare(state, action.square);
+        break;
+
+      case 'DESELECT_SQUARE':
+        newState = handleDeselectSquare(state);
+        break;
+
+      case 'PROMOTE_PIECE':
+        newState = handlePromotePiece(state);
+        break;
+
+      case 'RESIGN':
+        newState = handleResign(state, action.color);
+        break;
+
+      case 'OFFER_DRAW':
+        newState = handleOfferDraw(state);
+        break;
+
+      case 'ACCEPT_DRAW':
+        newState = handleAcceptDraw(state);
+        break;
+
+      case 'RESET_GAME':
+        newState = createInitialGameState(action.rules || state.rules);
+        break;
+
+      case 'LOAD_POSITION':
+        newState = handleLoadPosition(state, action.position, action.rules);
+        break;
+
+      default:
+        newState = state;
+    }
+
+    // Trigger action complete event
+    const completeContext = createEventContext(
+      `OnActionComplete_${action.type}`,
+      newState,
+      { action }
+    );
+    await gameEngine.triggerEvent(
+      `OnActionComplete_${action.type}`,
+      completeContext
+    );
+
+    return newState;
+  } catch (error) {
+    console.error('Error in gameReducerWithEffects:', error);
+
+    // Trigger error event
+    const errorContext = createEventContext(
+      `OnActionError_${action.type}`,
+      state,
+      { action, error: error.message }
+    );
+    await gameEngine.triggerEvent(`OnActionError_${action.type}`, errorContext);
+
+    return state;
+  }
+}
+
+/**
+ * Setup GameEngine with chess-specific configuration
+ */
+export function setupChessGameEngine(): ChessGameEngine {
+  const gameEngine = getGameEngine();
+
+  // Register additional chess-specific commands
+  gameEngine.registerCommand('CheckGameEnd', async (params, context) => {
+    // Check for checkmate, stalemate, etc.
+    console.log('Checking game end conditions...');
+  });
+
+  gameEngine.registerCommand('UpdateGameStatus', async (params, context) => {
+    // Update game status based on conditions
+    console.log(`Updating game status to: ${params.status}`);
+  });
+
+  gameEngine.registerCommand('AddToCapturedPieces', async (params, context) => {
+    // Add piece to captured pieces list
+    console.log(`Adding ${params.piece} to captured pieces`);
+  });
+
+  // Register event listeners for common chess events
+  gameEngine.addEventListener('OnMoveStart', async context => {
+    console.log(
+      `Move starting: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+  });
+
+  gameEngine.addEventListener('OnMoveComplete', async context => {
+    console.log(
+      `Move completed: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+  });
+
+  gameEngine.addEventListener('OnCapture', async context => {
+    console.log(
+      `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
+    );
+  });
+
+  return gameEngine;
+}
+
+// Import the existing functions from gameCore
+import {
+  validateMove,
+  applyMoveToPosition,
+  squareToCoords,
+  decodePiece,
+  handleUndoMove,
+  handleRedoMove,
+  handleSelectSquare,
+  handleDeselectSquare,
+  handlePromotePiece,
+  handleResign,
+  handleOfferDraw,
+  handleAcceptDraw,
+  createInitialGameState,
+  handleLoadPosition,
+} from '../gameCore';
+
+// Define Move interface locally
+interface Move {
+  from: string;
+  to: string;
+  piece: string;
+  color: 'white' | 'black';
+  moveNumber: number;
+  promotion?: string;
+  capturedPiece?: string;
+}

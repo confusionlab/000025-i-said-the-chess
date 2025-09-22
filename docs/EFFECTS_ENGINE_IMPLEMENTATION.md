@@ -56,10 +56,10 @@ Runs piece effects when events occur.
 
 #### 1.1 Game Engine Class
 
-- [ ] Create `GameEngine` base class
-- [ ] Add command registry (`Map<string, CommandHandler>`)
-- [ ] Add event system integration
-- [ ] Add effect executor
+- [x] Create `GameEngine` base class
+- [x] Add command registry (`Map<string, CommandHandler>`)
+- [x] Add event system integration
+- [x] Add effect executor
 
 #### 1.2 Basic Commands
 
