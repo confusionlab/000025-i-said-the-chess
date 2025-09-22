@@ -349,12 +349,56 @@ export function setupChessGameEngine(): ChessGameEngine {
     console.log(
       `Move starting: ${context.sourceSquare} to ${context.targetSquare}`
     );
+
+    // Execute effects for all pieces when move starts
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveStart effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnMoveStart', context);
+        }
+      }
+    }
   });
 
   gameEngine.addEventListener('OnMoveComplete', async context => {
     console.log(
       `Move completed: ${context.sourceSquare} to ${context.targetSquare}`
     );
+
+    // Execute effects for all pieces when move completes
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveComplete effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(
+            piece,
+            'OnMoveComplete',
+            context
+          );
+        }
+      }
+    }
   });
 
   gameEngine.addEventListener('OnCapture', async context => {
@@ -397,12 +441,330 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(`[DEBUG] Executing OnCaptured effects for ${pieces.length} pieces`);
-      
+      console.log(
+        `[DEBUG] Executing OnCaptured effects for ${pieces.length} pieces`
+      );
+
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(`[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`);
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
           await gameEngine.executePieceEffects(piece, 'OnCaptured', context);
+        }
+      }
+    }
+  });
+
+  // Add listeners for other important events
+  gameEngine.addEventListener('OnPromotion', async context => {
+    console.log(
+      `[DEBUG] Promotion: ${context.sourcePiece?.name} promoted to ${context.targetPiece?.name}`
+    );
+
+    // Execute effects for all pieces when promotion occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnPromotion effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnPromotion', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnTurnStart', async context => {
+    console.log(
+      `[DEBUG] Turn starting for ${context.sourcePiece?.color || 'unknown'}`
+    );
+
+    // Execute effects for all pieces when turn starts
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnTurnStart effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnTurnStart', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnTurnEnd', async context => {
+    console.log(
+      `[DEBUG] Turn ending for ${context.sourcePiece?.color || 'unknown'}`
+    );
+
+    // Execute effects for all pieces when turn ends
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnTurnEnd effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnTurnEnd', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnCheck', async context => {
+    console.log(`[DEBUG] Check: ${context.sourcePiece?.name} is in check`);
+
+    // Execute effects for all pieces when check occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnCheck effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnCheck', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnCheckmate', async context => {
+    console.log(
+      `[DEBUG] Checkmate: ${context.sourcePiece?.name} is checkmated`
+    );
+
+    // Execute effects for all pieces when checkmate occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnCheckmate effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnCheckmate', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnStalemate', async context => {
+    console.log(`[DEBUG] Stalemate: Game is in stalemate`);
+
+    // Execute effects for all pieces when stalemate occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnStalemate effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnStalemate', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnGameEnd', async context => {
+    console.log(`[DEBUG] Game ended`);
+
+    // Execute effects for all pieces when game ends
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnGameEnd effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnGameEnd', context);
+        }
+      }
+    }
+  });
+
+  // Add listeners for other events that are triggered but missing listeners
+  gameEngine.addEventListener('OnMoveInvalid', async context => {
+    console.log(
+      `[DEBUG] Move invalid: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+
+    // Execute effects for all pieces when move is invalid
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveInvalid effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnMoveInvalid', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnMoveValidated', async context => {
+    console.log(
+      `[DEBUG] Move validated: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+
+    // Execute effects for all pieces when move is validated
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveValidated effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(
+            piece,
+            'OnMoveValidated',
+            context
+          );
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnMoveApplied', async context => {
+    console.log(
+      `[DEBUG] Move applied: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+
+    // Execute effects for all pieces when move is applied
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveApplied effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnMoveApplied', context);
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnGameEndCheck', async context => {
+    console.log(`[DEBUG] Game end check`);
+
+    // Execute effects for all pieces when game end is checked
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnGameEndCheck effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(
+            piece,
+            'OnGameEndCheck',
+            context
+          );
+        }
+      }
+    }
+  });
+
+  gameEngine.addEventListener('OnMoveError', async context => {
+    console.log(
+      `[DEBUG] Move error: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+
+    // Execute effects for all pieces when move error occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(
+        `[DEBUG] Executing OnMoveError effects for ${pieces.length} pieces`
+      );
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
+          );
+          await gameEngine.executePieceEffects(piece, 'OnMoveError', context);
         }
       }
     }
