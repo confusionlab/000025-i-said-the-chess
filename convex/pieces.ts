@@ -134,3 +134,15 @@ export const duplicate = mutation({
     return await ctx.db.insert('piece_types', duplicatedPiece);
   },
 });
+
+export const getAllTags = query({
+  args: {},
+  handler: async ctx => {
+    const pieces = await ctx.db.query('piece_types').collect();
+    const allTags = pieces
+      .flatMap(piece => piece.tags || [])
+      .filter((tag, index, array) => array.indexOf(tag) === index) // Remove duplicates
+      .sort();
+    return allTags;
+  },
+});

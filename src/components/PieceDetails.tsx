@@ -56,11 +56,22 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
   );
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
+  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
+  const allTags = useQuery(api.pieces.getAllTags, {});
   const updatePiece = useMutation(api.pieces.update);
   const createPiece = useMutation(api.pieces.create);
+
+  // Filter available tags based on current input and existing tags
+  const availableTags =
+    allTags?.filter(tag => {
+      const matchesInput =
+        newTag.length === 0 || tag.toLowerCase().includes(newTag.toLowerCase());
+      const notAlreadyAdded = !tags.includes(tag);
+      return matchesInput && notAlreadyAdded;
+    }) || [];
 
   // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
@@ -294,10 +305,19 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
               }}
             >
               <div className="flex items-center justify-center gap-8">
-                {pieceId && (
+                {pieceId ? (
                   <>
                     <PieceImage pieceTypeId={pieceId} color="white" />
                     <PieceImage pieceTypeId={pieceId} color="black" />
+                  </>
+                ) : (
+                  <>
+                    <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
+                      <span className="text-2xl text-gray-400">?</span>
+                    </div>
+                    <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
+                      <span className="text-2xl text-gray-400">?</span>
+                    </div>
                   </>
                 )}
               </div>
@@ -365,36 +385,84 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
 
               {/* Tag Input */}
               <div className="space-y-4">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newTag}
-                    onChange={e => setNewTag(e.target.value)}
-                    placeholder="Enter a tag name"
-                    onKeyPress={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
+                <div className="relative">
+                  <div className="flex gap-2">
+                    <div className="flex-1 relative">
+                      <input
+                        type="text"
+                        value={newTag}
+                        onChange={e => {
+                          setNewTag(e.target.value);
+                          setShowTagSuggestions(true);
+                        }}
+                        onFocus={() => setShowTagSuggestions(true)}
+                        onBlur={() => {
+                          // Delay hiding suggestions to allow clicking on them
+                          setTimeout(() => setShowTagSuggestions(false), 150);
+                        }}
+                        placeholder="Enter a tag name"
+                        onKeyPress={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (
+                              newTag.trim() &&
+                              !tags.includes(newTag.trim())
+                            ) {
+                              setTags([...tags, newTag.trim()]);
+                              setNewTag('');
+                              setShowTagSuggestions(false);
+                            }
+                          }
+                        }}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-stone-500 focus:border-transparent"
+                      />
+
+                      {/* Tag Suggestions Dropdown */}
+                      {showTagSuggestions && (
+                        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-40 overflow-y-auto">
+                          <div className="px-3 py-2 text-xs text-gray-500 border-b border-gray-200">
+                            {newTag.length === 0
+                              ? `All available tags (${availableTags.length})`
+                              : `${availableTags.length} suggestion${availableTags.length !== 1 ? 's' : ''} available`}
+                          </div>
+                          {availableTags.length > 0 ? (
+                            availableTags.slice(0, 10).map(tag => (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() => {
+                                  setTags([...tags, tag]);
+                                  setNewTag('');
+                                  setShowTagSuggestions(false);
+                                }}
+                                className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+                              >
+                                {tag}
+                              </button>
+                            ))
+                          ) : (
+                            <div className="px-3 py-2 text-sm text-gray-500">
+                              No matching tags found. Type to create a new tag.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      onClick={() => {
                         if (newTag.trim() && !tags.includes(newTag.trim())) {
                           setTags([...tags, newTag.trim()]);
                           setNewTag('');
+                          setShowTagSuggestions(false);
                         }
-                      }
-                    }}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-stone-500 focus:border-transparent"
-                  />
-                  <Button
-                    onClick={() => {
-                      if (newTag.trim() && !tags.includes(newTag.trim())) {
-                        setTags([...tags, newTag.trim()]);
-                        setNewTag('');
-                      }
-                    }}
-                    disabled={!newTag.trim() || tags.includes(newTag.trim())}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Add Tag
-                  </Button>
+                      }}
+                      disabled={!newTag.trim() || tags.includes(newTag.trim())}
+                      variant="outline"
+                      size="sm"
+                    >
+                      Add Tag
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Current Tags */}
@@ -431,6 +499,12 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
                       No tags added yet. Add tags to help organize and filter
                       this piece.
                     </p>
+                    {allTags && allTags.length > 0 && (
+                      <p className="text-xs text-gray-400 text-center mt-2">
+                        Available tags from other pieces will appear as
+                        suggestions when you start typing.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

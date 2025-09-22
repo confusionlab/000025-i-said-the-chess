@@ -61,6 +61,9 @@ const Library = <T extends 'pieces' | 'boards'>({
 }: LibraryProps<T>) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [activeFilter, setActiveFilter] = useState<'none' | 'search' | 'tags'>(
+    'none'
+  );
 
   // Get all unique tags from pieces
   const allTags = useMemo(() => {
@@ -102,6 +105,27 @@ const Library = <T extends 'pieces' | 'boards'>({
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedTags([]);
+    setActiveFilter('none');
+  };
+
+  const toggleSearch = () => {
+    if (activeFilter === 'search') {
+      setActiveFilter('none');
+      setSearchTerm('');
+    } else {
+      setActiveFilter('search');
+      setSelectedTags([]); // Clear tags when switching to search
+    }
+  };
+
+  const toggleTags = () => {
+    if (activeFilter === 'tags') {
+      setActiveFilter('none');
+      setSelectedTags([]);
+    } else {
+      setActiveFilter('tags');
+      setSearchTerm(''); // Clear search when switching to tags
+    }
   };
   return (
     <div className="h-screen w-screen bg-background flex flex-col">
@@ -117,31 +141,82 @@ const Library = <T extends 'pieces' | 'boards'>({
         absolute={false}
       />
       <div className="container mx-auto px-4 py-8">
-        {/* Filters - only show for pieces */}
+        {/* Filter Controls - only show for pieces */}
         {type === 'pieces' && items && items.length > 0 && (
           <div className="mb-6 space-y-4">
-            {/* Search */}
-            <div className="flex gap-4">
-              <Input
-                type="text"
-                placeholder="Search pieces..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
-              {(searchTerm || selectedTags.length > 0) && (
+            {/* Filter Toggle Buttons */}
+            <div className="flex gap-3">
+              {/* Search Button */}
+              <Button
+                variant={activeFilter === 'search' ? 'default' : 'outline'}
+                onClick={toggleSearch}
+                className="flex items-center gap-2"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                Search
+              </Button>
+
+              {/* Tags Button */}
+              <Button
+                variant={activeFilter === 'tags' ? 'default' : 'outline'}
+                onClick={toggleTags}
+                className="flex items-center gap-2"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                  />
+                </svg>
+                Tags
+              </Button>
+
+              {/* Clear Button - only show when filters are active */}
+              {activeFilter !== 'none' && (
                 <Button
                   variant="outline"
                   onClick={clearFilters}
                   className="whitespace-nowrap"
                 >
-                  Clear Filters
+                  Clear
                 </Button>
               )}
             </div>
 
-            {/* Tags */}
-            {allTags.length > 0 && (
+            {/* Search Input - only show when search is active */}
+            {activeFilter === 'search' && (
+              <div>
+                <Input
+                  type="text"
+                  placeholder="Search pieces..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+            )}
+
+            {/* Tags Filter - only show when tags is active */}
+            {activeFilter === 'tags' && allTags.length > 0 && (
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700">
                   Filter by tags:
