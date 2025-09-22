@@ -5,9 +5,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { ProcessedAsset } from '@/lib/assetManager';
-
-import AssetUploader from './AssetUploader';
+import AssetDrawer from './AssetDrawer';
 import EffectsTab from './EffectsTab';
 import MovementPattern from './MovementPattern';
 import PieceImage from './PieceImage';
@@ -43,6 +41,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 }) => {
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
+  const [showAssetDrawer, setShowAssetDrawer] = useState(false);
 
   // Builder state (only used in edit mode)
   const [name, setName] = useState('');
@@ -57,7 +56,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     },
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
-  const [artAssetId, setArtAssetId] = useState<Id<'assets'> | undefined>();
   const [canPromote, setCanPromote] = useState(false);
   const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
     []
@@ -65,13 +63,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, { id: pieceId });
-  const existingAsset = useQuery(
-    api.assets.get,
-    artAssetId ? { id: artAssetId } : 'skip'
-  );
   const updatePiece = useMutation(api.pieces.update);
-  const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
-  const saveStorageId = useMutation(api.assets.saveStorageId);
 
   // Load existing piece data when entering edit mode
   useEffect(() => {
@@ -151,7 +143,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       }
 
       setEffectTriggers(piece.effect_triggers);
-      setArtAssetId(piece.art_asset_id);
       setCanPromote(piece.can_promote || false);
       setPromotionOptions(piece.promotion_options || []);
     }
@@ -168,7 +159,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         is_king: isKing,
         movement,
         effect_triggers: effectTriggers,
-        art_asset_id: artAssetId,
         can_promote: canPromote,
         promotion_options: promotionOptions,
       });
@@ -186,103 +176,11 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     isKing,
     movement,
     effectTriggers,
-    artAssetId,
     canPromote,
     promotionOptions,
     updatePiece,
   ]);
 
-  // Asset upload handler
-  const handleAssetUpload = useCallback(
-    async (asset: ProcessedAsset) => {
-      try {
-        // Get upload URLs from Convex
-        const uploadUrl = await generateUploadUrl();
-        const thumb256UploadUrl = asset.thumbnails.find(
-          t => t.size.width === 256
-        )?.dataUrl
-          ? await generateUploadUrl()
-          : null;
-
-        const thumb128UploadUrl = asset.thumbnails.find(
-          t => t.size.width === 128
-        )?.dataUrl
-          ? await generateUploadUrl()
-          : null;
-
-        // Convert blob URL to file for upload
-        const fileResponse = await fetch(asset.url);
-        const fileBlob = await fileResponse.blob();
-        const file = new File([fileBlob], asset.metadata.originalName, {
-          type: asset.metadata.mimeType,
-        });
-
-        // Upload main file
-        const mainUploadResult = await fetch(uploadUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': file.type },
-          body: file,
-        });
-        const mainStorageIdResponse = await mainUploadResult.json();
-        const mainStorageId = mainStorageIdResponse.storageId;
-
-        // Upload thumbnails
-        let thumb256StorageId = null;
-        let thumb128StorageId = null;
-
-        if (
-          thumb256UploadUrl &&
-          asset.thumbnails.find(t => t.size.width === 256)?.dataUrl
-        ) {
-          const thumb256DataUrl = asset.thumbnails.find(
-            t => t.size.width === 256
-          )!.dataUrl!;
-          const thumb256Response = await fetch(thumb256DataUrl);
-          const thumb256Blob = await thumb256Response.blob();
-          const thumb256UploadResult = await fetch(thumb256UploadUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'image/png' },
-            body: thumb256Blob,
-          });
-          const thumb256StorageIdResponse = await thumb256UploadResult.json();
-          thumb256StorageId = thumb256StorageIdResponse.storageId;
-        }
-
-        if (
-          thumb128UploadUrl &&
-          asset.thumbnails.find(t => t.size.width === 128)?.dataUrl
-        ) {
-          const thumb128DataUrl = asset.thumbnails.find(
-            t => t.size.width === 128
-          )!.dataUrl!;
-          const thumb128Response = await fetch(thumb128DataUrl);
-          const thumb128Blob = await thumb128Response.blob();
-          const thumb128UploadResult = await fetch(thumb128UploadUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'image/png' },
-            body: thumb128Blob,
-          });
-          const thumb128StorageIdResponse = await thumb128UploadResult.json();
-          thumb128StorageId = thumb128StorageIdResponse.storageId;
-        }
-
-        // Save storage IDs to database
-        const assetId = await saveStorageId({
-          storageId: mainStorageId,
-          thumb256StorageId,
-          thumb128StorageId,
-          mime: asset.metadata.mimeType,
-          originalName: asset.metadata.originalName,
-        });
-
-        setArtAssetId(assetId);
-      } catch (error) {
-        console.error('Failed to upload asset:', error);
-        alert('Failed to upload asset. Please try again.');
-      }
-    },
-    [generateUploadUrl, saveStorageId]
-  );
 
   if (!piece) {
     return (
@@ -416,10 +314,48 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           <h1 className="text-7xl font-bold">{piece.name}</h1>
         )}
 
-        <div className="flex items-center justify-center gap-8">
-          <PieceImage pieceTypeId={pieceId} color="white" />
-          <PieceImage pieceTypeId={pieceId} color="black" />
-        </div>
+        {isEditMode ? (
+          <div className="relative group">
+            <button
+              type="button"
+              className="w-full cursor-pointer border-none bg-transparent p-0"
+              onClick={() => {
+                console.log('Piece visual clicked!');
+                setShowAssetDrawer(true);
+              }}
+            >
+              <div className="flex items-center justify-center gap-8">
+                <PieceImage pieceTypeId={pieceId} color="white" />
+                <PieceImage pieceTypeId={pieceId} color="black" />
+              </div>
+            </button>
+
+            {/* Pencil Edit Icon */}
+            <div className="absolute top-2 right-2 z-10">
+              <div className="bg-blue-500 text-white rounded-full p-1.5 shadow-lg">
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-8">
+            <PieceImage pieceTypeId={pieceId} color="white" />
+            <PieceImage pieceTypeId={pieceId} color="black" />
+          </div>
+        )}
       </div>
 
       {/* Movement Section */}
@@ -594,27 +530,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         }
       />
 
-      {/* Art Section */}
-      <PiecePropertySection
-        sectionTitle="Art"
-        sectionCheckboxes={[]}
-        sectionContent={
-          isEditMode ? (
-            <div className="space-y-4">
-              <AssetUploader onUpload={handleAssetUpload} />
-              {existingAsset && (
-                <div className="text-sm text-gray-600">
-                  Current asset: {existingAsset.original_name}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="text-sm text-gray-600">
-              {piece.art_asset_id ? 'Custom art uploaded' : 'Using default art'}
-            </div>
-          )
-        }
-      />
 
       {/* Effects Section */}
       <PiecePropertySection
@@ -634,6 +549,17 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             </div>
           )
         }
+      />
+
+      <AssetDrawer
+        open={showAssetDrawer}
+        onClose={() => setShowAssetDrawer(false)}
+        onAssetSelect={assetId => {
+          console.log('Asset selected:', assetId);
+          // TODO: Update piece with new asset
+          setShowAssetDrawer(false);
+        }}
+        selectedAssetId={piece?.art_asset_id}
       />
     </div>
   );

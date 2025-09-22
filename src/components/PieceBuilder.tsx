@@ -547,8 +547,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </button>
 
                       {/* Pencil Edit Icon */}
-                      <div className="absolute top-2 right-2 pointer-events-none">
-                        <div className="bg-blue-500 text-white rounded-full p-1.5 shadow-lg">
+                      <div className="mt-2 text-center">
+                        <div className="bg-blue-500 text-white rounded-full p-1.5 shadow-lg inline-block">
                           <svg
                             className="w-4 h-4"
                             fill="none"
@@ -564,6 +564,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                             />
                           </svg>
                         </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Click to edit
+                        </p>
                       </div>
                     </div>
                   </div>
