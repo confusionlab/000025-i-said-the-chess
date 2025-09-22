@@ -9,6 +9,7 @@ import { ProcessedAsset } from '@/lib/assetManager';
 
 import AssetUploader from './AssetUploader';
 import EffectsTab from './EffectsTab';
+import MovementPattern from './MovementPattern';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,19 +17,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-// Direction constants for infinite rays
-// [up, down, left, right, up-left, up-right, down-left, down-right]
-const DIRECTION_NAMES = [
-  'Up',
-  'Down',
-  'Left',
-  'Right',
-  'Up-Left',
-  'Up-Right',
-  'Down-Left',
-  'Down-Right',
-];
 
 interface PieceBuilderProps {
   pieceId?: Id<'piece_types'> | null;
@@ -178,73 +166,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       setPromotionOptions(existingPiece.promotion_options || []);
     }
   }, [existingPiece]);
-
-  const toggleSquare = useCallback((row: number, col: number) => {
-    setMovement(prev => ({
-      ...prev,
-      baseMovement: {
-        ...prev.baseMovement,
-        pattern: prev.baseMovement.pattern.map((patternRow, rowIndex) =>
-          patternRow.map((cell, colIndex) =>
-            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-          )
-        ),
-      },
-    }));
-  }, []);
-
-  const toggleFirstMoveSquare = useCallback((row: number, col: number) => {
-    setMovement(prev => {
-      const firstMovePattern =
-        prev.specialFirstMovement?.pattern ||
-        Array(5)
-          .fill(null)
-          .map(() => Array(5).fill(0));
-
-      const newFirstMovePattern = firstMovePattern.map((patternRow, rowIndex) =>
-        patternRow.map((cell, colIndex) =>
-          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-        )
-      );
-
-      return {
-        ...prev,
-        specialFirstMovement: {
-          pattern: newFirstMovePattern,
-          infiniteRays:
-            prev.specialFirstMovement?.infiniteRays || Array(8).fill(false),
-          canJump: prev.specialFirstMovement?.canJump || false,
-        },
-      };
-    });
-  }, []);
-
-  const toggleCaptureMoveSquare = useCallback((row: number, col: number) => {
-    setMovement(prev => {
-      const captureMovePattern =
-        prev.specialCaptureMovement?.pattern ||
-        Array(5)
-          .fill(null)
-          .map(() => Array(5).fill(0));
-
-      const newCaptureMovePattern = captureMovePattern.map(
-        (patternRow, rowIndex) =>
-          patternRow.map((cell, colIndex) =>
-            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-          )
-      );
-
-      return {
-        ...prev,
-        specialCaptureMovement: {
-          pattern: newCaptureMovePattern,
-          infiniteRays:
-            prev.specialCaptureMovement?.infiniteRays || Array(8).fill(false),
-          canJump: prev.specialCaptureMovement?.canJump || false,
-        },
-      };
-    });
-  }, []);
 
   const handleAssetUpload = useCallback(
     async (asset: ProcessedAsset) => {
@@ -431,37 +352,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     }
   };
 
-  const renderMovementGrid = (
-    pattern: number[][],
-    onToggle: (row: number, col: number) => void,
-    title: string
-  ) => (
-    <div>
-      <h4 className="text-sm font-medium text-gray-700 mb-2">{title}</h4>
-      <div className="grid grid-cols-5 gap-1 w-40 h-40 bg-gray-100 p-2 rounded-lg">
-        {pattern.map((row, rowIndex) =>
-          row.map((cell, colIndex) => (
-            <button
-              key={`${rowIndex}-${colIndex}`}
-              onClick={() => onToggle(rowIndex, colIndex)}
-              className={`w-7 h-7 rounded-sm border border-gray-300 transition-colors ${
-                cell === 1 ? 'bg-stone-500' : 'bg-white'
-              }`}
-              title={
-                cell === 1
-                  ? 'Can move here (click to remove)'
-                  : 'Cannot move here (click to add)'
-              }
-            />
-          ))
-        )}
-      </div>
-      <p className="text-xs text-gray-500 mt-2">
-        Center square (2,2) represents the piece position
-      </p>
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -578,122 +468,65 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               <div className="space-y-4">
                 <div>
                   <h4 className="text-lg font-medium text-gray-900 mb-2">
-                    5x5 Movement Pattern
+                    7x7 Movement Pattern
                   </h4>
                   <p className="text-sm text-gray-600 mb-4">
-                    Define where this piece can move on a 5x5 grid. The center
-                    square (middle) represents the piece's position.
+                    Define where this piece can move. The inner 5x5 grid is for
+                    normal movement, and the outer layer handles infinite ray
+                    movement in 8 directions.
                   </p>
                 </div>
 
-                {renderMovementGrid(
-                  movement.baseMovement.pattern,
-                  toggleSquare,
-                  'Normal Movement'
-                )}
+                <MovementPattern
+                  data={movement.baseMovement}
+                  onChange={data =>
+                    setMovement(prev => ({
+                      ...prev,
+                      baseMovement: data,
+                    }))
+                  }
+                  title="Normal Movement"
+                />
 
                 {movement.specialFirstMovement && (
                   <div className="mt-6">
-                    {renderMovementGrid(
-                      movement.specialFirstMovement.pattern,
-                      toggleFirstMoveSquare,
-                      'First Move Only'
-                    )}
+                    <MovementPattern
+                      data={movement.specialFirstMovement}
+                      onChange={data =>
+                        setMovement(prev => ({
+                          ...prev,
+                          specialFirstMovement: data,
+                        }))
+                      }
+                      title="First Move Only"
+                    />
                   </div>
                 )}
 
                 {movement.specialCaptureMovement && (
                   <div className="mt-6">
-                    {renderMovementGrid(
-                      movement.specialCaptureMovement.pattern,
-                      toggleCaptureMoveSquare,
-                      'Capture Pattern'
-                    )}
+                    <MovementPattern
+                      data={movement.specialCaptureMovement}
+                      onChange={data =>
+                        setMovement(prev => ({
+                          ...prev,
+                          specialCaptureMovement: data,
+                        }))
+                      }
+                      title="Capture Pattern"
+                    />
                   </div>
                 )}
               </div>
 
-              {/* Movement Options */}
+              {/* Special Movement Options */}
               <div className="space-y-6">
                 <div>
                   <h4 className="text-lg font-medium text-gray-900 mb-4">
-                    Movement Options
+                    Special Movement Options
                   </h4>
 
                   <div className="space-y-4">
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-sm font-medium text-gray-700">
-                          Infinite Rays
-                        </label>
-                        <p className="text-xs text-gray-500">
-                          Select directions where the piece can move
-                          indefinitely until blocked
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {DIRECTION_NAMES.map((directionName, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center space-x-2"
-                          >
-                            <input
-                              type="checkbox"
-                              id={`infinite-ray-${index}`}
-                              checked={
-                                movement.baseMovement.infiniteRays[index]
-                              }
-                              onChange={e => {
-                                const newInfiniteRays = [
-                                  ...movement.baseMovement.infiniteRays,
-                                ];
-                                newInfiniteRays[index] = e.target.checked;
-                                setMovement(prev => ({
-                                  ...prev,
-                                  baseMovement: {
-                                    ...prev.baseMovement,
-                                    infiniteRays: newInfiniteRays,
-                                  },
-                                }));
-                              }}
-                              className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                            />
-                            <label
-                              htmlFor={`infinite-ray-${index}`}
-                              className="text-xs text-gray-600"
-                            >
-                              {directionName}
-                            </label>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <label className="text-sm font-medium text-gray-700">
-                          Can Jump
-                        </label>
-                        <p className="text-xs text-gray-500">
-                          Can move over other pieces without being blocked
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={movement.baseMovement.canJump}
-                        onChange={e =>
-                          setMovement(prev => ({
-                            ...prev,
-                            baseMovement: {
-                              ...prev.baseMovement,
-                              canJump: e.target.checked,
-                            },
-                          }))
-                        }
-                        className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                      />
-                    </div>
-
                     <div className="flex items-center justify-between">
                       <div>
                         <label className="text-sm font-medium text-gray-700">
@@ -761,170 +594,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   </div>
                 </div>
 
-                {/* First Move Pattern Options */}
-                {movement.specialFirstMovement && (
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900 mb-4">
-                      First Move Pattern Options
-                    </h4>
-                    <div className="space-y-4">
-                      <div className="space-y-3">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700">
-                            Infinite Rays (First Move)
-                          </label>
-                          <p className="text-xs text-gray-500">
-                            Select directions where the piece can move
-                            indefinitely on its first move only
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {DIRECTION_NAMES.map((directionName, index) => (
-                            <div
-                              key={index}
-                              className="flex items-center space-x-2"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={
-                                  movement.specialFirstMovement!.infiniteRays[
-                                    index
-                                  ]
-                                }
-                                onChange={e => {
-                                  const newInfiniteRays = [
-                                    ...movement.specialFirstMovement!
-                                      .infiniteRays,
-                                  ];
-                                  newInfiniteRays[index] = e.target.checked;
-                                  setMovement(prev => ({
-                                    ...prev,
-                                    specialFirstMovement: {
-                                      ...prev.specialFirstMovement!,
-                                      infiniteRays: newInfiniteRays,
-                                    },
-                                  }));
-                                }}
-                                className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                              />
-                              <span className="text-sm text-gray-700">
-                                {directionName}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700">
-                            Can Jump (First Move)
-                          </label>
-                          <p className="text-xs text-gray-500">
-                            Can move over other pieces on first move only
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={movement.specialFirstMovement!.canJump}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              specialFirstMovement: {
-                                ...prev.specialFirstMovement!,
-                                canJump: e.target.checked,
-                              },
-                            }))
-                          }
-                          className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Capture Move Pattern Options */}
-                {movement.specialCaptureMovement && (
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900 mb-4">
-                      Capture Move Pattern Options
-                    </h4>
-                    <div className="space-y-4">
-                      <div className="space-y-3">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700">
-                            Infinite Rays (Capture)
-                          </label>
-                          <p className="text-xs text-gray-500">
-                            Select directions where the piece can move
-                            indefinitely when capturing
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {DIRECTION_NAMES.map((directionName, index) => (
-                            <div
-                              key={index}
-                              className="flex items-center space-x-2"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={
-                                  movement.specialCaptureMovement!.infiniteRays[
-                                    index
-                                  ]
-                                }
-                                onChange={e => {
-                                  const newInfiniteRays = [
-                                    ...movement.specialCaptureMovement!
-                                      .infiniteRays,
-                                  ];
-                                  newInfiniteRays[index] = e.target.checked;
-                                  setMovement(prev => ({
-                                    ...prev,
-                                    specialCaptureMovement: {
-                                      ...prev.specialCaptureMovement!,
-                                      infiniteRays: newInfiniteRays,
-                                    },
-                                  }));
-                                }}
-                                className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                              />
-                              <span className="text-sm text-gray-700">
-                                {directionName}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="text-sm font-medium text-gray-700">
-                            Can Jump (Capture)
-                          </label>
-                          <p className="text-xs text-gray-500">
-                            Can move over other pieces when capturing
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={movement.specialCaptureMovement!.canJump}
-                          onChange={e =>
-                            setMovement(prev => ({
-                              ...prev,
-                              specialCaptureMovement: {
-                                ...prev.specialCaptureMovement!,
-                                canJump: e.target.checked,
-                              },
-                            }))
-                          }
-                          className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {/* Preview */}
                 <div>
                   <h4 className="text-lg font-medium text-gray-900 mb-3">
@@ -942,13 +611,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </p>
                       <p>
                         <strong>Infinite Rays:</strong>{' '}
-                        {movement.baseMovement.infiniteRays.some(ray => ray)
-                          ? movement.baseMovement.infiniteRays
-                              .map((ray, index) =>
-                                ray ? DIRECTION_NAMES[index] : null
-                              )
-                              .filter(Boolean)
-                              .join(', ')
+                        {movement.baseMovement.infiniteRays.filter(ray => ray)
+                          .length > 0
+                          ? `${movement.baseMovement.infiniteRays.filter(ray => ray).length} directions`
                           : 'None'}
                       </p>
                       <p>
@@ -965,17 +630,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               ? 'Yes'
                               : 'No'}
                             , Rays:{' '}
-                            {movement.specialFirstMovement.infiniteRays.some(
+                            {movement.specialFirstMovement.infiniteRays.filter(
                               ray => ray
-                            )
-                              ? movement.specialFirstMovement.infiniteRays
-                                  .map((ray, index) =>
-                                    ray ? DIRECTION_NAMES[index] : null
-                                  )
-                                  .filter(Boolean)
-                                  .join(', ')
+                            ).length > 0
+                              ? `${movement.specialFirstMovement.infiniteRays.filter(ray => ray).length} directions`
                               : 'None'}
-                            )
                           </span>
                         )}
                       </p>
@@ -991,17 +650,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               ? 'Yes'
                               : 'No'}
                             , Rays:{' '}
-                            {movement.specialCaptureMovement.infiniteRays.some(
+                            {movement.specialCaptureMovement.infiniteRays.filter(
                               ray => ray
-                            )
-                              ? movement.specialCaptureMovement.infiniteRays
-                                  .map((ray, index) =>
-                                    ray ? DIRECTION_NAMES[index] : null
-                                  )
-                                  .filter(Boolean)
-                                  .join(', ')
+                            ).length > 0
+                              ? `${movement.specialCaptureMovement.infiniteRays.filter(ray => ray).length} directions`
                               : 'None'}
-                            )
                           </span>
                         )}
                       </p>
