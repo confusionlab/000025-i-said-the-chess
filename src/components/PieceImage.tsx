@@ -24,7 +24,7 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
   );
 
   const squareFullClass =
-    'max-w-full max-h-full object-contain aspect-square relative flex items-center justify-center';
+    'w-full h-full object-contain aspect-square relative flex items-center justify-center';
   const backgroundCircle =
     color === 'white'
       ? '/assets/circle-w.png'

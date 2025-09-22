@@ -403,11 +403,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
                 setShowAssetDrawer(true);
               }}
             >
-              <div className="flex items-center justify-center gap-8">
-                <>
+              <div className="w-96 flex items-center justify-center gap-8">
+                <div>
                   <PieceImage pieceTypeId={pieceId} color="white" />
+                </div>
+                <div>
                   <PieceImage pieceTypeId={pieceId} color="black" />
-                </>
+                </div>
               </div>
             </button>
 
@@ -432,15 +434,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-center gap-8">
-            {pieceId ? (
-              <>
-                <PieceImage pieceTypeId={pieceId} color="white" />
-                <PieceImage pieceTypeId={pieceId} color="black" />
-              </>
-            ) : (
-              <div className="text-gray-400 text-lg">No piece selected</div>
-            )}
+          <div className="w-96 flex items-center justify-center gap-8">
+            <div>
+              <PieceImage pieceTypeId={pieceId} color="white" />
+            </div>
+            <div>
+              <PieceImage pieceTypeId={pieceId} color="black" />
+            </div>
           </div>
         )}
       </div>
