@@ -58,12 +58,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   >('movement');
   const [name, setName] = useState('');
   const [isKing, setIsKing] = useState(false);
-  const [movement, setMovement] = useState<MovementPattern>({
-    pattern: Array(5)
-      .fill(null)
-      .map(() => Array(5).fill(0)),
-    infiniteRays: Array(8).fill(false), // 8 directions: [up, down, left, right, up-left, up-right, down-left, down-right]
-    canJump: false,
+  const [movement, setMovement] = useState<PieceMovement>({
+    baseMovement: {
+      pattern: Array(5)
+        .fill(null)
+        .map(() => Array(5).fill(0)),
+      infiniteRays: Array(8).fill(false), // 8 directions: [up, down, left, right, up-left, up-right, down-left, down-right]
+      canJump: false,
+    },
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
   const [artAssetId, setArtAssetId] = useState<Id<'assets'> | undefined>();
@@ -99,22 +101,76 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       setName(existingPiece.name);
       setIsKing(existingPiece.is_king);
 
-      // Handle migration from boolean infiniteRays to array
       const movementData = existingPiece.movement;
-      const infiniteRaysArray = Array.isArray(movementData.infiniteRays)
-        ? movementData.infiniteRays
-        : Array(8).fill(movementData.infiniteRays); // Migrate boolean to array
 
-      setMovement({
-        ...movementData,
-        infiniteRays: infiniteRaysArray,
-        firstMoveCanJump: movementData.firstMoveCanJump || false,
-        firstMoveInfiniteRays:
-          movementData.firstMoveInfiniteRays || Array(8).fill(false),
-        captureMoveCanJump: movementData.captureMoveCanJump || false,
-        captureMoveInfiniteRays:
-          movementData.captureMoveInfiniteRays || Array(8).fill(false),
-      });
+      // Handle both old and new schema formats
+      if (movementData.baseMovement) {
+        // New schema format
+        setMovement({
+          baseMovement: {
+            pattern: movementData.baseMovement.pattern,
+            infiniteRays: Array.isArray(movementData.baseMovement.infiniteRays)
+              ? movementData.baseMovement.infiniteRays
+              : Array(8).fill(movementData.baseMovement.infiniteRays),
+            canJump: movementData.baseMovement.canJump,
+          },
+          specialFirstMovement: movementData.specialFirstMovement
+            ? {
+                pattern: movementData.specialFirstMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialFirstMovement.infiniteRays
+                )
+                  ? movementData.specialFirstMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialFirstMovement.infiniteRays
+                    ),
+                canJump: movementData.specialFirstMovement.canJump,
+              }
+            : undefined,
+          specialCaptureMovement: movementData.specialCaptureMovement
+            ? {
+                pattern: movementData.specialCaptureMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialCaptureMovement.infiniteRays
+                )
+                  ? movementData.specialCaptureMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialCaptureMovement.infiniteRays
+                    ),
+                canJump: movementData.specialCaptureMovement.canJump,
+              }
+            : undefined,
+        });
+      } else {
+        // Old schema format - migrate to new format
+        const infiniteRaysArray = Array.isArray(
+          (movementData as any).infiniteRays
+        )
+          ? (movementData as any).infiniteRays
+          : Array(8).fill((movementData as any).infiniteRays);
+
+        setMovement({
+          baseMovement: {
+            pattern: (movementData as any).pattern,
+            infiniteRays: infiniteRaysArray,
+            canJump: (movementData as any).canJump,
+          },
+          specialFirstMovement: (movementData as any).firstMove
+            ? {
+                pattern: (movementData as any).firstMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+          specialCaptureMovement: (movementData as any).captureMove
+            ? {
+                pattern: (movementData as any).captureMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+        });
+      }
 
       setEffectTriggers(existingPiece.effect_triggers);
       setArtAssetId(existingPiece.art_asset_id);
@@ -126,23 +182,26 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const toggleSquare = useCallback((row: number, col: number) => {
     setMovement(prev => ({
       ...prev,
-      pattern: prev.pattern.map((patternRow, rowIndex) =>
-        patternRow.map((cell, colIndex) =>
-          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-        )
-      ),
+      baseMovement: {
+        ...prev.baseMovement,
+        pattern: prev.baseMovement.pattern.map((patternRow, rowIndex) =>
+          patternRow.map((cell, colIndex) =>
+            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
+          )
+        ),
+      },
     }));
   }, []);
 
   const toggleFirstMoveSquare = useCallback((row: number, col: number) => {
     setMovement(prev => {
-      const firstMove =
-        prev.firstMove ||
+      const firstMovePattern =
+        prev.specialFirstMovement?.pattern ||
         Array(5)
           .fill(null)
           .map(() => Array(5).fill(0));
 
-      const newFirstMove = firstMove.map((patternRow, rowIndex) =>
+      const newFirstMovePattern = firstMovePattern.map((patternRow, rowIndex) =>
         patternRow.map((cell, colIndex) =>
           rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
         )
@@ -150,28 +209,39 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
       return {
         ...prev,
-        firstMove: newFirstMove,
+        specialFirstMovement: {
+          pattern: newFirstMovePattern,
+          infiniteRays:
+            prev.specialFirstMovement?.infiniteRays || Array(8).fill(false),
+          canJump: prev.specialFirstMovement?.canJump || false,
+        },
       };
     });
   }, []);
 
   const toggleCaptureMoveSquare = useCallback((row: number, col: number) => {
     setMovement(prev => {
-      const captureMove =
-        prev.captureMove ||
+      const captureMovePattern =
+        prev.specialCaptureMovement?.pattern ||
         Array(5)
           .fill(null)
           .map(() => Array(5).fill(0));
 
-      const newCaptureMove = captureMove.map((patternRow, rowIndex) =>
-        patternRow.map((cell, colIndex) =>
-          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-        )
+      const newCaptureMovePattern = captureMovePattern.map(
+        (patternRow, rowIndex) =>
+          patternRow.map((cell, colIndex) =>
+            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
+          )
       );
 
       return {
         ...prev,
-        captureMove: newCaptureMove,
+        specialCaptureMovement: {
+          pattern: newCaptureMovePattern,
+          infiniteRays:
+            prev.specialCaptureMovement?.infiniteRays || Array(8).fill(false),
+          canJump: prev.specialCaptureMovement?.canJump || false,
+        },
       };
     });
   }, []);
@@ -517,25 +587,25 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
 
                 {renderMovementGrid(
-                  movement.pattern,
+                  movement.baseMovement.pattern,
                   toggleSquare,
                   'Normal Movement'
                 )}
 
-                {movement.firstMove && (
+                {movement.specialFirstMovement && (
                   <div className="mt-6">
                     {renderMovementGrid(
-                      movement.firstMove.pattern,
+                      movement.specialFirstMovement.pattern,
                       toggleFirstMoveSquare,
                       'First Move Only'
                     )}
                   </div>
                 )}
 
-                {movement.captureMove && (
+                {movement.specialCaptureMovement && (
                   <div className="mt-6">
                     {renderMovementGrid(
-                      movement.captureMove.pattern,
+                      movement.specialCaptureMovement.pattern,
                       toggleCaptureMoveSquare,
                       'Capture Pattern'
                     )}
@@ -570,15 +640,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                             <input
                               type="checkbox"
                               id={`infinite-ray-${index}`}
-                              checked={movement.infiniteRays[index]}
+                              checked={
+                                movement.baseMovement.infiniteRays[index]
+                              }
                               onChange={e => {
                                 const newInfiniteRays = [
-                                  ...movement.infiniteRays,
+                                  ...movement.baseMovement.infiniteRays,
                                 ];
                                 newInfiniteRays[index] = e.target.checked;
                                 setMovement(prev => ({
                                   ...prev,
-                                  infiniteRays: newInfiniteRays,
+                                  baseMovement: {
+                                    ...prev.baseMovement,
+                                    infiniteRays: newInfiniteRays,
+                                  },
                                 }));
                               }}
                               className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
@@ -605,11 +680,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </div>
                       <input
                         type="checkbox"
-                        checked={movement.canJump}
+                        checked={movement.baseMovement.canJump}
                         onChange={e =>
                           setMovement(prev => ({
                             ...prev,
-                            canJump: e.target.checked,
+                            baseMovement: {
+                              ...prev.baseMovement,
+                              canJump: e.target.checked,
+                            },
                           }))
                         }
                         className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
@@ -627,13 +705,13 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </div>
                       <input
                         type="checkbox"
-                        checked={!!movement.firstMove}
+                        checked={!!movement.specialFirstMovement}
                         onChange={e =>
                           setMovement(prev => ({
                             ...prev,
                             ...(e.target.checked
                               ? {
-                                  firstMove: {
+                                  specialFirstMovement: {
                                     pattern: Array(5)
                                       .fill(0)
                                       .map(() => Array(5).fill(0)),
@@ -641,7 +719,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                     canJump: false,
                                   },
                                 }
-                              : { firstMove: undefined }),
+                              : { specialFirstMovement: undefined }),
                           }))
                         }
                         className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
@@ -660,13 +738,13 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </div>
                       <input
                         type="checkbox"
-                        checked={!!movement.captureMove}
+                        checked={!!movement.specialCaptureMovement}
                         onChange={e =>
                           setMovement(prev => ({
                             ...prev,
                             ...(e.target.checked
                               ? {
-                                  captureMove: {
+                                  specialCaptureMovement: {
                                     pattern: Array(5)
                                       .fill(0)
                                       .map(() => Array(5).fill(0)),
@@ -674,7 +752,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                                     canJump: false,
                                   },
                                 }
-                              : { captureMove: undefined }),
+                              : { specialCaptureMovement: undefined }),
                           }))
                         }
                         className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
@@ -684,7 +762,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
 
                 {/* First Move Pattern Options */}
-                {movement.firstMove && (
+                {movement.specialFirstMovement && (
                   <div>
                     <h4 className="text-lg font-medium text-gray-900 mb-4">
                       First Move Pattern Options
@@ -709,17 +787,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               <input
                                 type="checkbox"
                                 checked={
-                                  movement.firstMove!.infiniteRays[index]
+                                  movement.specialFirstMovement!.infiniteRays[
+                                    index
+                                  ]
                                 }
                                 onChange={e => {
                                   const newInfiniteRays = [
-                                    ...movement.firstMove!.infiniteRays,
+                                    ...movement.specialFirstMovement!
+                                      .infiniteRays,
                                   ];
                                   newInfiniteRays[index] = e.target.checked;
                                   setMovement(prev => ({
                                     ...prev,
-                                    firstMove: {
-                                      ...prev.firstMove!,
+                                    specialFirstMovement: {
+                                      ...prev.specialFirstMovement!,
                                       infiniteRays: newInfiniteRays,
                                     },
                                   }));
@@ -745,12 +826,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         </div>
                         <input
                           type="checkbox"
-                          checked={movement.firstMove!.canJump}
+                          checked={movement.specialFirstMovement!.canJump}
                           onChange={e =>
                             setMovement(prev => ({
                               ...prev,
-                              firstMove: {
-                                ...prev.firstMove!,
+                              specialFirstMovement: {
+                                ...prev.specialFirstMovement!,
                                 canJump: e.target.checked,
                               },
                             }))
@@ -763,7 +844,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 )}
 
                 {/* Capture Move Pattern Options */}
-                {movement.captureMove && (
+                {movement.specialCaptureMovement && (
                   <div>
                     <h4 className="text-lg font-medium text-gray-900 mb-4">
                       Capture Move Pattern Options
@@ -788,17 +869,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                               <input
                                 type="checkbox"
                                 checked={
-                                  movement.captureMove!.infiniteRays[index]
+                                  movement.specialCaptureMovement!.infiniteRays[
+                                    index
+                                  ]
                                 }
                                 onChange={e => {
                                   const newInfiniteRays = [
-                                    ...movement.captureMove!.infiniteRays,
+                                    ...movement.specialCaptureMovement!
+                                      .infiniteRays,
                                   ];
                                   newInfiniteRays[index] = e.target.checked;
                                   setMovement(prev => ({
                                     ...prev,
-                                    captureMove: {
-                                      ...prev.captureMove!,
+                                    specialCaptureMovement: {
+                                      ...prev.specialCaptureMovement!,
                                       infiniteRays: newInfiniteRays,
                                     },
                                   }));
@@ -824,12 +908,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         </div>
                         <input
                           type="checkbox"
-                          checked={movement.captureMove!.canJump}
+                          checked={movement.specialCaptureMovement!.canJump}
                           onChange={e =>
                             setMovement(prev => ({
                               ...prev,
-                              captureMove: {
-                                ...prev.captureMove!,
+                              specialCaptureMovement: {
+                                ...prev.specialCaptureMovement!,
                                 canJump: e.target.checked,
                               },
                             }))
@@ -850,16 +934,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     <div className="text-sm text-gray-600 space-y-1">
                       <p>
                         <strong>Pattern:</strong>{' '}
-                        {movement.pattern.some(row =>
-                          row.some(cell => cell === 1)
+                        {movement.baseMovement.pattern.some((row: number[]) =>
+                          row.some((cell: number) => cell === 1)
                         )
                           ? 'Defined'
                           : 'None'}
                       </p>
                       <p>
                         <strong>Infinite Rays:</strong>{' '}
-                        {movement.infiniteRays.some(ray => ray)
-                          ? movement.infiniteRays
+                        {movement.baseMovement.infiniteRays.some(ray => ray)
+                          ? movement.baseMovement.infiniteRays
                               .map((ray, index) =>
                                 ray ? DIRECTION_NAMES[index] : null
                               )
@@ -869,17 +953,22 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </p>
                       <p>
                         <strong>Can Jump:</strong>{' '}
-                        {movement.canJump ? 'Yes' : 'No'}
+                        {movement.baseMovement.canJump ? 'Yes' : 'No'}
                       </p>
                       <p>
                         <strong>First Move:</strong>{' '}
-                        {movement.firstMove ? 'Special' : 'Normal'}
-                        {movement.firstMove && (
+                        {movement.specialFirstMovement ? 'Special' : 'Normal'}
+                        {movement.specialFirstMovement && (
                           <span className="ml-2 text-xs">
-                            (Jump: {movement.firstMove.canJump ? 'Yes' : 'No'},
-                            Rays:{' '}
-                            {movement.firstMove.infiniteRays.some(ray => ray)
-                              ? movement.firstMove.infiniteRays
+                            (Jump:{' '}
+                            {movement.specialFirstMovement.canJump
+                              ? 'Yes'
+                              : 'No'}
+                            , Rays:{' '}
+                            {movement.specialFirstMovement.infiniteRays.some(
+                              ray => ray
+                            )
+                              ? movement.specialFirstMovement.infiniteRays
                                   .map((ray, index) =>
                                     ray ? DIRECTION_NAMES[index] : null
                                   )
@@ -892,13 +981,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                       </p>
                       <p>
                         <strong>Capture Pattern:</strong>{' '}
-                        {movement.captureMove ? 'Special' : 'Same as Movement'}
-                        {movement.captureMove && (
+                        {movement.specialCaptureMovement
+                          ? 'Special'
+                          : 'Same as Movement'}
+                        {movement.specialCaptureMovement && (
                           <span className="ml-2 text-xs">
-                            (Jump: {movement.captureMove.canJump ? 'Yes' : 'No'}
+                            (Jump:{' '}
+                            {movement.specialCaptureMovement.canJump
+                              ? 'Yes'
+                              : 'No'}
                             , Rays:{' '}
-                            {movement.captureMove.infiniteRays.some(ray => ray)
-                              ? movement.captureMove.infiniteRays
+                            {movement.specialCaptureMovement.infiniteRays.some(
+                              ray => ray
+                            )
+                              ? movement.specialCaptureMovement.infiniteRays
                                   .map((ray, index) =>
                                     ray ? DIRECTION_NAMES[index] : null
                                   )

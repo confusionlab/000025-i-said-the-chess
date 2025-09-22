@@ -237,11 +237,11 @@ function isValidPieceMovement(
   const pieceIdentifier = getPieceIdentifier(piece);
   const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
 
-  // Get movement pattern - use firstMove pattern if available and it's the first move
+  // Get movement pattern - use specialFirstMovement pattern if available and it's the first move
   const movementPattern =
-    isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove.pattern
-      : pieceRule.movement.pattern;
+    isFirstMove && pieceRule.movement.specialFirstMovement
+      ? pieceRule.movement.specialFirstMovement.pattern
+      : pieceRule.movement.baseMovement.pattern;
 
   // Check if destination has a piece (capture scenario)
   const destinationPiece = position.board[toCoords.row]?.[toCoords.col];
@@ -252,20 +252,22 @@ function isValidPieceMovement(
   let patternCanJump: boolean;
   let patternInfiniteRays: boolean[];
 
-  if (isCapture && pieceRule.movement.captureMove) {
+  if (isCapture && pieceRule.movement.specialCaptureMovement) {
     // Use capture pattern if available and this is a capture
-    patternToUse = pieceRule.movement.captureMove.pattern;
-    patternCanJump = pieceRule.movement.captureMove.canJump;
-    patternInfiniteRays = pieceRule.movement.captureMove.infiniteRays;
+    patternToUse = pieceRule.movement.specialCaptureMovement.pattern;
+    patternCanJump = pieceRule.movement.specialCaptureMovement.canJump;
+    patternInfiniteRays =
+      pieceRule.movement.specialCaptureMovement.infiniteRays;
   } else {
     // Use movement pattern for non-captures or when no capture pattern is defined
     patternToUse = movementPattern;
-    if (isFirstMove && pieceRule.movement.firstMove) {
-      patternCanJump = pieceRule.movement.firstMove.canJump;
-      patternInfiniteRays = pieceRule.movement.firstMove.infiniteRays;
+    if (isFirstMove && pieceRule.movement.specialFirstMovement) {
+      patternCanJump = pieceRule.movement.specialFirstMovement.canJump;
+      patternInfiniteRays =
+        pieceRule.movement.specialFirstMovement.infiniteRays;
     } else {
-      patternCanJump = pieceRule.movement.canJump;
-      patternInfiniteRays = pieceRule.movement.infiniteRays;
+      patternCanJump = pieceRule.movement.baseMovement.canJump;
+      patternInfiniteRays = pieceRule.movement.baseMovement.infiniteRays;
     }
   }
 
@@ -469,12 +471,14 @@ function canAttackSquare(
 
   // For attack validation, use capture pattern if available, otherwise use movement pattern
   const pattern =
-    pieceRule.movement.captureMove?.pattern || pieceRule.movement.pattern;
+    pieceRule.movement.specialCaptureMovement?.pattern ||
+    pieceRule.movement.baseMovement.pattern;
   const patternCanJump =
-    pieceRule.movement.captureMove?.canJump ?? pieceRule.movement.canJump;
+    pieceRule.movement.specialCaptureMovement?.canJump ??
+    pieceRule.movement.baseMovement.canJump;
   const patternInfiniteRays =
-    pieceRule.movement.captureMove?.infiniteRays ??
-    pieceRule.movement.infiniteRays;
+    pieceRule.movement.specialCaptureMovement?.infiniteRays ??
+    pieceRule.movement.baseMovement.infiniteRays;
 
   // Jumpers: destination must be explicitly allowed in pattern (no adjacency requirement)
   if (patternCanJump) {
@@ -646,8 +650,8 @@ function generatePieceMoves(
   const { color } = decodePiece(piece);
   const isBlack = color === 'black';
 
-  // Special handling for pieces with firstMove pattern
-  if (pieceRule.movement.firstMove) {
+  // Special handling for pieces with specialFirstMovement pattern
+  if (pieceRule.movement.specialFirstMovement) {
     return generatePieceMovesWithFirstMove(
       position,
       fromSquare,
@@ -657,8 +661,8 @@ function generatePieceMoves(
   }
 
   // Get movement pattern
-  const movementPattern = pieceRule.movement.pattern;
-  const capturePattern = pieceRule.movement.captureMove;
+  const movementPattern = pieceRule.movement.baseMovement.pattern;
+  const capturePattern = pieceRule.movement.specialCaptureMovement;
 
   // Generate moves from movement pattern (for empty squares)
   const movementMoves = generateMovesFromPattern(
@@ -669,8 +673,8 @@ function generatePieceMoves(
     movementPattern,
     isBlack,
     false, // not capture moves
-    pieceRule.movement.canJump,
-    pieceRule.movement.infiniteRays
+    pieceRule.movement.baseMovement.canJump,
+    pieceRule.movement.baseMovement.infiniteRays
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
@@ -694,8 +698,8 @@ function generatePieceMoves(
         movementPattern,
         isBlack,
         false, // movement pattern, but we'll handle captures in the logic
-        pieceRule.movement.canJump,
-        pieceRule.movement.infiniteRays
+        pieceRule.movement.baseMovement.canJump,
+        pieceRule.movement.baseMovement.infiniteRays
       );
 
   // Combine and deduplicate moves
@@ -748,7 +752,7 @@ function generateMovesFromPattern(
         // Check if this direction has infinite rays enabled (use original direction)
         const directionIndex = getDirectionIndex(originalDeltaRow, deltaCol);
         const infiniteRays =
-          patternInfiniteRays || pieceRule.movement.infiniteRays;
+          patternInfiniteRays || pieceRule.movement.baseMovement.infiniteRays;
         if (directionIndex !== -1 && infiniteRays[directionIndex]) {
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
@@ -812,6 +816,51 @@ function generateMovesFromPattern(
             }
           }
         }
+
+        // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
+        if (patternCanJump) {
+          const adjustedDeltaRow = isBlack
+            ? -originalDeltaRow
+            : originalDeltaRow;
+          const targetPatternRow = adjustedDeltaRow + 2;
+          const targetPatternCol = deltaCol + 2;
+
+          if (
+            targetPatternRow < 0 ||
+            targetPatternRow >= 5 ||
+            targetPatternCol < 0 ||
+            targetPatternCol >= 5
+          ) {
+            continue;
+          }
+
+          if (pattern[targetPatternRow]?.[targetPatternCol] === 1) {
+            const toRow = fromCoords.row + deltaRow;
+            const toCol = fromCoords.col + deltaCol;
+
+            if (
+              toRow >= 0 &&
+              toRow < rules.boardSize.rows &&
+              toCol >= 0 &&
+              toCol < rules.boardSize.cols
+            ) {
+              const toSquare = coordsToSquare(toRow, toCol);
+              const destinationPiece = position.board[toRow]?.[toCol];
+              const hasPiece = !!destinationPiece;
+
+              // Apply capture pattern logic
+              if (isCapturePattern && !hasPiece) {
+                // Capture pattern but no piece to capture - skip this move
+                continue;
+              } else if (!isCapturePattern) {
+                // Movement pattern: allow both empty squares and captures
+                possibleMoves.push(toSquare);
+              } else {
+                possibleMoves.push(toSquare);
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -842,24 +891,24 @@ function generatePieceMovesWithFirstMove(
   const pieceIdentifier = getPieceIdentifier(piece);
   const isFirstMove = !position.pieceMoved.has(pieceIdentifier);
 
-  // Use firstMove pattern if it's the first move, otherwise use normal pattern
+  // Use specialFirstMovement pattern if it's the first move, otherwise use normal pattern
   const movementPattern =
-    isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove.pattern
-      : pieceRule.movement.pattern;
+    isFirstMove && pieceRule.movement.specialFirstMovement
+      ? pieceRule.movement.specialFirstMovement.pattern
+      : pieceRule.movement.baseMovement.pattern;
 
-  const capturePattern = pieceRule.movement.captureMove;
+  const capturePattern = pieceRule.movement.specialCaptureMovement;
 
   // Get pattern-specific properties
   const movementCanJump =
-    isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove.canJump
-      : pieceRule.movement.canJump;
+    isFirstMove && pieceRule.movement.specialFirstMovement
+      ? pieceRule.movement.specialFirstMovement.canJump
+      : pieceRule.movement.baseMovement.canJump;
 
   const movementInfiniteRays =
-    isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove.infiniteRays
-      : pieceRule.movement.infiniteRays;
+    isFirstMove && pieceRule.movement.specialFirstMovement
+      ? pieceRule.movement.specialFirstMovement.infiniteRays
+      : pieceRule.movement.baseMovement.infiniteRays;
 
   // Generate moves from movement pattern
   const movementMoves = generateMovesFromPattern(
