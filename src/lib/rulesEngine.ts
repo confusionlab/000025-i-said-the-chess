@@ -273,6 +273,8 @@ function isValidPieceMovement(
 
   // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
   if (patternCanJump) {
+    // Patterns are authored with "up" meaning forward for white.
+    // Flip row for black to interpret pattern from black's perspective.
     const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
     const targetPatternRow = adjustedDeltaRow + 2;
     const targetPatternCol = originalDeltaCol + 2;
@@ -291,8 +293,20 @@ function isValidPieceMovement(
   // Non-jumpers: first ensure the direction is allowed at distance 1
   let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
   const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
+  // Patterns give negative deltaRow for "up", so flip for both colors
+  // to make pattern "up" = +1 row (higher rank)
+  stepRow = -stepRow;
+
+  // Then flip again for black so black moves in opposite direction
   if (isBlack) {
     stepRow = -stepRow;
+  }
+
+  // Debug logging for pawn movement validation
+  if (pieceRule.name.toLowerCase().includes('pawn')) {
+    console.log(
+      `Pawn validation: ${move.from}->${move.to}, originalDeltaRow: ${originalDeltaRow}, stepRow: ${stepRow}, isBlack: ${isBlack}`
+    );
   }
 
   const directionPatternRow = stepRow + 2;
@@ -316,7 +330,13 @@ function isValidPieceMovement(
   }
 
   // Otherwise, require the specific destination cell to be allowed and path to be clear
-  const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
+  // Patterns give negative deltaRow for "up", so flip for both colors
+  let adjustedDeltaRow = -originalDeltaRow;
+
+  // Then flip again for black so black moves in opposite direction
+  if (isBlack) {
+    adjustedDeltaRow = -adjustedDeltaRow;
+  }
   const targetPatternRow = adjustedDeltaRow + 2;
   const targetPatternCol = originalDeltaCol + 2;
   if (
@@ -463,8 +483,10 @@ function canAttackSquare(
   let deltaRow = toCoords.row - fromCoords.row;
   const deltaCol = toCoords.col - fromCoords.col;
 
-  // For black pieces, we need to check the pattern as if it's inverted
-  // So we invert the deltaRow when checking against the pattern
+  // Patterns give negative deltaRow for "up", so flip for both colors
+  deltaRow = -deltaRow;
+
+  // Then flip again for black so black moves in opposite direction
   if (isBlack) {
     deltaRow = -deltaRow;
   }
@@ -721,11 +743,13 @@ function generatePieceMoves(
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
-  console.log(`Piece ${pieceRule.name} at ${fromSquare}:`, {
+  console.log(`Piece ${pieceRule.name} at ${fromSquare} (${color}):`, {
     movementMoves: movementMoves.length,
     captureMoves: captureMoves.length,
     totalMoves: allMoves.size,
     moves: Array.from(allMoves),
+    pattern: movementPattern,
+    isBlack,
   });
   return Array.from(allMoves);
 }
@@ -767,9 +791,21 @@ function generateMovesFromPattern(
         // Store original deltaRow for direction index calculation
         const originalDeltaRow = deltaRow;
 
-        // For black pieces, invert the row direction for movement
+        // Patterns are authored with "up" meaning forward for white
+        // But the pattern gives us negative deltaRow for "up", so we need to flip it
+        // Flip for both colors to make pattern "up" = +1 row (higher rank)
+        deltaRow = -deltaRow;
+
+        // Then flip again for black so black moves in opposite direction
         if (isBlack) {
           deltaRow = -deltaRow;
+        }
+
+        // Debug logging for pawn movement
+        if (pieceRule.name.toLowerCase().includes('pawn')) {
+          console.log(
+            `Pawn pattern cell [${row},${col}] -> delta [${originalDeltaRow},${deltaCol}] -> adjusted delta [${deltaRow},${deltaCol}] (isBlack: ${isBlack})`
+          );
         }
 
         // Check if this direction has infinite rays enabled (use original direction)
@@ -842,9 +878,13 @@ function generateMovesFromPattern(
 
         // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
         if (patternCanJump) {
-          const adjustedDeltaRow = isBlack
-            ? -originalDeltaRow
-            : originalDeltaRow;
+          // Patterns give negative deltaRow for "up", so flip for both colors
+          let adjustedDeltaRow = -originalDeltaRow;
+
+          // Then flip again for black so black moves in opposite direction
+          if (isBlack) {
+            adjustedDeltaRow = -adjustedDeltaRow;
+          }
           const targetPatternRow = adjustedDeltaRow + 2;
           const targetPatternCol = deltaCol + 2;
 
