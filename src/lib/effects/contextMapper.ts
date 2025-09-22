@@ -111,7 +111,6 @@ export function mapGameState(
   const pieces: Piece[] = [];
 
   // Convert all pieces on the board
-  console.log(`[DEBUG] Board state:`, gameState.position.board);
   for (let row = 0; row < gameState.position.board.length; row++) {
     const boardRow = gameState.position.board[row];
     if (boardRow) {
@@ -119,17 +118,13 @@ export function mapGameState(
         const pieceString = boardRow[col];
         if (pieceString) {
           const square = coordsToSquare(row, col);
-          console.log(`[DEBUG] Piece at ${square}: ${pieceString}`);
           const piece = mapPieceStringToPiece(
             pieceString,
             square,
             gameState,
             pieceDefinitions
           );
-          if (piece) {
-            console.log(`[DEBUG] Mapped to: ${piece.name}(${piece.id})`);
-            pieces.push(piece);
-          }
+          if (piece) pieces.push(piece);
         }
       }
     }

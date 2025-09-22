@@ -5,12 +5,6 @@
 
 import { ChessGameEngine } from './ChessGameEngine';
 
-// Helper function to deduplicate pieces array
-function deduplicatePieces(pieces: any[]): any[] {
-  return pieces.filter(
-    (piece, index, self) => index === self.findIndex(p => p.id === piece.id)
-  );
-}
 import { GameCoreState, CapturedPiece } from '../gameCore';
 import { Move } from '../serialization';
 import {
@@ -432,23 +426,20 @@ export function setupChessGameEngine(): ChessGameEngine {
       `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
     );
 
-    // Execute effects for all pieces when capture occurs
-    if (context.gameState && context.gameState.pieces) {
-      const pieces = Array.isArray(context.gameState.pieces)
-        ? context.gameState.pieces
-        : Object.values(context.gameState.pieces);
-
-      // Remove duplicates based on piece ID
-      const uniquePieces = deduplicatePieces(pieces);
+    // Execute effects only for the capturing piece
+    if (
+      context.sourcePiece &&
+      context.sourcePiece.effects &&
+      Array.isArray(context.sourcePiece.effects)
+    ) {
       console.log(
-        `[DEBUG] OnCapture: ${pieces.length} pieces -> ${uniquePieces.length} unique`
+        `[DEBUG] OnCapture: Executing effects for capturing piece: ${context.sourcePiece.name}`
       );
-
-      for (const piece of uniquePieces) {
-        if (piece.effects && Array.isArray(piece.effects)) {
-          await gameEngine.executePieceEffects(piece, 'OnCapture', context);
-        }
-      }
+      await gameEngine.executePieceEffects(
+        context.sourcePiece,
+        'OnCapture',
+        context
+      );
     }
   });
 
@@ -467,26 +458,20 @@ export function setupChessGameEngine(): ChessGameEngine {
       targetSquare: context.targetSquare,
     });
 
-    // Execute effects for all pieces when captured event occurs
-    if (context.gameState && context.gameState.pieces) {
-      const pieces = Array.isArray(context.gameState.pieces)
-        ? context.gameState.pieces
-        : Object.values(context.gameState.pieces);
-
-      // Remove duplicates based on piece ID
-      const uniquePieces = deduplicatePieces(pieces);
+    // Execute effects only for the captured piece
+    if (
+      context.targetPiece &&
+      context.targetPiece.effects &&
+      Array.isArray(context.targetPiece.effects)
+    ) {
       console.log(
-        `[DEBUG] OnCaptured: ${pieces.length} pieces -> ${uniquePieces.length} unique`
+        `[DEBUG] OnCaptured: Executing effects for captured piece: ${context.targetPiece.name}`
       );
-
-      for (const piece of uniquePieces) {
-        if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
-          await gameEngine.executePieceEffects(piece, 'OnCaptured', context);
-        }
-      }
+      await gameEngine.executePieceEffects(
+        context.targetPiece,
+        'OnCaptured',
+        context
+      );
     }
   });
 
