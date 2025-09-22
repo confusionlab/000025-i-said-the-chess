@@ -29,31 +29,13 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
         ? '/assets/circle-b.png'
         : null;
 
-  // If we have an asset, render the image
-  if (asset && piece) {
-    const imageUrl = asset.thumb_128_url || asset.thumb_256_url || asset.url;
+  // Determine image source and alt text
+  const imageSrc =
+    asset && piece
+      ? asset.thumb_128_url || asset.thumb_256_url || asset.url
+      : '/assets/question.png';
+  const imageAlt = asset && piece ? `${color} ${piece.name}` : 'No image';
 
-    return (
-      <div className={squareFullClass}>
-        {/* Background circle - only for white and black pieces */}
-        {backgroundCircle && (
-          <img
-            src={backgroundCircle}
-            alt=""
-            className="w-full h-full object-contain absolute inset-0 rounded-full"
-          />
-        )}
-        {/* Piece image - 90% of square wrapper for white/black, 100% for neutral */}
-        <img
-          src={imageUrl}
-          alt={`${color} ${piece.name}`}
-          className={`${color === 'neutral' ? 'w-full h-full' : 'w-[90%] h-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
-        />
-      </div>
-    );
-  }
-
-  // question.png fallback (no asset)
   return (
     <div className={squareFullClass}>
       {/* Background circle - only for white and black pieces */}
@@ -64,10 +46,10 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
           className="w-full h-full object-contain absolute inset-0 rounded-full"
         />
       )}
-      {/* Question mark image - 90% of square wrapper for white/black, 100% for neutral */}
+      {/* Piece image - 90% of square wrapper for white/black, 100% for neutral */}
       <img
-        src="/assets/question.png"
-        alt="No image"
+        src={imageSrc}
+        alt={imageAlt}
         className={`${color === 'neutral' ? 'w-full h-full' : 'w-[90%] h-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
       />
     </div>
