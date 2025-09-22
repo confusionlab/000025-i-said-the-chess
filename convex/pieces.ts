@@ -54,6 +54,7 @@ export const create = mutation({
     is_king: v.boolean(),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))),
+    tags: v.optional(v.array(v.string())),
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
@@ -93,6 +94,7 @@ export const update = mutation({
     is_king: v.optional(v.boolean()),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))),
+    tags: v.optional(v.array(v.string())),
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
@@ -125,6 +127,7 @@ export const duplicate = mutation({
       is_king: originalPiece.is_king,
       can_promote: originalPiece.can_promote,
       promotion_options: originalPiece.promotion_options,
+      tags: originalPiece.tags,
       metadata: originalPiece.metadata,
     };
 
