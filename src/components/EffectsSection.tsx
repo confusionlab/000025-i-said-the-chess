@@ -27,7 +27,7 @@ interface EffectPlan {
 //   metadata?: Record<string, unknown>;
 // }
 
-interface EffectsTabProps {
+interface EffectsSectionProps {
   selectedEffects: string[];
   onEffectsChange: (effects: string[]) => void;
 }
@@ -191,7 +191,7 @@ const EFFECT_PRESETS = [
   },
 ];
 
-const EffectsTab: React.FC<EffectsTabProps> = ({
+const EffectsSection: React.FC<EffectsSectionProps> = ({
   selectedEffects,
   onEffectsChange,
 }) => {
@@ -298,9 +298,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
               onClick={() => handlePresetSelect(preset.id)}
             >
               <div className="flex items-start justify-between mb-2">
-                <h5 className="font-medium text-gray-900">
-                  {preset.name}
-                </h5>
+                <h5 className="font-medium text-gray-900">{preset.name}</h5>
                 <input
                   type="checkbox"
                   checked={selectedEffects.includes(preset.name)}
@@ -309,9 +307,7 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
                 />
               </div>
 
-              <p className="text-sm text-gray-600 mb-3">
-                {preset.description}
-              </p>
+              <p className="text-sm text-gray-600 mb-3">{preset.description}</p>
 
               <div className="flex items-center gap-4 text-xs text-gray-500">
                 <span className="bg-gray-100 px-2 py-1 rounded">
@@ -508,4 +504,4 @@ const EffectsTab: React.FC<EffectsTabProps> = ({
   );
 };
 
-export default EffectsTab;
+export default EffectsSection;

@@ -6,7 +6,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 import AssetDrawer from './AssetDrawer';
-import EffectsTab from './EffectsTab';
+import EffectsSection from './EffectsSection';
 import MovementPattern from './MovementPattern';
 import PieceImage from './PieceImage';
 import { NavHeader } from './NavHeader';
@@ -40,6 +40,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
   // Builder state (only used in edit mode)
   const [name, setName] = useState('');
   const [isKing, setIsKing] = useState(false);
+  const [isObjectPiece, setIsObjectPiece] = useState(false);
   const [movement, setMovement] = useState<PieceMovement>({
     baseMovement: {
       pattern: Array(5)
@@ -63,6 +64,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
   const allTags = useQuery(api.pieces.getAllTags, {});
   const updatePiece = useMutation(api.pieces.update);
   const createPiece = useMutation(api.pieces.create);
+  const allEffects = useQuery(api.effects.list, {});
 
   // Filter available tags based on current input and existing tags
   const availableTags =
@@ -73,6 +75,30 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
       return matchesInput && notAlreadyAdded;
     }) || [];
 
+  // Helper function to convert effect names to effect objects
+  const convertEffectNamesToObjects = useCallback(
+    (effectNames: string[]) => {
+      if (!allEffects) return [];
+
+      return effectNames
+        .map(name => allEffects.find(effect => effect.name === name))
+        .filter(
+          (effect): effect is NonNullable<typeof effect> => effect !== undefined
+        )
+        .map(effect => ({
+          id: effect._id,
+          name: effect.name,
+          trigger: effect.plan.trigger,
+          commands: effect.plan.steps.map(step => ({
+            command: step.op,
+            params: step.params,
+          })),
+          priority: effect.plan.priority,
+        }));
+    },
+    [allEffects]
+  );
+
   // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
     if (isEditMode) {
@@ -80,6 +106,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
         // Editing existing piece
         setName(piece.name);
         setIsKing(piece.is_king);
+        setIsObjectPiece(piece.is_object_piece);
 
         const movementData = piece.movement;
 
@@ -154,7 +181,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
           });
         }
 
-        setEffectTriggers(piece.effect_triggers);
+        setEffectTriggers(piece.effects?.map(e => e.name) || []);
         setCanPromote(piece.can_promote || false);
         setPromotionOptions(piece.promotion_options || []);
         setTags(piece.tags || []);
@@ -162,6 +189,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
         // Creating new piece - reset to defaults
         setName('');
         setIsKing(false);
+        setIsObjectPiece(false);
         setMovement({
           baseMovement: {
             pattern: Array(5)
@@ -187,8 +215,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
           id: pieceId,
           name,
           is_king: isKing,
+          is_object_piece: isObjectPiece,
           movement,
-          effect_triggers: effectTriggers,
+          effects: convertEffectNamesToObjects(effectTriggers),
           can_promote: canPromote,
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
@@ -198,8 +227,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
         await createPiece({
           name,
           is_king: isKing,
+          is_object_piece: isObjectPiece,
           movement,
-          effect_triggers: effectTriggers,
+          effects: convertEffectNamesToObjects(effectTriggers),
           can_promote: canPromote,
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
@@ -216,6 +246,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
     pieceId,
     name,
     isKing,
+    isObjectPiece,
     movement,
     effectTriggers,
     canPromote,
@@ -223,6 +254,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
     tags,
     updatePiece,
     createPiece,
+    convertEffectNamesToObjects,
   ]);
 
   if (pieceId && !piece) {
@@ -369,6 +401,15 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
               disabled={!isEditMode}
             />
             <Label htmlFor="is-king">Is King</Label>
+          </div>,
+          <div key="is-object-piece" className="flex items-center gap-2">
+            <Checkbox
+              id="is-object-piece"
+              checked={isObjectPiece}
+              onCheckedChange={checked => setIsObjectPiece(checked === true)}
+              disabled={!isEditMode}
+            />
+            <Label htmlFor="is-object-piece">Is Object Piece</Label>
           </div>,
         ]}
         sectionContent={
@@ -669,14 +710,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
         sectionCheckboxes={[]}
         sectionContent={
           isEditMode ? (
-            <EffectsTab
+            <EffectsSection
               selectedEffects={effectTriggers}
               onEffectsChange={setEffectTriggers}
             />
           ) : (
             <div className="text-sm text-gray-600">
-              {piece?.effect_triggers && piece.effect_triggers.length > 0
-                ? `Active effects: ${piece.effect_triggers.join(', ')}`
+              {piece?.effects && piece.effects.length > 0
+                ? `Active effects: ${piece.effects.map(e => e.name).join(', ')}`
                 : 'No effects configured'}
             </div>
           )
