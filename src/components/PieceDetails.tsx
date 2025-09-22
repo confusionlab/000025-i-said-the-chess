@@ -423,10 +423,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             >
               <div className="w-96 flex items-center justify-center gap-8">
                 <div>
-                  <PieceImage pieceTypeId={pieceId} color="white" />
+                  <PieceImage
+                    pieceTypeId={pieceId}
+                    color="white"
+                    tempAssetId={tempAssetId}
+                  />
                 </div>
                 <div>
-                  <PieceImage pieceTypeId={pieceId} color="black" />
+                  <PieceImage
+                    pieceTypeId={pieceId}
+                    color="black"
+                    tempAssetId={tempAssetId}
+                  />
                 </div>
               </div>
             </button>
@@ -454,10 +462,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         ) : (
           <div className="w-96 flex items-center justify-center gap-8">
             <div>
-              <PieceImage pieceTypeId={pieceId} color="white" />
+              <PieceImage
+                pieceTypeId={pieceId}
+                color="white"
+                tempAssetId={tempAssetId}
+              />
             </div>
             <div>
-              <PieceImage pieceTypeId={pieceId} color="black" />
+              <PieceImage
+                pieceTypeId={pieceId}
+                color="black"
+                tempAssetId={tempAssetId}
+              />
             </div>
           </div>
         )}

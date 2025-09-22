@@ -11,16 +11,25 @@ interface PieceImageProps {
   color: 'white' | 'black' | 'neutral';
   className?: string;
   fallbackSymbol?: string;
+  tempAssetId?: Id<'assets'> | null;
 }
 
-const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
+const PieceImage: React.FC<PieceImageProps> = ({
+  pieceTypeId,
+  color,
+  tempAssetId,
+}) => {
   const piece = useQuery(
     api.pieces.get,
     pieceTypeId ? { id: pieceTypeId } : 'skip'
   );
   const asset = useQuery(
     api.assets.get,
-    piece?.art_asset_id ? { id: piece.art_asset_id } : 'skip'
+    piece?.art_asset_id
+      ? { id: piece.art_asset_id }
+      : tempAssetId
+        ? { id: tempAssetId }
+        : 'skip'
   );
 
   const squareFullClass =
@@ -34,10 +43,13 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
 
   // Determine image source and alt text
   const imageSrc =
-    asset && piece
+    asset && (piece || tempAssetId)
       ? asset.thumb_128_url || asset.thumb_256_url || asset.url
       : '/assets/question.png';
-  const imageAlt = asset && piece ? `${color} ${piece.name}` : 'No image';
+  const imageAlt =
+    asset && (piece || tempAssetId)
+      ? `${color} ${piece?.name || 'piece'}`
+      : 'No image';
 
   return (
     <div className={squareFullClass}>
