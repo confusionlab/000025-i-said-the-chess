@@ -1,5 +1,7 @@
 import React from 'react';
 
+import DividerH from './DividerH';
+
 interface NavHeaderProps {
   leftButton: React.ReactNode;
   rightButton: React.ReactNode;
@@ -28,11 +30,7 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
         )}
         {rightButton}
       </div>
-      {buttomLine && (
-        <div className="w-full flex-shrink-0">
-          <img src="/assets/horizontal-line.png" alt="" className="w-full" />
-        </div>
-      )}
+      {buttomLine && <DividerH />}
     </div>
   );
 };
