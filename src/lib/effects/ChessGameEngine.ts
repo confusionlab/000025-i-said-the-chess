@@ -315,7 +315,7 @@ export class ChessGameEngine extends GameEngine {
     // SendMessage command
     this.registerCommand(
       'SendMessage',
-      async (params: any, context: GameContext) => {
+      async (params: any, _context: GameContext) => {
         console.log(`[Chess] ${params.message}`);
         if (params.toConsole !== false) {
           console.log(`[Chess] ${params.message}`);

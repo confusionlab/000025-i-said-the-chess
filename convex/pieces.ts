@@ -50,8 +50,27 @@ export const create = mutation({
       ),
     }),
     art_asset_id: v.optional(v.id('assets')),
-    effect_triggers: v.array(v.string()),
+    effects: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          name: v.string(),
+          trigger: v.object({
+            event: v.string(),
+            when: v.optional(v.any()),
+          }),
+          commands: v.array(
+            v.object({
+              command: v.string(),
+              params: v.optional(v.any()),
+            })
+          ),
+          priority: v.optional(v.number()),
+        })
+      )
+    ),
     is_king: v.boolean(),
+    is_object_piece: v.boolean(),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))),
     tags: v.optional(v.array(v.string())),
@@ -90,8 +109,27 @@ export const update = mutation({
       })
     ),
     art_asset_id: v.optional(v.id('assets')),
-    effect_triggers: v.optional(v.array(v.string())),
+    effects: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          name: v.string(),
+          trigger: v.object({
+            event: v.string(),
+            when: v.optional(v.any()),
+          }),
+          commands: v.array(
+            v.object({
+              command: v.string(),
+              params: v.optional(v.any()),
+            })
+          ),
+          priority: v.optional(v.number()),
+        })
+      )
+    ),
     is_king: v.optional(v.boolean()),
+    is_object_piece: v.optional(v.boolean()),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))),
     tags: v.optional(v.array(v.string())),
@@ -123,8 +161,9 @@ export const duplicate = mutation({
       name: `${originalPiece.name} (Copy)`,
       movement: originalPiece.movement,
       art_asset_id: originalPiece.art_asset_id,
-      effect_triggers: originalPiece.effect_triggers,
+      effects: originalPiece.effects,
       is_king: originalPiece.is_king,
+      is_object_piece: originalPiece.is_object_piece,
       can_promote: originalPiece.can_promote,
       promotion_options: originalPiece.promotion_options,
       tags: originalPiece.tags,
