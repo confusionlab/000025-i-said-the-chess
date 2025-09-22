@@ -18,6 +18,7 @@ interface PieceType {
   art_asset_id?: Id<'assets'>;
   effect_triggers: string[];
   is_king: boolean;
+  tags?: string[];
   metadata?: Record<string, unknown>;
 }
 
@@ -37,11 +38,27 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
         <h3 className="font-medium text-gray-900 truncate text-base w-full text-center">
           {piece.name}
         </h3>
-        {piece.is_king && (
-          <span className="text-sm bg-stone-100 text-stone-800 px-2 py-0.5 rounded-full">
-            King
-          </span>
-        )}
+        <div className="flex flex-wrap gap-1 justify-center">
+          {piece.is_king && (
+            <span className="text-xs bg-stone-100 text-stone-800 px-2 py-0.5 rounded-full">
+              King
+            </span>
+          )}
+          {piece.tags &&
+            piece.tags.slice(0, 2).map((tag, index) => (
+              <span
+                key={index}
+                className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full"
+              >
+                {tag}
+              </span>
+            ))}
+          {piece.tags && piece.tags.length > 2 && (
+            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+              +{piece.tags.length - 2}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

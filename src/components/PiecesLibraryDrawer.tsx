@@ -1,11 +1,13 @@
 'use client';
 
 import { useQuery } from 'convex/react';
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 import PieceImage from './PieceImage';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 
 interface PiecesLibraryDrawerProps {
   isOpen: boolean;
@@ -24,7 +26,51 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   title = 'Select Promotion Pieces',
   description = 'Choose which pieces this piece can promote to when reaching the opposite side of the board.',
 }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const pieces = useQuery(api.pieces.list);
+
+  // Get all unique tags from pieces
+  const allTags = useMemo(() => {
+    if (!pieces) return [];
+    const tags = new Set<string>();
+    pieces.forEach(piece => {
+      if (piece.tags) {
+        piece.tags.forEach(tag => tags.add(tag));
+      }
+    });
+    return Array.from(tags).sort();
+  }, [pieces]);
+
+  // Filter pieces based on search term and selected tags
+  const filteredPieces = useMemo(() => {
+    if (!pieces) return [];
+
+    return pieces.filter(piece => {
+      // Search term filter
+      const matchesSearch =
+        searchTerm === '' ||
+        piece.name.toLowerCase().includes(searchTerm.toLowerCase());
+
+      // Tag filter
+      const matchesTags =
+        selectedTags.length === 0 ||
+        (piece.tags && selectedTags.some(tag => piece.tags.includes(tag)));
+
+      return matchesSearch && matchesTags;
+    });
+  }, [pieces, searchTerm, selectedTags]);
+
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags(prev =>
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedTags([]);
+  };
 
   const handlePieceToggle = (pieceId: Id<'piece_types'>) => {
     const isSelected = selectedPieces.includes(pieceId);
@@ -36,11 +82,11 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   };
 
   const handleSelectAll = () => {
-    if (!pieces) return;
-    if (selectedPieces.length === pieces.length) {
+    if (!filteredPieces) return;
+    if (selectedPieces.length === filteredPieces.length) {
       onSelectionChange([]);
     } else {
-      onSelectionChange(pieces.map(piece => piece._id));
+      onSelectionChange(filteredPieces.map(piece => piece._id));
     }
   };
 
@@ -77,6 +123,49 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-hidden flex flex-col">
+          {/* Filters */}
+          <div className="p-4 border-b border-gray-200 space-y-4">
+            {/* Search */}
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                placeholder="Search pieces..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="flex-1"
+              />
+              {(searchTerm || selectedTags.length > 0) && (
+                <Button variant="outline" onClick={clearFilters} size="sm">
+                  Clear
+                </Button>
+              )}
+            </div>
+
+            {/* Tags */}
+            {allTags.length > 0 && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Filter by tags:
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {allTags.map(tag => (
+                    <button
+                      key={tag}
+                      onClick={() => handleTagToggle(tag)}
+                      className={`px-2 py-1 rounded-full text-xs transition-colors ${
+                        selectedTags.includes(tag)
+                          ? 'bg-blue-500 text-white'
+                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Controls */}
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between">
@@ -85,13 +174,14 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                   onClick={handleSelectAll}
                   className="text-sm text-stone-600 font-medium"
                 >
-                  {pieces && selectedPieces.length === pieces.length
+                  {filteredPieces &&
+                  selectedPieces.length === filteredPieces.length
                     ? 'Deselect All'
                     : 'Select All'}
                 </button>
                 <span className="text-sm text-gray-500">
-                  {selectedPieces.length} of {pieces?.length || 0} pieces
-                  selected
+                  {selectedPieces.length} of {filteredPieces?.length || 0}{' '}
+                  pieces selected
                 </span>
               </div>
               <div className="text-sm text-gray-500">
@@ -104,9 +194,9 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
           {/* Pieces Grid */}
           <div className="flex-1 overflow-y-auto p-6">
-            {pieces && pieces.length > 0 ? (
+            {filteredPieces && filteredPieces.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {pieces.map(piece => {
+                {filteredPieces.map(piece => {
                   const isSelected = selectedPieces.includes(piece._id);
                   return (
                     <div
@@ -165,6 +255,20 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                               Promotable
                             </span>
                           )}
+                          {piece.tags &&
+                            piece.tags.slice(0, 2).map((tag, index) => (
+                              <span
+                                key={index}
+                                className="bg-green-100 text-green-700 px-2 py-1 rounded"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          {piece.tags && piece.tags.length > 2 && (
+                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                              +{piece.tags.length - 2}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -189,11 +293,20 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                   </svg>
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No Pieces Available
+                  {pieces && pieces.length > 0
+                    ? 'No pieces match your filters'
+                    : 'No Pieces Available'}
                 </h3>
-                <p className="text-gray-500">
-                  Create some pieces first to set up promotion options.
+                <p className="text-gray-500 mb-4">
+                  {pieces && pieces.length > 0
+                    ? 'Try adjusting your search term or selected tags'
+                    : 'Create some pieces first to set up promotion options.'}
                 </p>
+                {pieces && pieces.length > 0 && (
+                  <Button onClick={clearFilters} variant="outline">
+                    Clear Filters
+                  </Button>
+                )}
               </div>
             )}
           </div>

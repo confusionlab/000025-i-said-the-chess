@@ -41,7 +41,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   onSave,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'movement' | 'effects' | 'promotion'
+    'movement' | 'effects' | 'promotion' | 'settings'
   >('movement');
   const [name, setName] = useState('');
   const [isKing, setIsKing] = useState(false);
@@ -69,6 +69,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   );
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
 
   const existingPiece = useQuery(
     api.pieces.get,
@@ -164,6 +166,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       setArtAssetId(existingPiece.art_asset_id);
       setCanPromote(existingPiece.can_promote || false);
       setPromotionOptions(existingPiece.promotion_options || []);
+      setTags(existingPiece.tags || []);
     }
   }, [existingPiece]);
 
@@ -216,6 +219,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           promotionOptions.length > 0 && {
             promotion_options: promotionOptions,
           }),
+        ...(tags.length > 0 && { tags: tags }),
       };
 
       console.log('Saving piece with data:', pieceData);
@@ -331,13 +335,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         <Tabs
           value={activeTab}
           onValueChange={value =>
-            setActiveTab(value as 'movement' | 'effects' | 'promotion')
+            setActiveTab(
+              value as 'movement' | 'effects' | 'promotion' | 'settings'
+            )
           }
         >
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="movement">Movement</TabsTrigger>
             <TabsTrigger value="effects">Effects</TabsTrigger>
             <TabsTrigger value="promotion">Promotion</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="movement" className="space-y-6">
@@ -748,6 +755,90 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         </p>
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-6">
+            <div className="space-y-6">
+              <div>
+                <h4 className="text-lg font-medium text-gray-900 mb-2">
+                  Piece Tags
+                </h4>
+                <p className="text-sm text-gray-600 mb-6">
+                  Add tags to categorize and filter this piece in the library.
+                </p>
+              </div>
+
+              {/* Tag Input */}
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    value={newTag}
+                    onChange={e => setNewTag(e.target.value)}
+                    placeholder="Enter a tag name"
+                    onKeyPress={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newTag.trim() && !tags.includes(newTag.trim())) {
+                          setTags([...tags, newTag.trim()]);
+                          setNewTag('');
+                        }
+                      }
+                    }}
+                    className="flex-1"
+                  />
+                  <Button
+                    onClick={() => {
+                      if (newTag.trim() && !tags.includes(newTag.trim())) {
+                        setTags([...tags, newTag.trim()]);
+                        setNewTag('');
+                      }
+                    }}
+                    disabled={!newTag.trim() || tags.includes(newTag.trim())}
+                    variant="outline"
+                  >
+                    Add Tag
+                  </Button>
+                </div>
+
+                {/* Current Tags */}
+                {tags.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Current Tags ({tags.length})
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {tags.map((tag, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                        >
+                          <span>{tag}</span>
+                          <button
+                            onClick={() => {
+                              setTags(tags.filter((_, i) => i !== index));
+                            }}
+                            className="ml-1 text-blue-600 hover:text-blue-800"
+                            type="button"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {tags.length === 0 && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <p className="text-sm text-gray-500 text-center">
+                      No tags added yet. Add tags to help organize and filter
+                      this piece.
+                    </p>
                   </div>
                 )}
               </div>

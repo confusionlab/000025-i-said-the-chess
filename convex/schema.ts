@@ -10,26 +10,32 @@ export default defineSchema({
         infiniteRays: v.array(v.boolean()), // 8-element array for each direction
         canJump: v.boolean(),
       }),
-      specialFirstMovement: v.optional(v.object({
-        pattern: v.array(v.array(v.number())), // 5x5 grid pattern
-        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
-        canJump: v.boolean(),
-      })),
-      specialCaptureMovement: v.optional(v.object({
-        pattern: v.array(v.array(v.number())), // 5x5 grid pattern
-        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
-        canJump: v.boolean(),
-      })),
+      specialFirstMovement: v.optional(
+        v.object({
+          pattern: v.array(v.array(v.number())), // 5x5 grid pattern
+          infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+          canJump: v.boolean(),
+        })
+      ),
+      specialCaptureMovement: v.optional(
+        v.object({
+          pattern: v.array(v.array(v.number())), // 5x5 grid pattern
+          infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+          canJump: v.boolean(),
+        })
+      ),
     }),
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),
     is_king: v.boolean(),
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))), // Array of piece type IDs this piece can promote to
+    tags: v.optional(v.array(v.string())), // Array of tag strings for filtering and categorization
     metadata: v.optional(v.any()),
   })
     .index('by_name', ['name'])
-    .index('by_is_king', ['is_king']),
+    .index('by_is_king', ['is_king'])
+    .index('by_tags', ['tags']),
 
   boards: defineTable({
     name: v.string(),
