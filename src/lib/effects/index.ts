@@ -4,6 +4,7 @@
 
 export { GameEngine } from './GameEngine';
 export { ChessGameEngine } from './ChessGameEngine';
+export { EventSystem } from './EventSystem';
 export * from './types';
 export * from './contextMapper';
 export * from './gameEngineIntegration';

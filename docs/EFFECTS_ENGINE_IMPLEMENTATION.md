@@ -63,17 +63,17 @@ Runs piece effects when events occur.
 
 #### 1.2 Basic Commands
 
-- [ ] Implement `SendMessage` command
-- [ ] Implement `ApplyStatus` command
-- [ ] Implement `RemoveStatus` command
-- [ ] Implement `LogEvent` command
+- [x] Implement `SendMessage` command
+- [x] Implement `ApplyStatus` command
+- [x] Implement `RemoveStatus` command
+- [x] Implement `LogEvent` command
 
 #### 1.3 Event System
 
-- [ ] Create `EventSystem` class
-- [ ] Add event triggering (`triggerEvent`)
-- [ ] Add event listeners (`addEventListener`)
-- [ ] Add event context management
+- [x] Create `EventSystem` class
+- [x] Add event triggering (`triggerEvent`)
+- [x] Add event listeners (`addEventListener`)
+- [x] Add event context management
 
 #### 1.4 Effect Executor
 

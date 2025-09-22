@@ -5,13 +5,18 @@
  */
 
 import { GameContext, CommandHandler, EventListener } from './types';
+import { EventSystem } from './EventSystem';
 
 export class GameEngine {
   private commands: Map<string, CommandHandler> = new Map();
-  private eventListeners: Map<string, EventListener[]> = new Map();
+  private eventSystem: EventSystem;
   private isExecuting: boolean = false;
   private executionCount: number = 0;
   private maxExecutionsPerTurn: number = 1000;
+
+  constructor() {
+    this.eventSystem = new EventSystem();
+  }
 
   /**
    * Register a command handler
@@ -77,30 +82,23 @@ export class GameEngine {
    * Add an event listener
    * @param event - Event name to listen for
    * @param listener - Function to call when event occurs
+   * @param options - Listener options
    */
-  addEventListener(event: string, listener: EventListener): void {
-    if (!this.eventListeners.has(event)) {
-      this.eventListeners.set(event, []);
-    }
-
-    this.eventListeners.get(event)!.push(listener);
-    console.log(`Added event listener for: ${event}`);
+  addEventListener(
+    event: string,
+    listener: EventListener,
+    options: { priority?: number; once?: boolean; id?: string } = {}
+  ): string {
+    return this.eventSystem.addEventListener(event, listener, options);
   }
 
   /**
    * Remove an event listener
    * @param event - Event name
-   * @param listener - Listener function to remove
+   * @param listenerId - Listener ID to remove
    */
-  removeEventListener(event: string, listener: EventListener): void {
-    const listeners = this.eventListeners.get(event);
-    if (listeners) {
-      const index = listeners.indexOf(listener);
-      if (index > -1) {
-        listeners.splice(index, 1);
-        console.log(`Removed event listener for: ${event}`);
-      }
-    }
+  removeEventListener(event: string, listenerId: string): boolean {
+    return this.eventSystem.removeEventListener(event, listenerId);
   }
 
   /**
@@ -120,30 +118,8 @@ export class GameEngine {
     this.executionCount = 0;
 
     try {
-      console.log(`Triggering event: ${event}`, {
-        context: this.sanitizeContext(context),
-      });
-
-      const listeners = this.eventListeners.get(event) || [];
-      for (const listener of listeners) {
-        if (this.executionCount >= this.maxExecutionsPerTurn) {
-          console.warn(
-            `Maximum executions per turn reached (${this.maxExecutionsPerTurn}). Stopping event processing.`
-          );
-          break;
-        }
-
-        try {
-          await listener(context);
-          this.executionCount++;
-        } catch (error) {
-          console.error(`Event listener failed for '${event}':`, error);
-        }
-      }
-
-      console.log(
-        `Event '${event}' completed. Executed ${this.executionCount} listeners.`
-      );
+      await this.eventSystem.triggerEvent(event, context);
+      this.executionCount++;
     } finally {
       this.isExecuting = false;
       this.executionCount = 0;
@@ -280,10 +256,43 @@ export class GameEngine {
    */
   getEventListeners(): Map<string, number> {
     const result = new Map<string, number>();
-    for (const [event, listeners] of this.eventListeners.entries()) {
-      result.set(event, listeners.length);
+    for (const event of this.eventSystem.getEventsWithListeners()) {
+      result.set(event, this.eventSystem.getListenerCount(event));
     }
     return result;
+  }
+
+  /**
+   * Get event system statistics
+   * @returns Event statistics
+   */
+  getEventStats() {
+    return this.eventSystem.getStats();
+  }
+
+  /**
+   * Check if an event has listeners
+   * @param event - Event name
+   * @returns True if event has listeners
+   */
+  hasEventListeners(event: string): boolean {
+    return this.eventSystem.hasListeners(event);
+  }
+
+  /**
+   * Get recent events
+   * @param count - Number of recent events to return
+   * @returns Array of recent events
+   */
+  getRecentEvents(count: number = 10) {
+    return this.eventSystem.getRecentEvents(count);
+  }
+
+  /**
+   * Clear event history
+   */
+  clearEventHistory(): void {
+    this.eventSystem.clearHistory();
   }
 
   /**
