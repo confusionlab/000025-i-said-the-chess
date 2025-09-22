@@ -53,7 +53,7 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
     );
   }
 
-  // question mark (no Image)
+  // question.png fallback (no asset)
   return (
     <div className={squareFullClass}>
       {/* Background circle - only for white and black pieces */}
@@ -64,13 +64,12 @@ const PieceImage: React.FC<PieceImageProps> = ({ pieceTypeId, color }) => {
           className="w-full h-full object-contain absolute inset-0 rounded-full"
         />
       )}
-      {/* Loading symbol - 90% of square wrapper for white/black, 100% for neutral */}
-      <span
-        className={`text-gray-400 relative z-10 ${color === 'neutral' ? 'w-full h-full' : 'w-[90%] h-[90%]'} flex items-center justify-center`}
-        style={{ fontSize: '100%' }}
-      >
-        ?
-      </span>
+      {/* Question mark image - 90% of square wrapper for white/black, 100% for neutral */}
+      <img
+        src="/assets/question.png"
+        alt="No image"
+        className={`${color === 'neutral' ? 'w-full h-full' : 'w-[90%] h-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
+      />
     </div>
   );
 };
