@@ -115,7 +115,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         return;
       }
 
-      console.log(`[DEBUG] Processing click on ${square}`);
       lastClickTimeRef.current = now;
       lastClickSquareRef.current = square;
       onSquareClick?.(square);
@@ -220,7 +219,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           ) {
             // Only call onSquareClick for mouse events, not touch events
             // Touch events will be handled by onTap
-            console.log(`[DEBUG] onPointerEnd called for square: ${square}`);
             handleDebouncedClick(square);
           }
         },
@@ -231,7 +229,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           if (square) {
             // Only call onSquareClick for touch events
             // Mouse events are handled by onPointerEnd
-            console.log(`[DEBUG] onTap called for square: ${square}`);
             // Skip onTap for mouse events to prevent duplicate calls
             // The interaction manager calls both onTap and onPointerEnd for mouse events
             // We only want to handle one of them

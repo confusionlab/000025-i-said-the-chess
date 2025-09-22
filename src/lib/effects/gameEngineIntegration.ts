@@ -4,6 +4,13 @@
  */
 
 import { ChessGameEngine } from './ChessGameEngine';
+
+// Helper function to deduplicate pieces array
+function deduplicatePieces(pieces: any[]): any[] {
+  return pieces.filter(
+    (piece, index, self) => index === self.findIndex(p => p.id === piece.id)
+  );
+}
 import { GameCoreState, CapturedPiece } from '../gameCore';
 import { Move } from '../serialization';
 import {
@@ -41,11 +48,6 @@ export async function handleMakeMoveWithEffects(
   move: Move,
   pieceDefinitions?: Map<string, any>
 ): Promise<GameCoreState> {
-  console.log(
-    `[DEBUG] handleMakeMoveWithEffects called for move: ${move.from} to ${move.to}`
-  );
-  console.trace(`[DEBUG] handleMakeMoveWithEffects call stack`);
-
   const gameEngine = getGameEngine();
 
   try {
@@ -436,7 +438,13 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      for (const piece of pieces) {
+      // Remove duplicates based on piece ID
+      const uniquePieces = deduplicatePieces(pieces);
+      console.log(
+        `[DEBUG] OnCapture: ${pieces.length} pieces -> ${uniquePieces.length} unique`
+      );
+
+      for (const piece of uniquePieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
           await gameEngine.executePieceEffects(piece, 'OnCapture', context);
         }
@@ -465,11 +473,13 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
+      // Remove duplicates based on piece ID
+      const uniquePieces = deduplicatePieces(pieces);
       console.log(
-        `[DEBUG] Executing OnCaptured effects for ${pieces.length} pieces`
+        `[DEBUG] OnCaptured: ${pieces.length} pieces -> ${uniquePieces.length} unique`
       );
 
-      for (const piece of pieces) {
+      for (const piece of uniquePieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
           console.log(
             `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
