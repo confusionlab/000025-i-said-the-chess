@@ -8,6 +8,7 @@ import { Id } from '@/convex/_generated/dataModel';
 import { ProcessedAsset } from '@/lib/assetManager';
 
 import AssetUploader from './AssetUploader';
+import AssetDrawer from './AssetDrawer';
 import EffectsTab from './EffectsTab';
 import MovementPattern from './MovementPattern';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
@@ -705,6 +706,24 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Asset Selection */}
+            <div className="space-y-4">
+              <h5 className="font-medium text-gray-900">
+                Select from Existing Assets
+              </h5>
+              <AssetDrawer
+                onAssetSelect={assetId => setArtAssetId(assetId)}
+                selectedAssetId={artAssetId}
+                trigger={
+                  <Button variant="outline" className="w-full">
+                    {artAssetId
+                      ? 'Change Selected Asset'
+                      : 'Choose from Library'}
+                  </Button>
+                }
+              />
+            </div>
 
             {/* Asset Uploader */}
             <div className="space-y-4">

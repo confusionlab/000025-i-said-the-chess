@@ -456,26 +456,28 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </div>,
         ]}
         sectionContent={
-          isEditMode ? (
-            <div className="grid grid-cols-3 gap-6">
-              {/* Normal Movement - Always visible and enabled */}
-              <div>
-                <MovementPattern
-                  data={movement.baseMovement}
-                  onChange={data =>
-                    setMovement(prev => ({
-                      ...prev,
-                      baseMovement: data,
-                    }))
-                  }
-                  title="Normal Movement"
-                />
-              </div>
+          <div className="grid grid-cols-3 gap-6">
+            {/* Normal Movement - Always visible */}
+            <div>
+              <MovementPattern
+                data={movement.baseMovement}
+                onChange={
+                  isEditMode
+                    ? data =>
+                        setMovement(prev => ({
+                          ...prev,
+                          baseMovement: data,
+                        }))
+                    : () => {}
+                }
+                title="Normal Movement"
+                disabled={!isEditMode}
+              />
+            </div>
 
-              {/* First Move - Always visible, conditionally enabled */}
-              <div
-                className={!movement.specialFirstMovement ? 'opacity-50' : ''}
-              >
+            {/* First Move - Always visible, conditionally enabled */}
+            <div className={!movement.specialFirstMovement ? 'opacity-50' : ''}>
+              {isEditMode && (
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <Label className="text-sm font-medium text-gray-700">
@@ -505,31 +507,36 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                     }
                   />
                 </div>
-                <MovementPattern
-                  data={
-                    movement.specialFirstMovement || {
-                      pattern: Array(7)
-                        .fill(null)
-                        .map(() => Array(7).fill(0)),
-                      infiniteRays: Array(8).fill(false),
-                      canJump: false,
-                    }
+              )}
+              <MovementPattern
+                data={
+                  movement.specialFirstMovement || {
+                    pattern: Array(7)
+                      .fill(null)
+                      .map(() => Array(7).fill(0)),
+                    infiniteRays: Array(8).fill(false),
+                    canJump: false,
                   }
-                  onChange={data =>
-                    setMovement(prev => ({
-                      ...prev,
-                      specialFirstMovement: data,
-                    }))
-                  }
-                  title="First Move Only"
-                  disabled={!movement.specialFirstMovement}
-                />
-              </div>
+                }
+                onChange={
+                  isEditMode
+                    ? data =>
+                        setMovement(prev => ({
+                          ...prev,
+                          specialFirstMovement: data,
+                        }))
+                    : () => {}
+                }
+                title="First Move Only"
+                disabled={!isEditMode || !movement.specialFirstMovement}
+              />
+            </div>
 
-              {/* Capture Move - Always visible, conditionally enabled */}
-              <div
-                className={!movement.specialCaptureMovement ? 'opacity-50' : ''}
-              >
+            {/* Capture Move - Always visible, conditionally enabled */}
+            <div
+              className={!movement.specialCaptureMovement ? 'opacity-50' : ''}
+            >
+              {isEditMode && (
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <Label className="text-sm font-medium text-gray-700">
@@ -559,30 +566,31 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                     }
                   />
                 </div>
-                <MovementPattern
-                  data={
-                    movement.specialCaptureMovement || {
-                      pattern: Array(7)
-                        .fill(null)
-                        .map(() => Array(7).fill(0)),
-                      infiniteRays: Array(8).fill(false),
-                      canJump: false,
-                    }
+              )}
+              <MovementPattern
+                data={
+                  movement.specialCaptureMovement || {
+                    pattern: Array(7)
+                      .fill(null)
+                      .map(() => Array(7).fill(0)),
+                    infiniteRays: Array(8).fill(false),
+                    canJump: false,
                   }
-                  onChange={data =>
-                    setMovement(prev => ({
-                      ...prev,
-                      specialCaptureMovement: data,
-                    }))
-                  }
-                  title="Capture Pattern"
-                  disabled={!movement.specialCaptureMovement}
-                />
-              </div>
+                }
+                onChange={
+                  isEditMode
+                    ? data =>
+                        setMovement(prev => ({
+                          ...prev,
+                          specialCaptureMovement: data,
+                        }))
+                    : () => {}
+                }
+                title="Capture Pattern"
+                disabled={!isEditMode || !movement.specialCaptureMovement}
+              />
             </div>
-          ) : (
-            renderMovementPatterns()
-          )
+          </div>
         }
       />
 
