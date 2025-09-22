@@ -96,12 +96,12 @@ interface CarriedObject {
 
 ## Effects Integration
 
-### Effect Operations for Carrying
+### Game Engine Commands
 
-The effects system will be extended with new operations:
+The game engine provides predefined commands for carrying operations:
 
 ```typescript
-const carryingOperations = [
+const carryingCommands = [
   'AddCarriedObject', // Add object to piece's inventory
   'RemoveCarriedObject', // Remove object from piece's inventory
   'CheckCarriedObject', // Check if piece has specific object
@@ -115,29 +115,152 @@ const carryingOperations = [
 ];
 ```
 
-### Effect Triggers
+### Command Parameters
 
-Object pieces can trigger effects on various events:
+Each command accepts specific parameters:
 
 ```typescript
-const objectPieceTriggers = [
+// AddCarriedObject
+{
+  command: 'AddCarriedObject',
+  params: {
+    piece: 'capturing_piece' | 'target_piece' | string,  // Piece to add object to
+    object: 'captured_piece' | 'target_object' | string, // Object to add
+    sourceSquare?: string,                                // Where object came from
+    metadata?: any                                        // Additional object data
+  }
+}
+
+// CheckCarriedObject
+{
+  command: 'CheckCarriedObject',
+  params: {
+    piece: string,                    // Piece to check
+    requiredObject: string,           // Object type to look for
+    action: 'allow_if_found' | 'block_if_missing' | 'warn_if_missing',
+    message?: string                  // Custom message for block/warn actions
+  }
+}
+
+// SpawnCarriedObject
+{
+  command: 'SpawnCarriedObject',
+  params: {
+    piece: string,                    // Piece carrying the object
+    objectType: string,               // Type of object to spawn
+    location: 'current_square' | 'target_square' | string,
+    metadata?: any                    // Additional spawn data
+  }
+}
+```
+
+### Game Engine Events
+
+The game engine provides predefined events that pieces can respond to:
+
+```typescript
+const gameEvents = [
   'OnCapture', // When object is captured
   'OnCarry', // When object is picked up
   'OnDrop', // When object is dropped
   'OnUse', // When object is used
   'OnTransfer', // When object is transferred
-  'OnCarryCapacity', // When carrying capacity changes
-  'OnCarriedObjectCheck', // When checking for carried objects
+  'OnMove', // When piece moves
+  'OnTurnStart', // When turn starts
+  'OnTurnEnd', // When turn ends
+  'OnGameStart', // When game starts
+  'OnGameEnd', // When game ends
 ];
+```
+
+## Game Engine Architecture
+
+### Pure Piece-Based Effects System
+
+Effects are stored directly on pieces as configuration objects. The game engine provides execution capabilities for predefined commands, triggers, and parameters.
+
+### Architecture
+
+- **Pieces** contain `effects` configuration objects
+- **Game Engine** provides execution capabilities for predefined commands
+- **No effects table** - all effects are piece-specific
+- **Configuration-driven** - pieces define what should happen, engine executes it
+
+### Game Engine Components
+
+```typescript
+class GameEngine {
+  // Command registry - predefined commands the engine can execute
+  private commands: Map<string, CommandHandler> = new Map();
+  
+  // Event system - triggers events when game state changes
+  private eventSystem: EventSystem;
+  
+  // Effect executor - runs piece effects when events occur
+  private effectExecutor: EffectExecutor;
+  
+  // Register a command handler
+  registerCommand(name: string, handler: CommandHandler): void;
+  
+  // Execute a command with parameters
+  executeCommand(command: string, params: any, context: GameContext): Promise<any>;
+  
+  // Trigger an event
+  triggerEvent(event: string, context: GameContext): Promise<void>;
+}
+```
+
+### Effect Execution Flow
+
+```typescript
+// When an event occurs (e.g., OnCapture):
+// 1. Get the piece that triggered the event
+const piece = getPieceFromContext(context);
+
+// 2. Get piece's effects for this event
+const pieceEffects = piece.effects?.filter(
+  effect => effect.trigger.event === 'OnCapture'
+) || [];
+
+// 3. Execute each effect using game engine capabilities
+for (const effect of pieceEffects) {
+  await gameEngine.executeEffect(effect, context);
+}
 ```
 
 ## Schema Changes
 
 ### Minimal Schema Updates
 
-Only one small change is needed to the existing schema:
+Two changes are needed to the existing schema:
 
 ```typescript
+// In convex/schema.ts - piece_types table
+piece_types: defineTable({
+  name: v.string(),
+  movement: v.object({...}),
+  art_asset_id: v.optional(v.id('assets')),
+  effects: v.optional(v.array(v.object({ // ← Piece-based effects configuration
+    id: v.string(),
+    name: v.string(),
+    trigger: v.object({
+      event: v.string(), // ← Predefined events (OnCapture, OnMove, etc.)
+      when: v.optional(v.any()), // ← Conditions for when to trigger
+    }),
+    commands: v.array(v.object({
+      command: v.string(), // ← Predefined commands (AddCarriedObject, etc.)
+      params: v.optional(v.any()), // ← Command parameters
+    })),
+    priority: v.number(),
+  }))),
+  is_king: v.boolean(),
+  is_object_piece: v.boolean(), // ← Add this field (required)
+  can_promote: v.optional(v.boolean()),
+  promotion_options: v.optional(v.array(v.id('piece_types'))),
+  tags: v.optional(v.array(v.string())),
+  metadata: v.optional(v.any()),
+})
+
 // In convex/schema.ts - boards table
 layout: v.array(
   v.object({
@@ -146,18 +269,11 @@ layout: v.array(
     color: v.union(
       v.literal('white'),
       v.literal('black'),
-      v.literal('neutral')  // ← Add this for object pieces
+      v.literal('neutral')  // ← Add this for object piece rendering
     ),
     initial_status: v.optional(v.string()),
   })
 ),
-
-// In convex/schema.ts - piece_types table
-piece_types: defineTable({
-  // ... existing fields
-  is_object_piece: v.optional(v.boolean()),
-  // ... rest of fields
-})
 ```
 
 ### Game State Metadata
@@ -172,6 +288,10 @@ game_states: defineTable({
 });
 ```
 
+### Removed: Effects Table
+
+The `effects` table is no longer needed. All effects are now stored directly on pieces as configuration objects.
+
 ## Implementation Plan
 
 ### Phase 1: Core Infrastructure (Week 1-2)
@@ -179,7 +299,9 @@ game_states: defineTable({
 #### 1.1 Schema Updates
 
 - [ ] Add `'neutral'` color option to board layout schema
-- [ ] Add optional `is_object_piece` field to piece types schema
+- [ ] Add `is_object_piece` field to piece types schema
+- [ ] Add `effects` field to piece types schema
+- [ ] Remove `effects` table from schema
 - [ ] Update validation logic to handle neutral pieces
 
 #### 1.2 Metadata Management
@@ -188,29 +310,29 @@ game_states: defineTable({
 - [ ] Implement CRUD operations for carried objects
 - [ ] Add validation for carrying capacity and restrictions
 
-#### 1.3 Basic Effects Operations
+#### 1.3 Game Engine Commands
 
-- [ ] Implement `AddCarriedObject` effect operation
-- [ ] Implement `RemoveCarriedObject` effect operation
-- [ ] Implement `CheckCarriedObject` effect operation
-- [ ] Implement `SpawnCarriedObject` effect operation
+- [ ] Implement `AddCarriedObject` command
+- [ ] Implement `RemoveCarriedObject` command
+- [ ] Implement `CheckCarriedObject` command
+- [ ] Implement `SpawnCarriedObject` command
 
-### Phase 2: Effects Integration (Week 3-4)
+### Phase 2: Game Engine Integration (Week 3-4)
 
-#### 2.1 Advanced Effects Operations
+#### 2.1 Advanced Commands
 
-- [ ] Implement `UseCarriedObject` effect operation
-- [ ] Implement `TransferCarriedObject` effect operation
-- [ ] Implement `DropAllCarriedObjects` effect operation
-- [ ] Implement `CheckCarryingCapacity` effect operation
+- [ ] Implement `UseCarriedObject` command
+- [ ] Implement `TransferCarriedObject` command
+- [ ] Implement `DropAllCarriedObjects` command
+- [ ] Implement `CheckCarryingCapacity` command
 
-#### 2.2 Effect Conditions
+#### 2.2 Event System
 
-- [ ] Add conditions for checking carried objects
-- [ ] Add conditions for carrying capacity
-- [ ] Add conditions for object type restrictions
+- [ ] Implement event triggering system
+- [ ] Add event condition evaluation
+- [ ] Add event context management
 
-#### 2.3 Effect Templates
+#### 2.3 Command Templates
 
 - [ ] Create templates for common carrying scenarios
 - [ ] Create templates for object piece behaviors
@@ -222,8 +344,8 @@ game_states: defineTable({
 
 - [ ] Add "Is Object Piece" checkbox to piece builder
 - [ ] Add object piece configuration options
-- [ ] Add carrying-related effect operations to effects builder
-- [ ] Add carrying condition builders
+- [ ] Add effects configuration UI to piece builder
+- [ ] Add command and trigger builders
 
 #### 3.2 Game UI Updates
 
@@ -331,7 +453,35 @@ const treasureChest = {
       canJump: false,
     },
   },
-  effect_triggers: ['OnCapture'],
+  effects: [ // ← Piece-based effects configuration
+    {
+      id: 'treasure_pickup',
+      name: 'Pick Up Treasure',
+      trigger: {
+        event: 'OnCapture', // ← Predefined event
+        when: { capturedPieceIsObject: true }, // ← Condition
+      },
+      commands: [ // ← Predefined commands
+        {
+          command: 'AddCarriedObject',
+          params: {
+            piece: 'capturing_piece',
+            object: 'captured_piece',
+            sourceSquare: 'capture_location',
+          },
+        },
+        {
+          command: 'RemoveFromBoard',
+          params: { piece: 'captured_piece' },
+        },
+        {
+          command: 'SendMessage',
+          params: { message: 'Picked up treasure chest!' },
+        },
+      ],
+      priority: 100,
+    },
+  ],
   tags: ['object', 'treasure'],
 };
 
@@ -341,34 +491,6 @@ const boardLayout = {
   piece_type_id: treasureChestId,
   color: 'neutral', // ← Determines visual appearance
   initial_status: 'treasure',
-};
-
-// Effect: Pick up treasure
-const pickupEffect = {
-  plan: {
-    trigger: {
-      event: 'OnCapture',
-      when: { capturedPieceIsObject: true }, // ← Check is_object_piece field
-    },
-    steps: [
-      {
-        op: 'AddCarriedObject',
-        params: {
-          piece: 'capturing_piece',
-          object: 'captured_piece',
-          sourceSquare: 'capture_location',
-        },
-      },
-      {
-        op: 'RemoveFromBoard',
-        params: { piece: 'captured_piece' },
-      },
-      {
-        op: 'SendMessage',
-        params: { message: 'Picked up treasure chest!' },
-      },
-    ],
-  },
 };
 ```
 
