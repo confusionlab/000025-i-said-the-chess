@@ -77,24 +77,28 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
 
   // Helper function to convert effect names to effect objects
   const convertEffectNamesToObjects = useCallback(
-    (effectNames: string[]) => {
-      if (!allEffects) return [];
+    (_effectNames: string[]) => {
+      // For now, return empty array to avoid dependency on allEffects query
+      // TODO: Re-enable when effects are properly set up
+      return [];
 
-      return effectNames
-        .map(name => allEffects.find(effect => effect.name === name))
-        .filter(
-          (effect): effect is NonNullable<typeof effect> => effect !== undefined
-        )
-        .map(effect => ({
-          id: effect._id,
-          name: effect.name,
-          trigger: effect.plan.trigger,
-          commands: effect.plan.steps.map(step => ({
-            command: step.op,
-            params: step.params,
-          })),
-          priority: effect.plan.priority,
-        }));
+      // if (!allEffects) return [];
+
+      // return effectNames
+      //   .map(name => allEffects.find(effect => effect.name === name))
+      //   .filter(
+      //     (effect): effect is NonNullable<typeof effect> => effect !== undefined
+      //   )
+      //   .map(effect => ({
+      //     id: effect._id,
+      //     name: effect.name,
+      //     trigger: effect.plan.trigger,
+      //     commands: effect.plan.steps.map(step => ({
+      //       command: step.op,
+      //       params: step.params,
+      //     })),
+      //     priority: effect.plan.priority,
+      //   }));
     },
     [allEffects]
   );

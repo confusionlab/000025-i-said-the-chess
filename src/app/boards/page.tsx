@@ -62,6 +62,7 @@ export default function BoardsPage() {
         onClose={handleCloseDetails}
         onEdit={handleEditBoard}
         onPlay={handlePlayBoard}
+        isEditMode={isCreating}
       />
     );
   }
