@@ -297,11 +297,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         {isEditMode ? (
           <div className="flex flex-col items-center gap-4">
-            <Input
+            <input
+              type="text"
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="Piece Name"
-              className="text-4xl font-bold text-center border-none bg-transparent"
+              className="text-4xl font-bold text-center border-2 border-dashed border-gray-300 bg-transparent hover:border-gray-400 focus:border-blue-500 focus:outline-none px-4 py-2 rounded-lg w-full max-w-md"
+              autoFocus
             />
             <div className="flex items-center gap-2">
               <Checkbox
