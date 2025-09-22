@@ -39,6 +39,7 @@ interface MovementPatternProps {
   onChange: (data: MovementPatternData) => void;
   title?: string;
   disabled?: boolean;
+  uniqueId?: string;
 }
 
 const MovementPattern: React.FC<MovementPatternProps> = ({
@@ -46,6 +47,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
   onChange,
   title = 'Movement Pattern',
   disabled = false,
+  uniqueId = 'movement-pattern',
 }) => {
   // Helper function to get ray direction from ray index
   const getRayDirection = (rayIndex: number): { dx: number; dy: number } => {
@@ -360,7 +362,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       <div className="flex items-center space-x-2">
         <input
           type="checkbox"
-          id="can-jump"
+          id={`can-jump-${uniqueId}`}
           checked={data.canJump}
           onChange={e => {
             const newCanJump = e.target.checked;
@@ -376,7 +378,10 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
           disabled={disabled}
           className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
         />
-        <label htmlFor="can-jump" className="text-xs text-gray-600">
+        <label
+          htmlFor={`can-jump-${uniqueId}`}
+          className="text-xs text-gray-600"
+        >
           Can Jump Over Pieces
         </label>
       </div>

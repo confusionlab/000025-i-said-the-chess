@@ -18,6 +18,8 @@ interface AssetDrawerProps {
   onAssetSelect: (assetId: Id<'assets'>) => void;
   trigger?: React.ReactNode;
   selectedAssetId?: Id<'assets'> | null;
+  open?: boolean;
+  onClose?: () => void;
 }
 
 interface AssetItemProps {
@@ -97,13 +99,42 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   onAssetSelect,
   trigger,
   selectedAssetId,
+  open: controlledOpen,
+  onClose,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const assets = useQuery(api.assets.list, {});
+
+  // Use controlled open state if provided, otherwise use internal state
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+
+  // Debug logging
+  console.log('AssetDrawer render:', {
+    controlledOpen,
+    isOpen,
+    onClose: !!onClose,
+  });
+
+  const handleOpenChange = (newOpen: boolean) => {
+    console.log('AssetDrawer handleOpenChange:', {
+      newOpen,
+      controlledOpen,
+      onClose: !!onClose,
+    });
+    if (controlledOpen !== undefined) {
+      // Controlled mode - use onClose
+      if (!newOpen && onClose) {
+        onClose();
+      }
+    } else {
+      // Uncontrolled mode - use internal state
+      setInternalOpen(newOpen);
+    }
+  };
 
   const handleAssetSelect = (assetId: Id<'assets'>) => {
     onAssetSelect(assetId);
-    setOpen(false);
+    handleOpenChange(false);
   };
 
   const defaultTrigger = (
@@ -113,8 +144,8 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger || defaultTrigger}</DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
         <DialogHeader>
           <DialogTitle>Select Asset</DialogTitle>

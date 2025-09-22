@@ -1,13 +1,11 @@
 'use client';
 
 import { useQuery, useMutation } from 'convex/react';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { ProcessedAsset } from '@/lib/assetManager';
 
-import AssetUploader from './AssetUploader';
 import AssetDrawer from './AssetDrawer';
 import EffectsTab from './EffectsTab';
 import MovementPattern from './MovementPattern';
@@ -43,10 +41,17 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   onSave,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'movement' | 'art' | 'effects' | 'promotion'
+    'movement' | 'effects' | 'promotion'
   >('movement');
   const [name, setName] = useState('');
   const [isKing, setIsKing] = useState(false);
+
+  // Generate unique IDs for form elements
+  const uniqueId = pieceId
+    ? `piece-${pieceId}`
+    : `piece-new-${Math.random().toString(36).substr(2, 9)}`;
+  const pieceNameId = `pieceName-${uniqueId}`;
+  const isKingId = `isKing-${uniqueId}`;
   const [movement, setMovement] = useState<PieceMovement>({
     baseMovement: {
       pattern: Array(5)
@@ -58,16 +63,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
   const [artAssetId, setArtAssetId] = useState<Id<'assets'> | undefined>();
-  const [selectedAsset, setSelectedAsset] = useState<ProcessedAsset | null>(
-    null
-  );
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [canPromote, setCanPromote] = useState(false);
   const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
     []
   );
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
+  const [showAssetDrawer, setShowAssetDrawer] = useState(false);
 
   const existingPiece = useQuery(
     api.pieces.get,
@@ -81,8 +82,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const updatePiece = useMutation(api.pieces.update);
   const removePiece = useMutation(api.pieces.remove);
   const duplicatePiece = useMutation(api.pieces.duplicate);
-  const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
-  const saveStorageId = useMutation(api.assets.saveStorageId);
 
   // Load existing piece data
   useEffect(() => {
@@ -168,116 +167,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     }
   }, [existingPiece]);
 
-  const handleAssetUpload = useCallback(
-    async (asset: ProcessedAsset) => {
-      setUploadError(null);
-      setSelectedAsset(asset);
-      setIsUploading(true);
-
-      try {
-        // Get upload URLs from Convex
-        const uploadUrl = await generateUploadUrl();
-        const thumb256UploadUrl = asset.thumbnails.find(
-          t => t.size.width === 256
-        )?.dataUrl
-          ? await generateUploadUrl()
-          : null;
-        const thumb128UploadUrl = asset.thumbnails.find(
-          t => t.size.width === 128
-        )?.dataUrl
-          ? await generateUploadUrl()
-          : null;
-
-        // Convert blob URL to file for upload
-        const fileResponse = await fetch(asset.url);
-        const fileBlob = await fileResponse.blob();
-        const file = new File([fileBlob], asset.metadata.originalName, {
-          type: asset.metadata.mimeType,
-        });
-
-        // Upload main file
-        const mainUploadResult = await fetch(uploadUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': file.type },
-          body: file,
-        });
-        const mainStorageIdResponse = await mainUploadResult.json();
-        const mainStorageId = mainStorageIdResponse.storageId;
-
-        // Upload thumbnails
-        let thumb256StorageId = null;
-        let thumb128StorageId = null;
-
-        if (
-          thumb256UploadUrl &&
-          asset.thumbnails.find(t => t.size.width === 256)?.dataUrl
-        ) {
-          const thumb256DataUrl = asset.thumbnails.find(
-            t => t.size.width === 256
-          )!.dataUrl!;
-          const thumb256Response = await fetch(thumb256DataUrl);
-          const thumb256Blob = await thumb256Response.blob();
-          const thumb256UploadResult = await fetch(thumb256UploadUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'image/png' },
-            body: thumb256Blob,
-          });
-          const thumb256StorageIdResponse = await thumb256UploadResult.json();
-          thumb256StorageId = thumb256StorageIdResponse.storageId;
-        }
-
-        if (
-          thumb128UploadUrl &&
-          asset.thumbnails.find(t => t.size.width === 128)?.dataUrl
-        ) {
-          const thumb128DataUrl = asset.thumbnails.find(
-            t => t.size.width === 128
-          )!.dataUrl!;
-          const thumb128Response = await fetch(thumb128DataUrl);
-          const thumb128Blob = await thumb128Response.blob();
-          const thumb128UploadResult = await fetch(thumb128UploadUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'image/png' },
-            body: thumb128Blob,
-          });
-          const thumb128StorageIdResponse = await thumb128UploadResult.json();
-          thumb128StorageId = thumb128StorageIdResponse.storageId;
-        }
-
-        // Save storage IDs to database
-        const assetId = await saveStorageId({
-          storageId: mainStorageId,
-          thumb256StorageId,
-          thumb128StorageId,
-          mime: asset.metadata.mimeType,
-          ...(asset.metadata.width !== undefined && {
-            width: asset.metadata.width,
-          }),
-          ...(asset.metadata.height !== undefined && {
-            height: asset.metadata.height,
-          }),
-          contentHash: asset.metadata.contentHash,
-          originalName: asset.metadata.originalName,
-          fileSize: asset.metadata.fileSize,
-          metadata: asset.metadata,
-        });
-
-        console.log('Asset uploaded successfully, ID:', assetId);
-        setArtAssetId(assetId);
-        setIsUploading(false);
-      } catch (error) {
-        console.error('Error uploading asset:', error);
-        setUploadError('Failed to upload asset. Please try again.');
-        setIsUploading(false);
-      }
-    },
-    [generateUploadUrl, saveStorageId]
-  );
-
-  const handleAssetError = useCallback((error: string) => {
-    setUploadError(error);
-  }, []);
-
   const handleDelete = async () => {
     if (!pieceId) return;
 
@@ -312,13 +201,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const handleSave = async () => {
     if (!name.trim()) {
       alert('Please enter a piece name');
-      return;
-    }
-
-    if (isUploading) {
-      alert(
-        'Please wait for the image upload to complete before saving the piece.'
-      );
       return;
     }
 
@@ -405,12 +287,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isUploading}>
-            {isUploading
-              ? 'Uploading Image...'
-              : pieceId
-                ? 'Update Piece'
-                : 'Create Piece'}
+          <Button onClick={handleSave}>
+            {pieceId ? 'Update Piece' : 'Create Piece'}
           </Button>
         </div>
       </div>
@@ -423,9 +301,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="pieceName">Piece Name</Label>
+              <Label htmlFor={pieceNameId}>Piece Name</Label>
               <Input
-                id="pieceName"
+                id={pieceNameId}
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -436,11 +314,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
             <div className="flex items-center gap-3">
               <Checkbox
-                id="isKing"
+                id={isKingId}
                 checked={isKing}
                 onCheckedChange={e => setIsKing(!!e)}
               />
-              <Label htmlFor="isKing" className="text-sm font-medium">
+              <Label htmlFor={isKingId} className="text-sm font-medium">
                 This is a king piece (can be captured to end the game)
               </Label>
             </div>
@@ -453,12 +331,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         <Tabs
           value={activeTab}
           onValueChange={value =>
-            setActiveTab(value as 'movement' | 'art' | 'effects' | 'promotion')
+            setActiveTab(value as 'movement' | 'effects' | 'promotion')
           }
         >
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="movement">Movement</TabsTrigger>
-            <TabsTrigger value="art">Artwork</TabsTrigger>
             <TabsTrigger value="effects">Effects</TabsTrigger>
             <TabsTrigger value="promotion">Promotion</TabsTrigger>
           </TabsList>
@@ -487,6 +364,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                     }))
                   }
                   title="Normal Movement"
+                  uniqueId={`base-${uniqueId}`}
                 />
 
                 {movement.specialFirstMovement && (
@@ -500,6 +378,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         }))
                       }
                       title="First Move Only"
+                      uniqueId={`first-${uniqueId}`}
                     />
                   </div>
                 )}
@@ -515,6 +394,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                         }))
                       }
                       title="Capture Pattern"
+                      uniqueId={`capture-${uniqueId}`}
                     />
                   </div>
                 )}
@@ -600,6 +480,94 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   <h4 className="text-lg font-medium text-gray-900 mb-3">
                     Preview
                   </h4>
+
+                  {/* Piece Visual */}
+                  <div className="mb-4">
+                    <h5 className="text-sm font-medium text-gray-700 mb-2">
+                      Piece Visual (Click to change)
+                    </h5>
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        className="w-full cursor-pointer border-none bg-transparent p-0"
+                        onClick={() => {
+                          console.log('Piece visual container clicked!', {
+                            showAssetDrawer,
+                          });
+                          setShowAssetDrawer(true);
+                          console.log('After setShowAssetDrawer(true)');
+                        }}
+                      >
+                        <div className="flex gap-4 justify-center">
+                          <div className="flex flex-col items-center">
+                            <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 group-hover:border-gray-400 transition-colors group-hover:bg-gray-200">
+                              {existingAsset ? (
+                                <img
+                                  src={
+                                    existingAsset.thumb_128_url ||
+                                    existingAsset.thumb_256_url ||
+                                    existingAsset.url
+                                  }
+                                  alt="Piece artwork"
+                                  className="w-full h-full object-contain rounded pointer-events-none"
+                                />
+                              ) : (
+                                <span className="text-2xl text-gray-400 pointer-events-none">
+                                  {isKing ? '♔' : '♟️'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-center text-gray-500 mt-1 pointer-events-none">
+                              White
+                            </p>
+                          </div>
+                          <div className="flex flex-col items-center">
+                            <div className="w-16 h-16 bg-gray-800 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-600 group-hover:border-gray-500 transition-colors group-hover:bg-gray-700">
+                              {existingAsset ? (
+                                <img
+                                  src={
+                                    existingAsset.thumb_128_url ||
+                                    existingAsset.thumb_256_url ||
+                                    existingAsset.url
+                                  }
+                                  alt="Piece artwork"
+                                  className="w-full h-full object-contain rounded pointer-events-none"
+                                />
+                              ) : (
+                                <span className="text-2xl text-gray-200 pointer-events-none">
+                                  {isKing ? '♔' : '♟️'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-center text-gray-500 mt-1 pointer-events-none">
+                              Black
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* Pencil Edit Icon */}
+                      <div className="absolute top-2 right-2 pointer-events-none">
+                        <div className="bg-blue-500 text-white rounded-full p-1.5 shadow-lg">
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                            />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="bg-gray-50 rounded-lg p-4">
                     <div className="text-sm text-gray-600 space-y-1">
                       <p>
@@ -663,124 +631,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="art" className="space-y-6">
-            <div>
-              <h4 className="text-lg font-medium text-gray-900 mb-2">
-                Piece Artwork
-              </h4>
-              <p className="text-sm text-gray-600 mb-4">
-                Upload custom artwork for your piece. Supports PNG and SVG
-                formats with automatic thumbnail generation.
-              </p>
-            </div>
-
-            {/* Current Asset Display */}
-            {existingAsset && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <div className="flex items-center space-x-4">
-                  <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center">
-                    {existingAsset.thumb_128_url ? (
-                      <img
-                        src={existingAsset.thumb_128_url}
-                        alt="Piece artwork"
-                        className="w-full h-full object-contain rounded"
-                      />
-                    ) : (
-                      <span className="text-2xl">{isKing ? '♔' : '♟️'}</span>
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <h5 className="font-medium text-green-900">
-                      Current Artwork
-                    </h5>
-                    <p className="text-sm text-green-700">
-                      {existingAsset.original_name || 'Custom artwork'}
-                      {existingAsset.width &&
-                        existingAsset.height &&
-                        ` (${existingAsset.width}×${existingAsset.height})`}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Asset Selection */}
-            <div className="space-y-4">
-              <h5 className="font-medium text-gray-900">
-                Select from Existing Assets
-              </h5>
-              <AssetDrawer
-                onAssetSelect={assetId => setArtAssetId(assetId)}
-                selectedAssetId={artAssetId}
-                trigger={
-                  <Button variant="outline" className="w-full">
-                    {artAssetId
-                      ? 'Change Selected Asset'
-                      : 'Choose from Library'}
-                  </Button>
-                }
-              />
-            </div>
-
-            {/* Asset Uploader */}
-            <div className="space-y-4">
-              <h5 className="font-medium text-gray-900">
-                {existingAsset ? 'Upload New Artwork' : 'Upload Artwork'}
-              </h5>
-
-              {isUploading && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <div className="flex items-center space-x-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                    <p className="text-sm text-blue-700">
-                      Uploading image and generating thumbnails...
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <AssetUploader
-                onUpload={handleAssetUpload}
-                onError={handleAssetError}
-                maxFileSize={5 * 1024 * 1024} // 5MB
-                allowedMimeTypes={['image/png', 'image/svg+xml']}
-                maxWidth={512}
-                maxHeight={512}
-                className="border-2 border-dashed border-gray-300 rounded-lg"
-              />
-
-              {uploadError && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                  <p className="text-sm text-red-700">{uploadError}</p>
-                </div>
-              )}
-
-              {selectedAsset && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <h6 className="font-medium text-blue-900 mb-2">
-                    Upload Preview
-                  </h6>
-                  <div className="grid grid-cols-2 gap-4">
-                    {selectedAsset.thumbnails.map((thumb, index) => (
-                      <div key={index} className="space-y-2">
-                        <div className="w-full h-20 bg-white rounded border flex items-center justify-center">
-                          <img
-                            src={thumb.dataUrl}
-                            alt={`Thumbnail ${thumb.size.width}x${thumb.size.height}`}
-                            className="max-w-full max-h-full object-contain"
-                          />
-                        </div>
-                        <p className="text-xs text-center text-blue-700">
-                          {thumb.size.width}×{thumb.size.height}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </TabsContent>
 
@@ -911,6 +761,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         onSelectionChange={setPromotionOptions}
         title="Select Promotion Pieces"
         description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
+      />
+
+      <AssetDrawer
+        open={showAssetDrawer}
+        onClose={() => {
+          console.log('AssetDrawer onClose called');
+          setShowAssetDrawer(false);
+        }}
+        onAssetSelect={assetId => {
+          console.log('Asset selected:', assetId);
+          setArtAssetId(assetId);
+          setShowAssetDrawer(false);
+        }}
+        selectedAssetId={artAssetId}
       />
     </div>
   );
