@@ -310,11 +310,25 @@ export class EffectExecutor {
       // This could be enhanced with a more sophisticated condition engine
 
       // Check source piece conditions
-      if (
-        when.sourcePieceId &&
-        context.sourcePiece?.id !== when.sourcePieceId
-      ) {
-        return false;
+      if (when.sourcePieceId) {
+        const actualId = context.sourcePiece?.id || '';
+        const actualTypeId =
+          (context.sourcePiece as any)?.metadata?.pieceTypeId ||
+          context.sourcePiece?.type ||
+          '';
+        const actualIdPrefix = actualId.includes('-')
+          ? actualId.split('-')[0]
+          : actualId;
+
+        const wanted = String(when.sourcePieceId);
+        const matches =
+          actualId === wanted ||
+          actualTypeId === wanted ||
+          actualIdPrefix === wanted;
+
+        if (!matches) {
+          return false;
+        }
       }
 
       if (

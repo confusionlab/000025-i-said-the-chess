@@ -315,10 +315,40 @@ export class ChessGameEngine extends GameEngine {
     // SendMessage command
     this.registerCommand(
       'SendMessage',
-      async (params: any, _context: GameContext) => {
-        console.log(`[Chess] ${params.message}`);
+      async (params: any, context: GameContext) => {
+        let message = params.message;
+
+        // Replace template variables
+        if (typeof message === 'string') {
+          message = message.replace(
+            /\$\{sourcePieceId\}/g,
+            context.sourcePiece?.id || 'unknown'
+          );
+          message = message.replace(
+            /\$\{sourcePieceType\}/g,
+            context.sourcePiece?.type || 'unknown'
+          );
+          message = message.replace(
+            /\$\{targetPieceId\}/g,
+            context.targetPiece?.id || 'unknown'
+          );
+          message = message.replace(
+            /\$\{targetPieceType\}/g,
+            context.targetPiece?.type || 'unknown'
+          );
+          message = message.replace(
+            /\$\{sourceSquare\}/g,
+            context.sourceSquare || 'unknown'
+          );
+          message = message.replace(
+            /\$\{targetSquare\}/g,
+            context.targetSquare || 'unknown'
+          );
+        }
+
+        console.log(`[Chess] ${message}`);
         if (params.toConsole !== false) {
-          console.log(`[Chess] ${params.message}`);
+          console.log(`[Chess] ${message}`);
         }
       }
     );
