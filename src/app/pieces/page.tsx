@@ -38,7 +38,14 @@ export default function PiecesPage() {
 
   if (isCreating || selectedPieceId) {
     return (
-      <PieceDetails pieceId={selectedPieceId} onClose={handleCloseDetails} />
+      <PieceDetails
+        pieceId={selectedPieceId}
+        onClose={handleCloseDetails}
+        onCreated={newId => {
+          setSelectedPieceId(newId);
+          setIsCreating(false);
+        }}
+      />
     );
   }
 

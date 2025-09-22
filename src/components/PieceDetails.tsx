@@ -30,9 +30,14 @@ interface PieceMovement {
 interface PieceDetailsProps {
   pieceId: Id<'piece_types'> | null;
   onClose: () => void;
+  onCreated?: (id: Id<'piece_types'>) => void;
 }
 
-const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
+const PieceDetails: React.FC<PieceDetailsProps> = ({
+  pieceId,
+  onClose,
+  onCreated,
+}) => {
   // Edit mode state - automatically enter edit mode for creation
   const [isEditMode, setIsEditMode] = useState(!pieceId);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
@@ -58,6 +63,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+  const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
@@ -204,10 +210,11 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
           can_promote: canPromote,
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
+          ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
         });
       } else {
         // Creating new piece
-        await createPiece({
+        const newId = await createPiece({
           name,
           is_king: isKing,
           is_object_piece: isObjectPiece,
@@ -216,7 +223,16 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
           can_promote: canPromote,
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
+          ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
         });
+
+        // If parent wants to continue editing/viewing the created piece, notify with ID
+        if (onCreated && newId) {
+          onCreated(newId as Id<'piece_types'>);
+          // Switch to view mode for newly created piece
+          setIsEditMode(false);
+          return;
+        }
       }
 
       setIsEditMode(false);
@@ -242,6 +258,8 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
     updatePiece,
     createPiece,
     convertEffectNamesToObjects,
+    onCreated,
+    tempAssetId,
   ]);
 
   // Handle duplicate
@@ -785,20 +803,24 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
         onClose={() => setShowAssetDrawer(false)}
         onAssetSelect={async assetId => {
           console.log('Asset selected:', assetId);
-          if (!pieceId) return;
-          try {
-            await updatePiece({
-              id: pieceId,
-              art_asset_id: assetId,
-            });
-            console.log('Piece updated with new asset');
-          } catch (error) {
-            console.error('Failed to update piece with new asset:', error);
-            alert('Failed to update piece with new asset. Please try again.');
+          if (!pieceId) {
+            // No piece yet; store temporarily and include on first save
+            setTempAssetId(assetId);
+          } else {
+            try {
+              await updatePiece({
+                id: pieceId,
+                art_asset_id: assetId,
+              });
+              console.log('Piece updated with new asset');
+            } catch (error) {
+              console.error('Failed to update piece with new asset:', error);
+              alert('Failed to update piece with new asset. Please try again.');
+            }
           }
           setShowAssetDrawer(false);
         }}
-        selectedAssetId={piece?.art_asset_id}
+        selectedAssetId={piece?.art_asset_id ?? tempAssetId}
       />
     </div>
   );
