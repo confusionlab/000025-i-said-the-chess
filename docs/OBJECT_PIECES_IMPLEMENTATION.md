@@ -295,16 +295,39 @@ game_states: defineTable({
 
 The `effects` table is no longer needed. All effects are now stored directly on pieces as configuration objects.
 
+## Implementation Status
+
+### ✅ **Completed**
+
+- **Schema Updates**: All required schema changes are implemented
+  - `is_object_piece` field added to piece types
+  - `effects` field added to piece types with proper structure
+  - `'neutral'` color option added to board layout
+  - `metadata` field exists in game states for carried objects
+- **Basic Effects Engine**: Core infrastructure is implemented
+  - Effect registration and execution system
+  - Event system with basic events
+  - Effect operations and selectors
+  - Condition evaluation system
+  - SeededRNG for deterministic randomness
+
+### ❌ **Still Needed**
+
+- **Carrying System Commands**: The specific carrying operations are not yet implemented
+- **Metadata Management**: Helper functions for carried objects
+- **Missing Events**: OnCarry, OnDrop, OnUse, OnTransfer events
+- **UI Integration**: Object piece support in UI components
+
 ## Implementation Plan
 
 ### Phase 1: Core Infrastructure (Week 1-2)
 
 #### 1.1 Schema Updates
 
-- [ ] Add `'neutral'` color option to board layout schema
-- [ ] Add `is_object_piece` field to piece types schema
-- [ ] Add `effects` field to piece types schema
-- [ ] Remove `effects` table from schema
+- [x] Add `'neutral'` color option to board layout schema
+- [x] Add `is_object_piece` field to piece types schema
+- [x] Add `effects` field to piece types schema
+- [x] Remove `effects` table from schema
 - [ ] Update validation logic to handle neutral pieces
 
 #### 1.2 Metadata Management
@@ -312,6 +335,15 @@ The `effects` table is no longer needed. All effects are now stored directly on 
 - [ ] Create helper functions for managing carried objects
 - [ ] Implement CRUD operations for carried objects
 - [ ] Add validation for carrying capacity and restrictions
+
+**Note: Basic effects engine infrastructure is implemented** ✅
+
+- Effects registration and execution system
+- Event system with basic events (OnMove, OnCapture, etc.)
+- Effect operations (SpawnPiece, DestroyPiece, ExplodeRadius, etc.)
+- Selector system for targeting squares/pieces
+- Condition evaluation system
+- SeededRNG for deterministic randomness
 
 #### 1.3 Game Engine Commands
 
@@ -328,12 +360,6 @@ The `effects` table is no longer needed. All effects are now stored directly on 
 - [ ] Implement `TransferCarriedObject` command
 - [ ] Implement `DropAllCarriedObjects` command
 - [ ] Implement `CheckCarryingCapacity` command
-
-#### 2.2 Event System
-
-- [ ] Implement event triggering system
-- [ ] Add event condition evaluation
-- [ ] Add event context management
 
 #### 2.3 Command Templates
 

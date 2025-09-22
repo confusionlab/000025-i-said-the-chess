@@ -445,8 +445,11 @@ export function isInCheck(
 
         if (
           pieceRule &&
-          canAttackSquare(position, pieceSquare, kingSquare, pieceRule)
+          canAttackSquare(position, pieceSquare, kingSquare, pieceRule, rules)
         ) {
+          console.log(
+            `[LEGAL] Check detected: ${pieceSquare} (${pieceRule.name}) attacks king at ${kingSquare}`
+          );
           checkingPieces.push(pieceSquare);
           checkSquares.push(kingSquare);
         }
@@ -468,99 +471,42 @@ function canAttackSquare(
   position: Position,
   fromSquare: string,
   toSquare: string,
-  pieceRule: PieceRule
+  pieceRule: PieceRule,
+  rules: GameRules
 ): boolean {
   const fromCoords = squareToCoords(fromSquare);
-  const toCoords = squareToCoords(toSquare);
-
   // Get the piece to determine its color
   const piece = position.board[fromCoords.row]?.[fromCoords.col];
   if (!piece) return false;
   const { color } = decodePiece(piece);
   const isBlack = color === 'black';
 
-  // Calculate relative movement
-  let deltaRow = toCoords.row - fromCoords.row;
-  const deltaCol = toCoords.col - fromCoords.col;
-
-  // Patterns give negative deltaRow for "up", so flip for both colors
-  deltaRow = -deltaRow;
-
-  // Then flip again for black so black moves in opposite direction
-  if (isBlack) {
-    deltaRow = -deltaRow;
-  }
-
-  // For attack validation, use capture pattern if available, otherwise use movement pattern
-  const pattern =
-    pieceRule.movement.specialCaptureMovement?.pattern ||
-    pieceRule.movement.baseMovement.pattern;
+  // Determine capture pattern and attributes
+  const capture = pieceRule.movement.specialCaptureMovement;
+  const pattern = capture?.pattern || pieceRule.movement.baseMovement.pattern;
   const patternCanJump =
-    pieceRule.movement.specialCaptureMovement?.canJump ??
-    pieceRule.movement.baseMovement.canJump;
+    capture?.canJump ?? pieceRule.movement.baseMovement.canJump;
   const patternInfiniteRays =
-    pieceRule.movement.specialCaptureMovement?.infiniteRays ??
-    pieceRule.movement.baseMovement.infiniteRays;
+    capture?.infiniteRays ?? pieceRule.movement.baseMovement.infiniteRays;
 
-  // Jumpers: destination must be explicitly allowed in pattern (no adjacency requirement)
-  if (patternCanJump) {
-    const patternRow = deltaRow + 2;
-    const patternCol = deltaCol + 2;
-    if (
-      patternRow < 0 ||
-      patternRow >= 5 ||
-      patternCol < 0 ||
-      patternCol >= 5
-    ) {
-      return false;
-    }
-    return pattern[patternRow]?.[patternCol] === 1;
-  }
+  // Reuse the move generator to ensure identical orientation logic
+  const generatedAttacks = generateMovesFromPattern(
+    position,
+    fromSquare,
+    pieceRule,
+    rules,
+    pattern,
+    isBlack,
+    true,
+    patternCanJump,
+    patternInfiniteRays
+  );
 
-  // Non-jumpers: direction must be allowed at distance 1
-  const originalDeltaRow = toCoords.row - fromCoords.row;
-  const originalDeltaCol = toCoords.col - fromCoords.col;
-  let stepRow = originalDeltaRow === 0 ? 0 : originalDeltaRow > 0 ? 1 : -1;
-  const stepCol = originalDeltaCol === 0 ? 0 : originalDeltaCol > 0 ? 1 : -1;
-  if (isBlack) {
-    stepRow = -stepRow;
-  }
-  const directionPatternRow = stepRow + 2;
-  const directionPatternCol = stepCol + 2;
-  if (
-    directionPatternRow < 0 ||
-    directionPatternRow >= 5 ||
-    directionPatternCol < 0 ||
-    directionPatternCol >= 5
-  ) {
-    return false;
-  }
-  if (pattern[directionPatternRow]?.[directionPatternCol] === 0) {
-    return false;
-  }
-
-  // If infinite ray in this direction, allow any distance with clear path
-  const directionIndex = getDirectionIndex(stepRow, stepCol);
-  if (directionIndex !== -1 && patternInfiniteRays[directionIndex]) {
-    return !isPathBlocked(position, fromSquare, toSquare);
-  }
-
-  // Otherwise require the specific destination cell to be allowed and path clear
-  const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
-  const targetPatternRow = adjustedDeltaRow + 2;
-  const targetPatternCol = originalDeltaCol + 2;
-  if (
-    targetPatternRow < 0 ||
-    targetPatternRow >= 5 ||
-    targetPatternCol < 0 ||
-    targetPatternCol >= 5
-  ) {
-    return false;
-  }
-  if (pattern[targetPatternRow]?.[targetPatternCol] !== 1) {
-    return false;
-  }
-  return !isPathBlocked(position, fromSquare, toSquare);
+  const result = generatedAttacks.includes(toSquare);
+  console.log(
+    `[LEGAL] canAttackSquare: ${fromSquare}->${toSquare} (${pieceRule.name}), isBlack: ${isBlack}, result: ${result}`
+  );
+  return result;
 }
 
 /**
@@ -640,9 +586,12 @@ export function generateLegalMoves(
             });
             if (validation.isValid) {
               legalMoves.push(move);
+              console.log(
+                `[LEGAL] Move accepted: ${move.from}->${move.to} (${pieceRule.name})`
+              );
             } else {
               console.log(
-                `Move rejected: ${move.from}->${move.to}, reason: ${validation.reason}`
+                `[LEGAL] Move rejected: ${move.from}->${move.to} (${pieceRule.name}), reason: ${validation.reason}`
               );
             }
           }
@@ -743,7 +692,7 @@ function generatePieceMoves(
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
-  console.log(`Piece ${pieceRule.name} at ${fromSquare} (${color}):`, {
+  console.log(`[LEGAL] Piece ${pieceRule.name} at ${fromSquare} (${color}):`, {
     movementMoves: movementMoves.length,
     captureMoves: captureMoves.length,
     totalMoves: allMoves.size,
@@ -804,7 +753,7 @@ function generateMovesFromPattern(
         // Debug logging for pawn movement
         if (pieceRule.name.toLowerCase().includes('pawn')) {
           console.log(
-            `Pawn pattern cell [${row},${col}] -> delta [${originalDeltaRow},${deltaCol}] -> adjusted delta [${deltaRow},${deltaCol}] (isBlack: ${isBlack})`
+            `[LEGAL] Pawn pattern cell [${row},${col}] -> delta [${originalDeltaRow},${deltaCol}] -> adjusted delta [${deltaRow},${deltaCol}] (isBlack: ${isBlack})`
           );
         }
 
