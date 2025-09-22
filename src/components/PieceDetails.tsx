@@ -227,7 +227,10 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
       <NavHeader
         leftButton={
           isEditMode ? (
-            <Button onClick={() => setIsEditMode(false)} variant="link">
+            <Button
+              onClick={() => (pieceId ? setIsEditMode(false) : onClose())}
+              variant="link"
+            >
               Cancel
             </Button>
           ) : (
