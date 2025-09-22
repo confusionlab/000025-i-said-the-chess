@@ -4,7 +4,8 @@
  */
 
 import { ChessGameEngine } from './ChessGameEngine';
-import { GameCoreState, Move, CapturedPiece } from '../gameCore';
+import { GameCoreState, CapturedPiece } from '../gameCore';
+import { Move } from '../serialization';
 import {
   mapMoveToContext,
   mapCaptureToContext,
@@ -301,12 +302,11 @@ export function setupChessGameEngine(): ChessGameEngine {
   return gameEngine;
 }
 
-// Import the existing functions from gameCore
+// Import the existing functions from their respective modules
+import { validateMove } from '../rulesEngine';
+import { squareToCoords, decodePiece } from '../serialization';
 import {
-  validateMove,
   applyMoveToPosition,
-  squareToCoords,
-  decodePiece,
   handleUndoMove,
   handleRedoMove,
   handleSelectSquare,
@@ -318,14 +318,3 @@ import {
   createInitialGameState,
   handleLoadPosition,
 } from '../gameCore';
-
-// Define Move interface locally
-interface Move {
-  from: string;
-  to: string;
-  piece: string;
-  color: 'white' | 'black';
-  moveNumber: number;
-  promotion?: string;
-  capturedPiece?: string;
-}

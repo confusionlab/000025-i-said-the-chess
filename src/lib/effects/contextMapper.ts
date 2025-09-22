@@ -4,8 +4,8 @@
  */
 
 import { GameContext, Piece, GameState } from './types';
-import { GameCoreState, Move, CapturedPiece } from '../gameCore';
-import { Position, squareToCoords, decodePiece } from '../serialization';
+import { GameCoreState, CapturedPiece } from '../gameCore';
+import { Position, Move, squareToCoords, decodePiece } from '../serialization';
 
 /**
  * Map chess move to GameEngine context

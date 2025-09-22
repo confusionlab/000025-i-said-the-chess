@@ -291,7 +291,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
 /**
  * Handle undo move
  */
-function handleUndoMove(state: GameCoreState): GameCoreState {
+export function handleUndoMove(state: GameCoreState): GameCoreState {
   if (state.currentHistoryIndex <= 0) {
     return state; // Can't undo further
   }
@@ -329,7 +329,7 @@ function handleUndoMove(state: GameCoreState): GameCoreState {
 /**
  * Handle redo move
  */
-function handleRedoMove(state: GameCoreState): GameCoreState {
+export function handleRedoMove(state: GameCoreState): GameCoreState {
   if (state.currentHistoryIndex >= state.history.length - 1) {
     return state; // Can't redo further
   }
@@ -367,7 +367,7 @@ function handleRedoMove(state: GameCoreState): GameCoreState {
 /**
  * Handle square selection
  */
-function handleSelectSquare(
+export function handleSelectSquare(
   state: GameCoreState,
   square: string
 ): GameCoreState {
@@ -392,14 +392,14 @@ function handleSelectSquare(
 /**
  * Handle deselect square
  */
-function handleDeselectSquare(state: GameCoreState): GameCoreState {
+export function handleDeselectSquare(state: GameCoreState): GameCoreState {
   return { ...state, selectedSquare: undefined };
 }
 
 /**
  * Handle piece promotion
  */
-function handlePromotePiece(state: GameCoreState): GameCoreState {
+export function handlePromotePiece(state: GameCoreState): GameCoreState {
   // This would typically be used in conjunction with a pending promotion state
   // For now, return the current state
   return state;
@@ -408,7 +408,7 @@ function handlePromotePiece(state: GameCoreState): GameCoreState {
 /**
  * Handle resignation
  */
-function handleResign(
+export function handleResign(
   state: GameCoreState,
   color: 'white' | 'black'
 ): GameCoreState {
@@ -425,7 +425,7 @@ function handleResign(
 /**
  * Handle draw offer
  */
-function handleOfferDraw(state: GameCoreState): GameCoreState {
+export function handleOfferDraw(state: GameCoreState): GameCoreState {
   // This would typically set a flag for draw offer
   // For now, return the current state
   return state;
@@ -434,7 +434,7 @@ function handleOfferDraw(state: GameCoreState): GameCoreState {
 /**
  * Handle draw acceptance
  */
-function handleAcceptDraw(state: GameCoreState): GameCoreState {
+export function handleAcceptDraw(state: GameCoreState): GameCoreState {
   return {
     ...state,
     gameStatus: 'draw',
@@ -446,7 +446,7 @@ function handleAcceptDraw(state: GameCoreState): GameCoreState {
 /**
  * Handle loading a position
  */
-function handleLoadPosition(
+export function handleLoadPosition(
   state: GameCoreState,
   position: Position,
   rules?: GameRules
@@ -526,7 +526,7 @@ export function spawnPiece(
 /**
  * Apply move to position (pure function)
  */
-function applyMoveToPosition(position: Position, move: Move): Position {
+export function applyMoveToPosition(position: Position, move: Move): Position {
   const newBoard = position.board.map(row => [...row]);
   const fromCoords = squareToCoords(move.from);
   const toCoords = squareToCoords(move.to);
