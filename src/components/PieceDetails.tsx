@@ -296,24 +296,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       {/* Title and Images */}
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         {isEditMode ? (
-          <div className="flex flex-col items-center gap-4">
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Piece Name"
-              className="text-4xl font-bold text-center border-2 border-dashed border-gray-300 bg-transparent hover:border-gray-400 focus:border-blue-500 focus:outline-none px-4 py-2 rounded-lg w-full max-w-md"
-              autoFocus
-            />
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="is-king"
-                checked={isKing}
-                onCheckedChange={checked => setIsKing(checked === true)}
-              />
-              <Label htmlFor="is-king">Is King</Label>
-            </div>
-          </div>
+          <input
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Piece Name"
+            className="text-7xl font-bold text-center border-2 border-dashed border-gray-300 bg-transparent hover:border-gray-400 focus:border-blue-500 focus:outline-none px-4 py-2 rounded-lg w-full max-w-md"
+            autoFocus
+          />
         ) : (
           <h1 className="text-7xl font-bold">{piece.name}</h1>
         )}
@@ -361,6 +351,23 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </div>
         )}
       </div>
+
+      {/* Settings Section */}
+      <PiecePropertySection
+        sectionTitle="Settings"
+        sectionCheckboxes={[
+          <div key="is-king" className="flex items-center gap-2">
+            <Checkbox
+              id="is-king"
+              checked={isKing}
+              onCheckedChange={checked => setIsKing(checked === true)}
+              disabled={!isEditMode}
+            />
+            <Label htmlFor="is-king">Is King</Label>
+          </div>,
+        ]}
+        sectionContent={null}
+      />
 
       {/* Movement Section */}
       <PiecePropertySection
