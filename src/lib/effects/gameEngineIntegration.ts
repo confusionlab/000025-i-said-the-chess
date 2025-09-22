@@ -85,8 +85,16 @@ export async function handleMakeMoveWithEffects(
     const fromCoords = squareToCoords(move.from);
     const movingPiece = state.position.board[fromCoords.row]?.[fromCoords.col];
 
+    console.log(`[DEBUG] Move analysis: from ${move.from} to ${move.to}`);
+    console.log(`[DEBUG] Destination piece at ${move.to}:`, destinationPiece);
+    console.log(`[DEBUG] Moving piece at ${move.from}:`, movingPiece);
+    console.log(`[DEBUG] Promotion:`, move.promotion);
+
     // Capture destination piece if it exists
     if (destinationPiece) {
+      console.log(
+        `[DEBUG] Destination piece captured: ${destinationPiece} at ${move.to}`
+      );
       capturedPiece = {
         piece: destinationPiece,
         square: move.to,
@@ -97,6 +105,7 @@ export async function handleMakeMoveWithEffects(
 
     // For promotion, also capture the original piece (it's being replaced)
     if (move.promotion && movingPiece && !destinationPiece) {
+      console.log(`[DEBUG] Promotion capture: ${movingPiece} at ${move.from}`);
       capturedPiece = {
         piece: movingPiece,
         square: move.from,
@@ -105,32 +114,44 @@ export async function handleMakeMoveWithEffects(
       };
     }
 
+    console.log(`[DEBUG] Final capturedPiece:`, capturedPiece);
+
     // 6. Trigger OnCapture event if piece was captured
     if (capturedPiece) {
+      console.log(
+        `[DEBUG] Piece captured: ${capturedPiece.piece} at ${capturedPiece.square}`
+      );
+
       // Determine the capturing piece from the source square in the pre-move state
       const capturingSourcePiece = getPieceFromSquare(
         move.from,
         state,
         pieceDefinitions
       );
+      console.log(`[DEBUG] Capturing piece:`, capturingSourcePiece);
 
+      console.log(`[DEBUG] Creating OnCapture context...`);
       const captureContext = mapCaptureToContext(
         capturedPiece,
         capturingSourcePiece,
         state,
         pieceDefinitions
       );
+      console.log(`[DEBUG] Triggering OnCapture event...`);
       await gameEngine.triggerEvent('OnCapture', captureContext);
 
       // 6b. Trigger OnCaptured event for the captured piece
+      console.log(`[DEBUG] Creating OnCaptured context...`);
       const capturedContext = mapCaptureToContext(
         capturedPiece,
         capturingSourcePiece,
         state,
-        pieceDefinitions
+        pieceDefinitions,
+        'OnCaptured'
       );
-      capturedContext.event = 'OnCaptured';
+      console.log(`[DEBUG] Triggering OnCaptured event...`);
       await gameEngine.triggerEvent('OnCaptured', capturedContext);
+      console.log(`[DEBUG] OnCaptured event triggered successfully`);
     }
 
     // 7. Update captured pieces (existing logic)
@@ -357,8 +378,34 @@ export function setupChessGameEngine(): ChessGameEngine {
 
   gameEngine.addEventListener('OnCaptured', async context => {
     console.log(
-      `Captured: ${context.targetPiece?.name} was captured by ${context.sourcePiece?.name}`
+      `[DEBUG] OnCaptured listener in gameEngineIntegration triggered!`
     );
+    console.log(
+      `[DEBUG] Captured: ${context.targetPiece?.name} was captured by ${context.sourcePiece?.name}`
+    );
+    console.log(`[DEBUG] Context details:`, {
+      event: context.event,
+      sourcePiece: context.sourcePiece?.name,
+      targetPiece: context.targetPiece?.name,
+      sourceSquare: context.sourceSquare,
+      targetSquare: context.targetSquare,
+    });
+
+    // Execute effects for all pieces when captured event occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      console.log(`[DEBUG] Executing OnCaptured effects for ${pieces.length} pieces`);
+      
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(`[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`);
+          await gameEngine.executePieceEffects(piece, 'OnCaptured', context);
+        }
+      }
+    }
   });
 
   return gameEngine;

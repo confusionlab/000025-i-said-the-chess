@@ -115,6 +115,8 @@ export class EventSystem {
    * @param context - Game context
    */
   async triggerEvent(event: string, context: GameContext): Promise<void> {
+    console.log(`[DEBUG] EventSystem.triggerEvent called for event: ${event}`);
+
     // Allow certain events to execute even when already executing
     const allowedNestedEvents = [
       'OnCapture',
@@ -141,16 +143,26 @@ export class EventSystem {
     const startTime = Date.now();
 
     try {
-      console.log(`Triggering event: ${event}`, {
+      console.log(`[DEBUG] Triggering event: ${event}`, {
         context: this.sanitizeContext(context),
       });
 
       const listeners = this.listeners.get(event) || [];
+      console.log(
+        `[DEBUG] Found ${listeners.length} listeners for event: ${event}`
+      );
+
       const listenersToRemove: string[] = [];
 
       for (const listenerInfo of listeners) {
         try {
+          console.log(
+            `[DEBUG] Executing listener ${listenerInfo.id} for event: ${event}`
+          );
           await listenerInfo.listener(context);
+          console.log(
+            `[DEBUG] Listener ${listenerInfo.id} completed successfully`
+          );
 
           // Mark for removal if it's a one-time listener
           if (listenerInfo.once) {
@@ -173,7 +185,7 @@ export class EventSystem {
       this.recordEvent(event, context, executionTime);
 
       console.log(
-        `Event '${event}' completed. Executed ${listeners.length} listeners in ${executionTime}ms`
+        `[DEBUG] Event '${event}' completed. Executed ${listeners.length} listeners in ${executionTime}ms`
       );
     } finally {
       if (!wasExecuting) {

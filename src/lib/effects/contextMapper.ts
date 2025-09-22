@@ -46,11 +46,16 @@ export function mapCaptureToContext(
   capturedPiece: CapturedPiece,
   capturingPiece: Piece | null,
   gameState: GameCoreState,
-  pieceDefinitions?: Map<string, any>
+  pieceDefinitions?: Map<string, any>,
+  event: string = 'OnCapture'
 ): GameContext {
-  return {
+  console.log(`[DEBUG] mapCaptureToContext called with event: ${event}`);
+  console.log(`[DEBUG] capturedPiece:`, capturedPiece);
+  console.log(`[DEBUG] capturingPiece:`, capturingPiece);
+
+  const context = {
     gameState: mapGameState(gameState, pieceDefinitions),
-    event: 'OnCapture',
+    event,
     sourcePiece: capturingPiece,
     targetPiece: mapCapturedPieceToPiece(capturedPiece, pieceDefinitions),
     sourceSquare: capturedPiece.square,
@@ -61,6 +66,16 @@ export function mapCaptureToContext(
       captureTime: capturedPiece.timestamp,
     },
   };
+
+  console.log(`[DEBUG] Created context for event ${event}:`, {
+    event: context.event,
+    sourcePiece: context.sourcePiece?.name,
+    targetPiece: context.targetPiece?.name,
+    sourceSquare: context.sourceSquare,
+    targetSquare: context.targetSquare,
+  });
+
+  return context;
 }
 
 /**

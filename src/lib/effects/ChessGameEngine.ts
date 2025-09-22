@@ -654,7 +654,17 @@ export class ChessGameEngine extends GameEngine {
     });
 
     this.addEventListener('OnCaptured', async (context: GameContext) => {
-      console.log(`Captured: ${context.targetPiece?.name} was captured`);
+      console.log(`[DEBUG] OnCaptured listener triggered!`);
+      console.log(
+        `[DEBUG] Captured: ${context.targetPiece?.name} was captured by ${context.sourcePiece?.name}`
+      );
+      console.log(`[DEBUG] Context details:`, {
+        event: context.event,
+        sourcePiece: context.sourcePiece?.name,
+        targetPiece: context.targetPiece?.name,
+        sourceSquare: context.sourceSquare,
+        targetSquare: context.targetSquare,
+      });
     });
   }
 
