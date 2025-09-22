@@ -663,10 +663,17 @@ function generatePieceMoves(
   // Get movement pattern
   const movementPattern = pieceRule.movement.baseMovement?.pattern;
   const capturePattern = pieceRule.movement.specialCaptureMovement;
-  
+
   // Defensive check: ensure movement pattern exists
-  if (!movementPattern || !Array.isArray(movementPattern) || movementPattern.length !== 5) {
-    console.warn(`Invalid movement pattern for piece ${pieceRule.name}:`, movementPattern);
+  if (
+    !movementPattern ||
+    !Array.isArray(movementPattern) ||
+    movementPattern.length !== 5
+  ) {
+    console.warn(
+      `Invalid movement pattern for piece ${pieceRule.name}:`,
+      movementPattern
+    );
     return possibleMoves;
   }
 
@@ -684,29 +691,33 @@ function generatePieceMoves(
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
-  const captureMoves = capturePattern && capturePattern.pattern && Array.isArray(capturePattern.pattern) && capturePattern.pattern.length === 5
-    ? generateMovesFromPattern(
-        position,
-        fromSquare,
-        pieceRule,
-        rules,
-        capturePattern.pattern,
-        isBlack,
-        true, // capture moves
-        capturePattern.canJump,
-        capturePattern.infiniteRays
-      )
-    : generateMovesFromPattern(
-        position,
-        fromSquare,
-        pieceRule,
-        rules,
-        movementPattern,
-        isBlack,
-        false, // movement pattern, but we'll handle captures in the logic
-        pieceRule.movement.baseMovement.canJump,
-        pieceRule.movement.baseMovement.infiniteRays
-      );
+  const captureMoves =
+    capturePattern &&
+    capturePattern.pattern &&
+    Array.isArray(capturePattern.pattern) &&
+    capturePattern.pattern.length === 5
+      ? generateMovesFromPattern(
+          position,
+          fromSquare,
+          pieceRule,
+          rules,
+          capturePattern.pattern,
+          isBlack,
+          true, // capture moves
+          capturePattern.canJump,
+          capturePattern.infiniteRays
+        )
+      : generateMovesFromPattern(
+          position,
+          fromSquare,
+          pieceRule,
+          rules,
+          movementPattern,
+          isBlack,
+          false, // movement pattern, but we'll handle captures in the logic
+          pieceRule.movement.baseMovement.canJump,
+          pieceRule.movement.baseMovement.infiniteRays
+        );
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
