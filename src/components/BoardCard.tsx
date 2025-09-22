@@ -16,7 +16,7 @@ interface BoardType {
   layout: Array<{
     square: string;
     piece_type_id: Id<'piece_types'>;
-    color: 'white' | 'black';
+    color: 'white' | 'black' | 'neutral';
     initial_status?: string;
   }>;
   metadata?: Record<string, unknown>;

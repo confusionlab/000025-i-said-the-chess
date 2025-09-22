@@ -23,7 +23,7 @@ async function validateBoardState(ctx: any, boardData: any) {
   const pieceTypes = await ctx.db.query('piece_types').collect();
   // const kingPieces = pieceTypes.filter((piece: any) => piece.is_king);
 
-  // Check for exactly one king per color
+  // Check for exactly one king per color (only for white and black pieces)
   for (const color of ['white', 'black']) {
     const colorKings = boardData.layout.filter((piece: any) => {
       const pieceType = pieceTypes.find(
@@ -93,7 +93,11 @@ export const create = mutation({
       v.object({
         square: v.string(),
         piece_type_id: v.id('piece_types'),
-        color: v.union(v.literal('white'), v.literal('black')),
+        color: v.union(
+          v.literal('white'),
+          v.literal('black'),
+          v.literal('neutral')
+        ),
         initial_status: v.optional(v.string()),
       })
     ),
@@ -124,7 +128,11 @@ export const update = mutation({
         v.object({
           square: v.string(),
           piece_type_id: v.id('piece_types'),
-          color: v.union(v.literal('white'), v.literal('black')),
+          color: v.union(
+            v.literal('white'),
+            v.literal('black'),
+            v.literal('neutral')
+          ),
           initial_status: v.optional(v.string()),
         })
       )

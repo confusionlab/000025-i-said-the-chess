@@ -126,16 +126,15 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   // Derive pieces from position
   const piecesEntries = useMemo(() => {
     const entries: Array<
-      [string, { pieceTypeId: string; color: 'white' | 'black' }]
+      [string, { pieceTypeId: string; color: 'white' | 'black' | 'neutral' }]
     > = [];
     for (const [square, encoded] of Object.entries(position)) {
       if (encoded && typeof encoded === 'string' && encoded.includes(':')) {
         const [prefix, id] = encoded.split(':');
         if (id) {
-          entries.push([
-            square,
-            { pieceTypeId: id, color: prefix === 'w' ? 'white' : 'black' },
-          ]);
+          const color =
+            prefix === 'w' ? 'white' : prefix === 'b' ? 'black' : 'neutral';
+          entries.push([square, { pieceTypeId: id, color }]);
         }
       }
     }
@@ -441,7 +440,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 >
                   <PieceImage
                     pieceTypeId={pieceTypeId as any}
-                    color={piece.color as 'white' | 'black'}
+                    color={piece.color as 'white' | 'black' | 'neutral'}
                   />
                 </foreignObject>
               );
@@ -458,8 +457,20 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={squareSize * 0.6}
-                fill={piece.color === 'white' ? '#ffffff' : '#000000'}
-                stroke={piece.color === 'white' ? '#000000' : '#ffffff'}
+                fill={
+                  piece.color === 'white'
+                    ? '#ffffff'
+                    : piece.color === 'black'
+                      ? '#000000'
+                      : '#666666'
+                }
+                stroke={
+                  piece.color === 'white'
+                    ? '#000000'
+                    : piece.color === 'black'
+                      ? '#ffffff'
+                      : '#333333'
+                }
                 strokeWidth="0.5"
                 className={styles['chessPiece']}
                 data-square={square}

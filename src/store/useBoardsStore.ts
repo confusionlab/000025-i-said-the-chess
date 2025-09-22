@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export interface BoardLayout {
   square: string; // e.g., "a1"
   pieceTypeId: string;
-  color: 'white' | 'black';
+  color: 'white' | 'black' | 'neutral';
   initialStatus?: string;
 }
 

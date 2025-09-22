@@ -26,7 +26,7 @@ interface Board {
   layout: Array<{
     square: string;
     piece_type_id: Id<'piece_types'>;
-    color: 'white' | 'black';
+    color: 'white' | 'black' | 'neutral';
     initial_status?: string;
   }>;
   metadata?: any;
@@ -109,9 +109,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-800">
-                {board.name}
-              </h3>
+              <h3 className="font-semibold text-gray-800">{board.name}</h3>
               <span className="text-sm text-gray-500">
                 {board.size.rows}×{board.size.cols}
               </span>
@@ -142,9 +140,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
                     <div
                       key={i}
                       className={`w-3 h-3 rounded-sm ${
-                        (row + col) % 2 === 0
-                          ? 'bg-stone-100'
-                          : 'bg-stone-200'
+                        (row + col) % 2 === 0 ? 'bg-stone-100' : 'bg-stone-200'
                       }`}
                       title={
                         piece ? `${piece.color} piece on ${square}` : square

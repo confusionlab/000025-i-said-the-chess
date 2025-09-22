@@ -17,7 +17,6 @@ import { Label } from '@/components/ui/label';
 interface BoardDetailsProps {
   boardId: Id<'boards'> | null;
   onClose: () => void;
-  onEdit?: (boardId: Id<'boards'>) => void;
   onPlay?: (boardId: Id<'boards'>) => void;
   onSave?: () => void;
   isEditMode?: boolean;
@@ -26,7 +25,7 @@ interface BoardDetailsProps {
 interface BoardLayout {
   square: string;
   piece_type_id: Id<'piece_types'>;
-  color: 'white' | 'black';
+  color: 'white' | 'black' | 'neutral';
   initial_status?: string;
 }
 
@@ -38,7 +37,6 @@ interface BoardSize {
 const BoardDetails: React.FC<BoardDetailsProps> = ({
   boardId,
   onClose,
-  onEdit,
   onPlay,
   onSave,
   isEditMode = false,
@@ -50,14 +48,14 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   const [layout, setLayout] = useState<BoardLayout[]>([]);
   const [draggedPiece, setDraggedPiece] = useState<{
     pieceTypeId: Id<'piece_types'>;
-    color: 'white' | 'black';
+    color: 'white' | 'black' | 'neutral';
   } | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   // Use refs to maintain state across re-renders
   const draggedPieceRef = useRef<{
     pieceTypeId: Id<'piece_types'>;
-    color: 'white' | 'black';
+    color: 'white' | 'black' | 'neutral';
   } | null>(null);
   const layoutRef = useRef<BoardLayout[]>([]);
   const occupiedSquaresRef = useRef<Set<string>>(new Set());
@@ -93,7 +91,8 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   const position = React.useMemo(() => {
     const pos: Record<string, string> = {};
     layout.forEach(piece => {
-      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+      const colorPrefix =
+        piece.color === 'white' ? 'w' : piece.color === 'black' ? 'b' : 'n';
       pos[piece.square] = `${colorPrefix}:${piece.piece_type_id}`;
     });
     return pos;
@@ -129,7 +128,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
       errors.push('Board must have at least one piece');
     }
 
-    // Check for exactly one king per color
+    // Check for exactly one king per color (only for white and black pieces)
     if (pieces && layout.length > 0) {
       for (const color of ['white', 'black'] as const) {
         const colorKings = layout.filter(piece => {
@@ -180,7 +179,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
 
   // Handle piece drag start
   const handlePieceDragStart = useCallback(
-    (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black') => {
+    (pieceTypeId: Id<'piece_types'>, color: 'white' | 'black' | 'neutral') => {
       if (!isEditModeState) return;
       const piece = { pieceTypeId, color };
       setDraggedPiece(piece);
@@ -443,33 +442,35 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                           White Pieces
                         </h4>
                         <div className="grid grid-cols-3 gap-2">
-                          {pieces.map(piece => (
-                            <div
-                              key={piece._id}
-                              className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                                draggedPiece?.pieceTypeId === piece._id &&
-                                draggedPiece?.color === 'white'
-                                  ? 'bg-blue-200 ring-2 ring-blue-500'
-                                  : 'bg-muted'
-                              }`}
-                              onClick={() =>
-                                handlePieceDragStart(piece._id, 'white')
-                              }
-                              title={`Click to place ${piece.name} on board`}
-                            >
-                              <div className="text-center">
-                                <div className="mb-1 flex justify-center">
-                                  <PieceImage
-                                    pieceTypeId={piece._id}
-                                    color="white"
-                                  />
-                                </div>
-                                <div className="text-xs text-muted-foreground truncate">
-                                  {piece.name}
+                          {pieces
+                            .filter(piece => !piece.is_object_piece)
+                            .map(piece => (
+                              <div
+                                key={piece._id}
+                                className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                                  draggedPiece?.pieceTypeId === piece._id &&
+                                  draggedPiece?.color === 'white'
+                                    ? 'bg-blue-200 ring-2 ring-blue-500'
+                                    : 'bg-muted'
+                                }`}
+                                onClick={() =>
+                                  handlePieceDragStart(piece._id, 'white')
+                                }
+                                title={`Click to place ${piece.name} on board`}
+                              >
+                                <div className="text-center">
+                                  <div className="mb-1 flex justify-center">
+                                    <PieceImage
+                                      pieceTypeId={piece._id}
+                                      color="white"
+                                    />
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {piece.name}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
                         </div>
                       </div>
 
@@ -478,35 +479,77 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                           Black Pieces
                         </h4>
                         <div className="grid grid-cols-3 gap-2">
-                          {pieces.map(piece => (
-                            <div
-                              key={`black-${piece._id}`}
-                              className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                                draggedPiece?.pieceTypeId === piece._id &&
-                                draggedPiece?.color === 'black'
-                                  ? 'bg-blue-200 ring-2 ring-blue-500'
-                                  : 'bg-muted'
-                              }`}
-                              onClick={() =>
-                                handlePieceDragStart(piece._id, 'black')
-                              }
-                              title={`Click to place ${piece.name} on board`}
-                            >
-                              <div className="text-center">
-                                <div className="mb-1 flex justify-center">
-                                  <PieceImage
-                                    pieceTypeId={piece._id}
-                                    color="black"
-                                  />
-                                </div>
-                                <div className="text-xs text-muted-foreground truncate">
-                                  {piece.name}
+                          {pieces
+                            .filter(piece => !piece.is_object_piece)
+                            .map(piece => (
+                              <div
+                                key={`black-${piece._id}`}
+                                className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                                  draggedPiece?.pieceTypeId === piece._id &&
+                                  draggedPiece?.color === 'black'
+                                    ? 'bg-blue-200 ring-2 ring-blue-500'
+                                    : 'bg-muted'
+                                }`}
+                                onClick={() =>
+                                  handlePieceDragStart(piece._id, 'black')
+                                }
+                                title={`Click to place ${piece.name} on board`}
+                              >
+                                <div className="text-center">
+                                  <div className="mb-1 flex justify-center">
+                                    <PieceImage
+                                      pieceTypeId={piece._id}
+                                      color="black"
+                                    />
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {piece.name}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
                         </div>
                       </div>
+
+                      {/* Neutral/Object Pieces */}
+                      {pieces.some(piece => piece.is_object_piece) && (
+                        <div>
+                          <h4 className="text-sm font-medium mb-3">
+                            Neutral Pieces
+                          </h4>
+                          <div className="grid grid-cols-3 gap-2">
+                            {pieces
+                              .filter(piece => piece.is_object_piece)
+                              .map(piece => (
+                                <div
+                                  key={`neutral-${piece._id}`}
+                                  className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                                    draggedPiece?.pieceTypeId === piece._id &&
+                                    draggedPiece?.color === 'neutral'
+                                      ? 'bg-blue-200 ring-2 ring-blue-500'
+                                      : 'bg-muted'
+                                  }`}
+                                  onClick={() =>
+                                    handlePieceDragStart(piece._id, 'neutral')
+                                  }
+                                  title={`Click to place ${piece.name} on board`}
+                                >
+                                  <div className="text-center">
+                                    <div className="mb-1 flex justify-center">
+                                      <PieceImage
+                                        pieceTypeId={piece._id}
+                                        color="neutral"
+                                      />
+                                    </div>
+                                    <div className="text-xs text-muted-foreground truncate">
+                                      {piece.name}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
@@ -528,7 +571,12 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                     >();
 
                     board.layout.forEach(piece => {
-                      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+                      const colorPrefix =
+                        piece.color === 'white'
+                          ? 'w'
+                          : piece.color === 'black'
+                            ? 'b'
+                            : 'n';
                       position[piece.square] =
                         `${colorPrefix}:${piece.piece_type_id}`;
                       squareToPieceTypeId.set(
