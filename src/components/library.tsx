@@ -56,65 +56,59 @@ const Library = <T extends 'pieces' | 'boards'>({
   onCreateNew,
 }: LibraryProps<T>) => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen w-screen bg-background">
+      <LibraryHeader
+        title={title}
+        onAction={onCreateNew}
+        actionLabel={actionLabel}
+      />
       <div className="container mx-auto px-4 py-8">
-        <main className="max-w-6xl mx-auto">
-          <div>
-            {/* Header */}
-            <LibraryHeader
-              title={title}
-              onAction={onCreateNew}
-              actionLabel={actionLabel}
-            />
-
-            {/* {type} Grid */}
-            {items && items.length > 0 ? (
-              <div
-                className="grid gap-4 justify-items-center"
-                style={{
-                  gridTemplateColumns:
-                    type === 'pieces'
-                      ? 'repeat(auto-fill, minmax(144px, 1fr))'
-                      : 'repeat(auto-fill, minmax(192px, 1fr))',
-                }}
-              >
-                {items.map(item =>
-                  type === 'pieces' ? (
-                    <PieceCard
-                      key={item._id}
-                      piece={item as PieceType}
-                      onView={() => onViewItem(item._id)}
-                    />
-                  ) : (
-                    <BoardCard
-                      key={item._id}
-                      board={item as BoardType}
-                      onView={() => onViewItem(item._id)}
-                    />
-                  )
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <span className="text-4xl">♟️</span>
-                </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No {type} yet
-                </h3>
-                <p className="text-gray-600 mb-6">
-                  Create your first custom {type} to get started
-                </p>
-                <button
-                  onClick={onCreateNew}
-                  className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
-                >
-                  Create Your First {type}
-                </button>
-              </div>
+        {/* {type} Grid */}
+        {items && items.length > 0 ? (
+          <div
+            className="grid gap-4 justify-items-center"
+            style={{
+              gridTemplateColumns:
+                type === 'pieces'
+                  ? 'repeat(auto-fill, minmax(144px, 1fr))'
+                  : 'repeat(auto-fill, minmax(192px, 1fr))',
+            }}
+          >
+            {items.map(item =>
+              type === 'pieces' ? (
+                <PieceCard
+                  key={item._id}
+                  piece={item as PieceType}
+                  onView={() => onViewItem(item._id)}
+                />
+              ) : (
+                <BoardCard
+                  key={item._id}
+                  board={item as BoardType}
+                  onView={() => onViewItem(item._id)}
+                />
+              )
             )}
           </div>
-        </main>
+        ) : (
+          <div className="text-center py-12">
+            <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <span className="text-4xl">♟️</span>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              No {type} yet
+            </h3>
+            <p className="text-gray-600 mb-6">
+              Create your first custom {type} to get started
+            </p>
+            <button
+              onClick={onCreateNew}
+              className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            >
+              Create Your First {type}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

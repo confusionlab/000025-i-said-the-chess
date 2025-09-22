@@ -7,6 +7,8 @@ import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
 import PieceImage from './PieceImage';
+import { NavHeader } from './NavHeader';
+import { Button } from './ui/button';
 
 interface PieceDetailsProps {
   pieceId: Id<'piece_types'>;
@@ -70,10 +72,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className="">
+      <NavHeader
+        leftButton={
           <button
             onClick={onClose}
             className="p-2 rounded-lg transition-colors"
@@ -93,116 +94,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               />
             </svg>
           </button>
-          <h2 className="text-2xl font-semibold text-gray-800">{piece.name}</h2>
-          {piece.is_king && (
-            <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
-              King Piece
-            </span>
-          )}
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => onEdit(pieceId)}
-            className="bg-stone-600 text-white px-4 py-2 rounded-lg transition-colors font-medium"
-          >
+        }
+        rightButton={
+          <Button onClick={() => onEdit(pieceId)} variant="link">
             Edit Piece
-          </button>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Visual Preview */}
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-3">
-              Visual Preview
-            </h3>
-            <div className="w-full h-48 bg-gray-50 flex items-center justify-center overflow-hidden">
-              <PieceImage
-                pieceTypeId={piece._id}
-                color="white"
-                className="scale-150"
-              />
-            </div>
-            <p className="text-sm text-gray-600 mt-2">
-              {piece.art_asset_id
-                ? 'Custom artwork assigned'
-                : 'Using default piece symbol'}
-            </p>
-          </div>
-
-          {/* Movement Pattern */}
-          <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-3">
-              Movement Pattern
-            </h3>
-            <div className="flex items-start gap-4">
-              {renderMovementPattern()}
-              <div className="space-y-2">
-                <p className="text-sm text-gray-600">
-                  <span className="w-4 h-4 bg-stone-500 rounded-sm inline-block mr-2"></span>
-                  Can move to this square
-                </p>
-                <p className="text-sm text-gray-600">
-                  <span className="w-4 h-4 bg-white border border-gray-300 rounded-sm inline-block mr-2"></span>
-                  Cannot move to this square
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Properties */}
-        <div className="space-y-6">
-          {/* Movement Properties */}
-          <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-3">
-              Movement Properties
-            </h3>
-            <div className="space-y-3">
-              {getMovementSummary().map((feature, index) => (
-                <div key={index} className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-stone-500 rounded-full"></div>
-                  <span className="text-gray-700">{feature}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Effects */}
-          <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-3">Effects</h3>
-            {piece.effect_triggers.length > 0 ? (
-              <div className="space-y-2">
-                {piece.effect_triggers.map((effect, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    <span className="text-gray-700">{effect}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-gray-500 italic">No effects assigned</p>
-            )}
-          </div>
-
-          {/* Metadata */}
-          {piece.metadata && (
-            <div>
-              <h3 className="text-lg font-medium text-gray-900 mb-3">
-                Additional Information
-              </h3>
-              <div className="bg-gray-50 rounded-lg p-4">
-                <pre className="text-sm text-gray-600 whitespace-pre-wrap">
-                  {JSON.stringify(piece.metadata, null, 2)}
-                </pre>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+          </Button>
+        }
+      />
     </div>
   );
 };

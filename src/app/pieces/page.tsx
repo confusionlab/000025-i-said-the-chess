@@ -47,33 +47,21 @@ export default function PiecesPage() {
 
   if (showBuilder) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-8">
-          <main className="max-w-6xl mx-auto">
-            <PieceBuilder
-              pieceId={editingPieceId}
-              onClose={handleCloseBuilder}
-              onSave={handleCloseBuilder}
-            />
-          </main>
-        </div>
-      </div>
+      <PieceBuilder
+        pieceId={editingPieceId}
+        onClose={handleCloseBuilder}
+        onSave={handleCloseBuilder}
+      />
     );
   }
 
   if (selectedPieceId) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-8">
-          <main className="max-w-6xl mx-auto">
-            <PieceDetails
-              pieceId={selectedPieceId}
-              onClose={handleCloseDetails}
-              onEdit={handleEditPiece}
-            />
-          </main>
-        </div>
-      </div>
+      <PieceDetails
+        pieceId={selectedPieceId}
+        onClose={handleCloseDetails}
+        onEdit={handleEditPiece}
+      />
     );
   }
 
