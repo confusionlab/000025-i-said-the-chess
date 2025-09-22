@@ -40,16 +40,13 @@ interface MovementPattern {
   pattern: number[][];
   infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
   canJump: boolean;
-  firstMove?: {
-    pattern: number[][];
-    infiniteRays: boolean[];
-    canJump: boolean;
-  };
-  captureMove?: {
-    pattern: number[][];
-    infiniteRays: boolean[];
-    canJump: boolean;
-  };
+  firstMove?: number[][];
+  captureMove?: number[][];
+  // Per-pattern properties stored in metadata
+  firstMoveCanJump?: boolean;
+  firstMoveInfiniteRays?: boolean[];
+  captureMoveCanJump?: boolean;
+  captureMoveInfiniteRays?: boolean[];
 }
 
 const PieceBuilder: React.FC<PieceBuilderProps> = ({
@@ -109,38 +106,13 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         ? movementData.infiniteRays
         : Array(8).fill(movementData.infiniteRays); // Migrate boolean to array
 
-      // Handle migration for firstMove and captureMove patterns
-      const migratedFirstMove = movementData.firstMove
-        ? {
-            pattern: Array.isArray(movementData.firstMove)
-              ? movementData.firstMove
-              : (movementData.firstMove as any).pattern ||
-                movementData.firstMove,
-            infiniteRays:
-              (movementData.firstMove as any).infiniteRays ||
-              Array(8).fill(false),
-            canJump: (movementData.firstMove as any).canJump || false,
-          }
-        : undefined;
-
-      const migratedCaptureMove = movementData.captureMove
-        ? {
-            pattern: Array.isArray(movementData.captureMove)
-              ? movementData.captureMove
-              : (movementData.captureMove as any).pattern ||
-                movementData.captureMove,
-            infiniteRays:
-              (movementData.captureMove as any).infiniteRays ||
-              Array(8).fill(false),
-            canJump: (movementData.captureMove as any).canJump || false,
-          }
-        : undefined;
-
       setMovement({
         ...movementData,
         infiniteRays: infiniteRaysArray,
-        firstMove: migratedFirstMove,
-        captureMove: migratedCaptureMove,
+        firstMoveCanJump: movementData.firstMoveCanJump || false,
+        firstMoveInfiniteRays: movementData.firstMoveInfiniteRays || Array(8).fill(false),
+        captureMoveCanJump: movementData.captureMoveCanJump || false,
+        captureMoveInfiniteRays: movementData.captureMoveInfiniteRays || Array(8).fill(false),
       });
 
       setEffectTriggers(existingPiece.effect_triggers);
@@ -163,21 +135,15 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
   const toggleFirstMoveSquare = useCallback((row: number, col: number) => {
     setMovement(prev => {
-      const firstMove = prev.firstMove || {
-        pattern: Array(5)
-          .fill(null)
-          .map(() => Array(5).fill(0)),
-        infiniteRays: Array(8).fill(false),
-        canJump: false,
-      };
-      const newFirstMove = {
-        ...firstMove,
-        pattern: firstMove.pattern.map((patternRow, rowIndex) =>
-          patternRow.map((cell, colIndex) =>
-            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-          )
-        ),
-      };
+      const firstMove = prev.firstMove || Array(5)
+        .fill(null)
+        .map(() => Array(5).fill(0));
+      
+      const newFirstMove = firstMove.map((patternRow, rowIndex) =>
+        patternRow.map((cell, colIndex) =>
+          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
+        )
+      );
 
       return {
         ...prev,
@@ -188,21 +154,15 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
   const toggleCaptureMoveSquare = useCallback((row: number, col: number) => {
     setMovement(prev => {
-      const captureMove = prev.captureMove || {
-        pattern: Array(5)
-          .fill(null)
-          .map(() => Array(5).fill(0)),
-        infiniteRays: Array(8).fill(false),
-        canJump: false,
-      };
-      const newCaptureMove = {
-        ...captureMove,
-        pattern: captureMove.pattern.map((patternRow, rowIndex) =>
-          patternRow.map((cell, colIndex) =>
-            rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
-          )
-        ),
-      };
+      const captureMove = prev.captureMove || Array(5)
+        .fill(null)
+        .map(() => Array(5).fill(0));
+      
+      const newCaptureMove = captureMove.map((patternRow, rowIndex) =>
+        patternRow.map((cell, colIndex) =>
+          rowIndex === row && colIndex === col ? (cell === 1 ? 0 : 1) : cell
+        )
+      );
 
       return {
         ...prev,

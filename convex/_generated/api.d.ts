@@ -18,7 +18,7 @@ import type * as boards from "../boards.js";
 import type * as effects from "../effects.js";
 import type * as featureFlags from "../featureFlags.js";
 import type * as gameStates from "../gameStates.js";
-import type * as migrations from "../migrations.js";
+import type * as migrateData from "../migrateData.js";
 import type * as pieces from "../pieces.js";
 
 /**
@@ -35,7 +35,7 @@ declare const fullApi: ApiFromModules<{
   effects: typeof effects;
   featureFlags: typeof featureFlags;
   gameStates: typeof gameStates;
-  migrations: typeof migrations;
+  migrateData: typeof migrateData;
   pieces: typeof pieces;
 }>;
 export declare const api: FilterApi<
