@@ -181,7 +181,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     updatePiece,
   ]);
 
-
   if (!piece) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -529,7 +528,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </div>
         }
       />
-
 
       {/* Effects Section */}
       <PiecePropertySection

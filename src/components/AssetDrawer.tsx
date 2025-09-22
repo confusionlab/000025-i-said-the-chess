@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useQuery } from 'convex/react';
+import React, { useState, useCallback } from 'react';
+import { useQuery, useMutation } from 'convex/react';
 import { Id } from '@/convex/_generated/dataModel';
 
 import { api } from '@/convex/_generated/api';
@@ -13,6 +13,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import AssetUploader from './AssetUploader';
+import { ProcessedAsset } from '@/lib/assetManager';
 
 interface AssetDrawerProps {
   onAssetSelect: (assetId: Id<'assets'>) => void;
@@ -103,7 +105,10 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   onClose,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const assets = useQuery(api.assets.list, {});
+  const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
+  const saveStorageId = useMutation(api.assets.saveStorageId);
 
   // Use controlled open state if provided, otherwise use internal state
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -137,6 +142,103 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
     handleOpenChange(false);
   };
 
+  const handleAssetUpload = useCallback(
+    async (asset: ProcessedAsset) => {
+      try {
+        setIsUploading(true);
+
+        // Get upload URLs from Convex
+        const uploadUrl = await generateUploadUrl();
+        const thumb256UploadUrl = asset.thumbnails.find(
+          t => t.size.width === 256
+        )?.dataUrl
+          ? await generateUploadUrl()
+          : null;
+
+        const thumb128UploadUrl = asset.thumbnails.find(
+          t => t.size.width === 128
+        )?.dataUrl
+          ? await generateUploadUrl()
+          : null;
+
+        // Convert blob URL to file for upload
+        const fileResponse = await fetch(asset.url);
+        const fileBlob = await fileResponse.blob();
+        const file = new File([fileBlob], asset.metadata.originalName, {
+          type: asset.metadata.mimeType,
+        });
+
+        // Upload main file
+        const mainUploadResult = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        });
+        const mainStorageIdResponse = await mainUploadResult.json();
+        const mainStorageId = mainStorageIdResponse.storageId;
+
+        // Upload thumbnails
+        let thumb256StorageId = null;
+        let thumb128StorageId = null;
+
+        if (
+          thumb256UploadUrl &&
+          asset.thumbnails.find(t => t.size.width === 256)?.dataUrl
+        ) {
+          const thumb256DataUrl = asset.thumbnails.find(
+            t => t.size.width === 256
+          )!.dataUrl!;
+          const thumb256Response = await fetch(thumb256DataUrl);
+          const thumb256Blob = await thumb256Response.blob();
+          const thumb256UploadResult = await fetch(thumb256UploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/png' },
+            body: thumb256Blob,
+          });
+          const thumb256StorageIdResponse = await thumb256UploadResult.json();
+          thumb256StorageId = thumb256StorageIdResponse.storageId;
+        }
+
+        if (
+          thumb128UploadUrl &&
+          asset.thumbnails.find(t => t.size.width === 128)?.dataUrl
+        ) {
+          const thumb128DataUrl = asset.thumbnails.find(
+            t => t.size.width === 128
+          )!.dataUrl!;
+          const thumb128Response = await fetch(thumb128DataUrl);
+          const thumb128Blob = await thumb128Response.blob();
+          const thumb128UploadResult = await fetch(thumb128UploadUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/png' },
+            body: thumb128Blob,
+          });
+          const thumb128StorageIdResponse = await thumb128UploadResult.json();
+          thumb128StorageId = thumb128StorageIdResponse.storageId;
+        }
+
+        // Save storage IDs to database
+        const assetId = await saveStorageId({
+          storageId: mainStorageId,
+          thumb256StorageId,
+          thumb128StorageId,
+          mime: asset.metadata.mimeType,
+          originalName: asset.metadata.originalName,
+        });
+
+        // Auto-select the newly uploaded asset
+        onAssetSelect(assetId);
+        handleOpenChange(false);
+      } catch (error) {
+        console.error('Failed to upload asset:', error);
+        alert('Failed to upload asset. Please try again.');
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [generateUploadUrl, saveStorageId, onAssetSelect, handleOpenChange]
+  );
+
   const defaultTrigger = (
     <Button variant="outline" className="w-full">
       {selectedAssetId ? 'Change Asset' : 'Select Asset'}
@@ -148,7 +250,18 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Select Asset</DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle>Select Asset</DialogTitle>
+            <div className="flex items-center gap-2">
+              {isUploading && (
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                  Uploading...
+                </div>
+              )}
+              <AssetUploader onUpload={handleAssetUpload} />
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">
