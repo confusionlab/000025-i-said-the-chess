@@ -254,34 +254,37 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     <div className="">
       <NavHeader
         leftButton={
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg transition-colors"
-            title="Back to pieces library"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          isEditMode ? (
+            <Button onClick={() => setIsEditMode(false)} variant="link">
+              Cancel
+            </Button>
+          ) : (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg transition-colors"
+              title="Back to pieces library"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </button>
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+            </button>
+          )
         }
         rightButton={
           isEditMode ? (
-            <div className="flex gap-2">
-              <Button onClick={() => setIsEditMode(false)} variant="outline">
-                Cancel
-              </Button>
-              <Button onClick={handleSave}>Save Changes</Button>
-            </div>
+            <Button onClick={handleSave} variant="link">
+              Save Changes
+            </Button>
           ) : (
             <Button onClick={() => setIsEditMode(true)} variant="link">
               Edit Piece
@@ -360,36 +363,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       {/* Movement Section */}
       <PiecePropertySection
         sectionTitle="Movement"
-        sectionCheckboxes={[
-          <div key="can-jump" className="flex items-start gap-3">
-            <Checkbox
-              checked={
-                isEditMode
-                  ? movement.baseMovement.canJump
-                  : (piece.movement as any).canJump ||
-                    piece.movement.baseMovement?.canJump
-              }
-              disabled={!isEditMode}
-            />
-            <Label>Can Jump</Label>
-          </div>,
-          <div key="can-go-infinite" className="flex items-start gap-3">
-            <Checkbox
-              checked={
-                isEditMode
-                  ? movement.baseMovement.infiniteRays.some(ray => ray)
-                  : (piece.movement as any).infiniteRays?.some(
-                      (ray: boolean) => ray
-                    ) ||
-                    piece.movement.baseMovement?.infiniteRays?.some(
-                      (ray: boolean) => ray
-                    )
-              }
-              disabled={!isEditMode}
-            />
-            <Label>Can Go Infinite</Label>
-          </div>,
-        ]}
+        sectionCheckboxes={[]}
         sectionContent={
           <div className="grid grid-cols-3 gap-6">
             {/* Normal Movement - Always visible */}
@@ -413,15 +387,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             {/* First Move - Always visible, conditionally enabled */}
             <div className={!movement.specialFirstMovement ? 'opacity-50' : ''}>
               {isEditMode && (
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <Label className="text-sm font-medium text-gray-700">
-                      Special First Move
-                    </Label>
-                    <p className="text-xs text-gray-500">
-                      Different movement for first move only
-                    </p>
-                  </div>
+                <div className="flex items-center justify-center gap-2 mb-2">
                   <Checkbox
                     checked={!!movement.specialFirstMovement}
                     onCheckedChange={checked =>
@@ -441,6 +407,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                       }))
                     }
                   />
+                  <Label className="text-sm font-medium text-gray-700">
+                    Special First Movement
+                  </Label>
                 </div>
               )}
               <MovementPattern
@@ -462,7 +431,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                         }))
                     : () => {}
                 }
-                title="First Move Only"
+                title={isEditMode ? '' : 'Special First Movement'}
                 disabled={!isEditMode || !movement.specialFirstMovement}
               />
             </div>
@@ -472,15 +441,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               className={!movement.specialCaptureMovement ? 'opacity-50' : ''}
             >
               {isEditMode && (
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <Label className="text-sm font-medium text-gray-700">
-                      Special Capture Pattern
-                    </Label>
-                    <p className="text-xs text-gray-500">
-                      Different movement for capturing pieces
-                    </p>
-                  </div>
+                <div className="flex items-center justify-center gap-2 mb-2">
                   <Checkbox
                     checked={!!movement.specialCaptureMovement}
                     onCheckedChange={checked =>
@@ -500,6 +461,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                       }))
                     }
                   />
+                  <Label className="text-sm font-medium text-gray-700">
+                    Special Capture Movement
+                  </Label>
                 </div>
               )}
               <MovementPattern
@@ -521,7 +485,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                         }))
                     : () => {}
                 }
-                title="Capture Pattern"
+                title={isEditMode ? '' : 'Special Capture Movement'}
                 disabled={!isEditMode || !movement.specialCaptureMovement}
               />
             </div>
@@ -552,9 +516,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       <AssetDrawer
         open={showAssetDrawer}
         onClose={() => setShowAssetDrawer(false)}
-        onAssetSelect={assetId => {
+        onAssetSelect={async assetId => {
           console.log('Asset selected:', assetId);
-          // TODO: Update piece with new asset
+          try {
+            await updatePiece({
+              id: pieceId,
+              art_asset_id: assetId,
+            });
+            console.log('Piece updated with new asset');
+          } catch (error) {
+            console.error('Failed to update piece with new asset:', error);
+            alert('Failed to update piece with new asset. Please try again.');
+          }
           setShowAssetDrawer(false);
         }}
         selectedAssetId={piece?.art_asset_id}

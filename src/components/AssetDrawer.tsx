@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { useQuery, useMutation } from 'convex/react';
 import { Id } from '@/convex/_generated/dataModel';
 
@@ -13,8 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import AssetUploader from './AssetUploader';
-import { ProcessedAsset } from '@/lib/assetManager';
+import { ProcessedAsset, AssetManager } from '@/lib/assetManager';
 
 interface AssetDrawerProps {
   onAssetSelect: (assetId: Id<'assets'>) => void;
@@ -106,9 +105,26 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const assets = useQuery(api.assets.list, {});
   const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
   const saveStorageId = useMutation(api.assets.saveStorageId);
+
+  const assetManager = useMemo(
+    () =>
+      new AssetManager({
+        maxFileSize: 5 * 1024 * 1024, // 5MB
+        allowedMimeTypes: ['image/png', 'image/svg+xml'],
+        maxWidth: 2048,
+        maxHeight: 2048,
+        generateThumbnails: true,
+        thumbnailSizes: [
+          { width: 256, height: 256 },
+          { width: 128, height: 128 },
+        ],
+      }),
+    []
+  );
 
   // Use controlled open state if provided, otherwise use internal state
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -239,11 +255,49 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
     [generateUploadUrl, saveStorageId, onAssetSelect, handleOpenChange]
   );
 
-  const defaultTrigger = (
-    <Button variant="outline" className="w-full">
-      {selectedAssetId ? 'Change Asset' : 'Select Asset'}
-    </Button>
+  const handleFileInputChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files;
+      if (!files || files.length === 0) return;
+
+      const file = files[0];
+      if (!file) return;
+
+      try {
+        setIsUploading(true);
+
+        // Validate file
+        const validation = assetManager.validateFile(file);
+        if (!validation.valid) {
+          throw new Error(validation.error);
+        }
+
+        // Process file
+        const processedAsset = await assetManager.processFile(file);
+
+        // Upload the processed asset
+        await handleAssetUpload(processedAsset);
+      } catch (error) {
+        console.error('Failed to process file:', error);
+        alert(
+          error instanceof Error ? error.message : 'Failed to process file'
+        );
+      } finally {
+        setIsUploading(false);
+        // Reset file input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+    },
+    [assetManager, handleAssetUpload]
   );
+
+  const handleUploadClick = useCallback(() => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  }, []);
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -259,7 +313,21 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
                   Uploading...
                 </div>
               )}
-              <AssetUploader onUpload={handleAssetUpload} />
+              <Button
+                onClick={handleUploadClick}
+                disabled={isUploading}
+                variant="outline"
+                size="sm"
+              >
+                Upload Drawing
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/svg+xml"
+                onChange={handleFileInputChange}
+                className="hidden"
+              />
             </div>
           </div>
         </DialogHeader>
