@@ -241,7 +241,11 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
       }
 
       setIsEditMode(false);
-      // Don't call onEdit - just stay in the merged component
+
+      // For new piece creation, return to library
+      if (!pieceId) {
+        onClose();
+      }
     } catch (error) {
       console.error('Failed to save piece:', error);
       alert('Failed to save piece. Please try again.');

@@ -124,8 +124,8 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
       errors.push('Board cannot be larger than 12×12');
     }
 
-    // Check for exactly one king per color
-    if (pieces) {
+    // Check for exactly one king per color (only if there are pieces on the board)
+    if (pieces && layout.length > 0) {
       for (const color of ['white', 'black'] as const) {
         const colorKings = layout.filter(piece => {
           const pieceType = pieces.find(p => p._id === piece.piece_type_id);
