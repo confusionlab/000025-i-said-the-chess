@@ -91,6 +91,11 @@ export async function handleMakeMoveWithEffects(
     if (capturedPiece) {
       const captureContext = mapCaptureToContext(capturedPiece, null, state);
       await gameEngine.triggerEvent('OnCapture', captureContext);
+
+      // 6b. Trigger OnCaptured event for the captured piece
+      const capturedContext = mapCaptureToContext(capturedPiece, null, state);
+      capturedContext.event = 'OnCaptured';
+      await gameEngine.triggerEvent('OnCaptured', capturedContext);
     }
 
     // 7. Update captured pieces (existing logic)

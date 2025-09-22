@@ -388,6 +388,10 @@ export class ChessGameEngine extends GameEngine {
         `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
       );
     });
+
+    this.addEventListener('OnCaptured', async (context: GameContext) => {
+      console.log(`Captured: ${context.targetPiece?.name} was captured`);
+    });
   }
 
   /**
