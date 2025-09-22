@@ -96,6 +96,33 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   // Interaction manager for unified pointer handling
   const interactionManagerRef = useRef<InteractionManager | null>(null);
 
+  // Debounce mechanism to prevent duplicate clicks
+  const lastClickTimeRef = useRef<number>(0);
+  const lastClickSquareRef = useRef<string | null>(null);
+
+  // Debounced click handler to prevent duplicate calls
+  const handleDebouncedClick = useCallback(
+    (square: string) => {
+      const now = Date.now();
+      const timeDiff = now - lastClickTimeRef.current;
+      const isSameSquare = lastClickSquareRef.current === square;
+
+      // If it's the same square and within 100ms, ignore the duplicate call
+      if (isSameSquare && timeDiff < 100) {
+        console.log(
+          `[DEBUG] Ignoring duplicate click on ${square} (${timeDiff}ms)`
+        );
+        return;
+      }
+
+      console.log(`[DEBUG] Processing click on ${square}`);
+      lastClickTimeRef.current = now;
+      lastClickSquareRef.current = square;
+      onSquareClick?.(square);
+    },
+    [onSquareClick]
+  );
+
   // Generate grid cache when board size or colors change
   const gridCache = useMemo(() => {
     const cache: GridCache = {
@@ -191,7 +218,10 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             square &&
             (!event.isDrag || event.dragDistance < 6)
           ) {
-            onSquareClick?.(square);
+            // Only call onSquareClick for mouse events, not touch events
+            // Touch events will be handled by onTap
+            console.log(`[DEBUG] onPointerEnd called for square: ${square}`);
+            handleDebouncedClick(square);
           }
         },
         onHover: () => {
@@ -199,7 +229,13 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
         },
         onTap: square => {
           if (square) {
-            onSquareClick?.(square);
+            // Only call onSquareClick for touch events
+            // Mouse events are handled by onPointerEnd
+            console.log(`[DEBUG] onTap called for square: ${square}`);
+            // Skip onTap for mouse events to prevent duplicate calls
+            // The interaction manager calls both onTap and onPointerEnd for mouse events
+            // We only want to handle one of them
+            handleDebouncedClick(square);
           }
         },
         ...(onSquareDoubleTap

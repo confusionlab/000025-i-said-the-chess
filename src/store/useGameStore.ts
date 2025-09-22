@@ -169,6 +169,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   makeMove: async (from, to) => {
+    console.log(`[DEBUG] useGameStore.makeMove called: ${from} to ${to}`);
+    console.trace(`[DEBUG] useGameStore.makeMove call stack`);
+
     const state = get();
 
     if (!state.gameCoreState || !state.isGameActive) {

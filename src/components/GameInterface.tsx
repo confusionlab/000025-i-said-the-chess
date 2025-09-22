@@ -111,6 +111,9 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   // Handle square clicks
   const handleSquareClick = useCallback(
     async (square: string) => {
+      console.log(`[DEBUG] handleSquareClick called for square: ${square}`);
+      console.trace(`[DEBUG] handleSquareClick call stack`);
+
       // Get fresh state from store instead of relying on component state
       const storeState = useGameStore.getState();
       const {

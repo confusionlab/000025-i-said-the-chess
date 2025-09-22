@@ -41,6 +41,11 @@ export async function handleMakeMoveWithEffects(
   move: Move,
   pieceDefinitions?: Map<string, any>
 ): Promise<GameCoreState> {
+  console.log(
+    `[DEBUG] handleMakeMoveWithEffects called for move: ${move.from} to ${move.to}`
+  );
+  console.trace(`[DEBUG] handleMakeMoveWithEffects call stack`);
+
   const gameEngine = getGameEngine();
 
   try {
