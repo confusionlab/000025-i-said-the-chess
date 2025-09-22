@@ -58,21 +58,18 @@ const Library = <T extends 'pieces' | 'boards'>({
   onCreateNew,
 }: LibraryProps<T>) => {
   return (
-    <div className="h-screen w-screen bg-background">
-      <div
-        className={`sticky top-0 z-100 flex flex-col items-center h-content justify-between gap-4 mb-6 py-4`}
-      >
-        <NavHeader
-          leftButton={<BackButton />}
-          title={title}
-          rightButton={
-            <Button variant="link" onClick={onCreateNew}>
-              {actionLabel}
-            </Button>
-          }
-          buttomLine={true}
-        />
-      </div>
+    <div className="h-screen w-screen bg-background flex flex-col">
+      <NavHeader
+        leftButton={<BackButton />}
+        title={title}
+        rightButton={
+          <Button variant="link" onClick={onCreateNew}>
+            {actionLabel}
+          </Button>
+        }
+        buttomLine={true}
+        absolute={false}
+      />
       <div className="container mx-auto px-4 py-8">
         {/* {type} Grid */}
         {items && items.length > 0 ? (

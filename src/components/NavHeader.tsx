@@ -5,6 +5,7 @@ interface NavHeaderProps {
   rightButton: React.ReactNode;
   title?: string;
   buttomLine?: boolean;
+  absolute?: boolean;
 }
 
 export const NavHeader: React.FC<NavHeaderProps> = ({
@@ -12,13 +13,18 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
   rightButton,
   title,
   buttomLine = false,
+  absolute = true,
 }) => {
   return (
-    <div className="w-full h-auto absolute top-0 flex flex-col justify-between items-center m-1">
+    <div
+      className={`w-full h-auto ${absolute ? 'absolute top-0' : 'relative'} flex flex-col justify-between items-center gap-4 p-8`}
+    >
       <div className="w-full h-auto flex justify-between items-center">
         {leftButton}
         {title && (
-          <h2 className="text-4xl font-semibold text-gray-800">{title}</h2>
+          <h2 className="text-4xl font-semibold text-gray-800 absolute left-1/2 -translate-x-1/2">
+            {title}
+          </h2>
         )}
         {rightButton}
       </div>
