@@ -87,7 +87,7 @@ const Library = <T extends 'pieces' | 'boards'>({
       // Tag filter
       const matchesTags =
         selectedTags.length === 0 ||
-        (item.tags && selectedTags.some(tag => item.tags.includes(tag)));
+        (item.tags && selectedTags.some(tag => item.tags?.includes(tag)));
 
       return matchesSearch && matchesTags;
     });

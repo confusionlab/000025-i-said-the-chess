@@ -13,7 +13,6 @@ import { NavHeader } from './NavHeader';
 import { Button } from './ui/button';
 import PiecePropertySection from './PiecePropertySection';
 import { Checkbox } from './ui/checkbox';
-import { Input } from './ui/input';
 import { Label } from './ui/label';
 
 interface MovementPattern {
@@ -29,18 +28,13 @@ interface PieceMovement {
 }
 
 interface PieceDetailsProps {
-  pieceId: Id<'piece_types'>;
+  pieceId: Id<'piece_types'> | null;
   onClose: () => void;
-  onEdit: (pieceId: Id<'piece_types'>) => void;
 }
 
-const PieceDetails: React.FC<PieceDetailsProps> = ({
-  pieceId,
-  onClose,
-  onEdit,
-}) => {
-  // Edit mode state
-  const [isEditMode, setIsEditMode] = useState(false);
+const PieceDetails: React.FC<PieceDetailsProps> = ({ pieceId, onClose }) => {
+  // Edit mode state - automatically enter edit mode for creation
+  const [isEditMode, setIsEditMode] = useState(!pieceId);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
 
   // Builder state (only used in edit mode)
@@ -60,108 +54,146 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
     []
   );
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
 
   // Queries and mutations
-  const piece = useQuery(api.pieces.get, { id: pieceId });
+  const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
   const updatePiece = useMutation(api.pieces.update);
+  const createPiece = useMutation(api.pieces.create);
 
-  // Load existing piece data when entering edit mode
+  // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
-    if (isEditMode && piece) {
-      setName(piece.name);
-      setIsKing(piece.is_king);
+    if (isEditMode) {
+      if (piece) {
+        // Editing existing piece
+        setName(piece.name);
+        setIsKing(piece.is_king);
 
-      const movementData = piece.movement;
+        const movementData = piece.movement;
 
-      // Handle both old and new schema formats
-      if (movementData.baseMovement) {
-        // New schema format
-        setMovement({
-          baseMovement: {
-            pattern: movementData.baseMovement.pattern,
-            infiniteRays: Array.isArray(movementData.baseMovement.infiniteRays)
-              ? movementData.baseMovement.infiniteRays
-              : Array(8).fill(movementData.baseMovement.infiniteRays),
-            canJump: movementData.baseMovement.canJump,
-          },
-          specialFirstMovement: movementData.specialFirstMovement
-            ? {
-                pattern: movementData.specialFirstMovement.pattern,
-                infiniteRays: Array.isArray(
-                  movementData.specialFirstMovement.infiniteRays
-                )
-                  ? movementData.specialFirstMovement.infiniteRays
-                  : Array(8).fill(
-                      movementData.specialFirstMovement.infiniteRays
-                    ),
-                canJump: movementData.specialFirstMovement.canJump,
-              }
-            : undefined,
-          specialCaptureMovement: movementData.specialCaptureMovement
-            ? {
-                pattern: movementData.specialCaptureMovement.pattern,
-                infiniteRays: Array.isArray(
-                  movementData.specialCaptureMovement.infiniteRays
-                )
-                  ? movementData.specialCaptureMovement.infiniteRays
-                  : Array(8).fill(
-                      movementData.specialCaptureMovement.infiniteRays
-                    ),
-                canJump: movementData.specialCaptureMovement.canJump,
-              }
-            : undefined,
-        });
+        // Handle both old and new schema formats
+        if (movementData.baseMovement) {
+          // New schema format
+          setMovement({
+            baseMovement: {
+              pattern: movementData.baseMovement.pattern,
+              infiniteRays: Array.isArray(
+                movementData.baseMovement.infiniteRays
+              )
+                ? movementData.baseMovement.infiniteRays
+                : Array(8).fill(movementData.baseMovement.infiniteRays),
+              canJump: movementData.baseMovement.canJump,
+            },
+            specialFirstMovement: movementData.specialFirstMovement
+              ? {
+                  pattern: movementData.specialFirstMovement.pattern,
+                  infiniteRays: Array.isArray(
+                    movementData.specialFirstMovement.infiniteRays
+                  )
+                    ? movementData.specialFirstMovement.infiniteRays
+                    : Array(8).fill(
+                        movementData.specialFirstMovement.infiniteRays
+                      ),
+                  canJump: movementData.specialFirstMovement.canJump,
+                }
+              : undefined,
+            specialCaptureMovement: movementData.specialCaptureMovement
+              ? {
+                  pattern: movementData.specialCaptureMovement.pattern,
+                  infiniteRays: Array.isArray(
+                    movementData.specialCaptureMovement.infiniteRays
+                  )
+                    ? movementData.specialCaptureMovement.infiniteRays
+                    : Array(8).fill(
+                        movementData.specialCaptureMovement.infiniteRays
+                      ),
+                  canJump: movementData.specialCaptureMovement.canJump,
+                }
+              : undefined,
+          });
+        } else {
+          // Old schema format - migrate to new format
+          const infiniteRaysArray = Array.isArray(
+            (movementData as any).infiniteRays
+          )
+            ? (movementData as any).infiniteRays
+            : Array(8).fill((movementData as any).infiniteRays);
+
+          setMovement({
+            baseMovement: {
+              pattern: (movementData as any).pattern,
+              infiniteRays: infiniteRaysArray,
+              canJump: (movementData as any).canJump,
+            },
+            specialFirstMovement: (movementData as any).firstMove
+              ? {
+                  pattern: (movementData as any).firstMove,
+                  infiniteRays: Array(8).fill(false),
+                  canJump: false,
+                }
+              : undefined,
+            specialCaptureMovement: (movementData as any).captureMove
+              ? {
+                  pattern: (movementData as any).captureMove,
+                  infiniteRays: Array(8).fill(false),
+                  canJump: false,
+                }
+              : undefined,
+          });
+        }
+
+        setEffectTriggers(piece.effect_triggers);
+        setCanPromote(piece.can_promote || false);
+        setPromotionOptions(piece.promotion_options || []);
+        setTags(piece.tags || []);
       } else {
-        // Old schema format - migrate to new format
-        const infiniteRaysArray = Array.isArray(
-          (movementData as any).infiniteRays
-        )
-          ? (movementData as any).infiniteRays
-          : Array(8).fill((movementData as any).infiniteRays);
-
+        // Creating new piece - reset to defaults
+        setName('');
+        setIsKing(false);
         setMovement({
           baseMovement: {
-            pattern: (movementData as any).pattern,
-            infiniteRays: infiniteRaysArray,
-            canJump: (movementData as any).canJump,
+            pattern: Array(5)
+              .fill(null)
+              .map(() => Array(5).fill(0)),
+            infiniteRays: Array(8).fill(false),
+            canJump: false,
           },
-          specialFirstMovement: (movementData as any).firstMove
-            ? {
-                pattern: (movementData as any).firstMove,
-                infiniteRays: Array(8).fill(false),
-                canJump: false,
-              }
-            : undefined,
-          specialCaptureMovement: (movementData as any).captureMove
-            ? {
-                pattern: (movementData as any).captureMove,
-                infiniteRays: Array(8).fill(false),
-                canJump: false,
-              }
-            : undefined,
         });
+        setEffectTriggers([]);
+        setCanPromote(false);
+        setPromotionOptions([]);
       }
-
-      setEffectTriggers(piece.effect_triggers);
-      setCanPromote(piece.can_promote || false);
-      setPromotionOptions(piece.promotion_options || []);
     }
   }, [isEditMode, piece]);
 
   // Save handler
   const handleSave = useCallback(async () => {
-    if (!piece) return;
-
     try {
-      await updatePiece({
-        id: pieceId,
-        name,
-        is_king: isKing,
-        movement,
-        effect_triggers: effectTriggers,
-        can_promote: canPromote,
-        promotion_options: promotionOptions,
-      });
+      if (pieceId) {
+        // Editing existing piece
+        await updatePiece({
+          id: pieceId,
+          name,
+          is_king: isKing,
+          movement,
+          effect_triggers: effectTriggers,
+          can_promote: canPromote,
+          promotion_options: promotionOptions,
+          ...(tags.length > 0 && { tags: tags }),
+        });
+      } else {
+        // Creating new piece
+        await createPiece({
+          name,
+          is_king: isKing,
+          movement,
+          effect_triggers: effectTriggers,
+          can_promote: canPromote,
+          promotion_options: promotionOptions,
+          ...(tags.length > 0 && { tags: tags }),
+        });
+      }
 
       setIsEditMode(false);
       // Don't call onEdit - just stay in the merged component
@@ -170,7 +202,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       alert('Failed to save piece. Please try again.');
     }
   }, [
-    piece,
     pieceId,
     name,
     isKing,
@@ -178,77 +209,18 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     effectTriggers,
     canPromote,
     promotionOptions,
+    tags,
     updatePiece,
+    createPiece,
   ]);
 
-  if (!piece) {
+  if (pieceId && !piece) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-stone-600"></div>
       </div>
     );
   }
-
-  const renderMovementPattern = (pattern: number[][], title: string) => {
-    return (
-      <div className="flex flex-col items-center gap-2">
-        <h3 className="text-sm font-medium text-gray-700">{title}</h3>
-        <div className="grid grid-cols-5 gap-1 w-24 h-24 bg-gray-100 p-2 rounded-lg">
-          {pattern.map((row, rowIndex) =>
-            row.map((cell, colIndex) => (
-              <div
-                key={`${rowIndex}-${colIndex}`}
-                className={`w-4 h-4 rounded-sm border border-gray-300 ${
-                  cell === 1 ? 'bg-stone-500' : 'bg-white'
-                }`}
-                title={cell === 1 ? 'Can move here' : 'Cannot move here'}
-              />
-            ))
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderMovementPatterns = () => {
-    const movementData = piece.movement;
-    const pattern =
-      movementData.baseMovement?.pattern ||
-      (movementData as any).pattern ||
-      Array(5)
-        .fill(null)
-        .map(() => Array(5).fill(0));
-    const firstMove =
-      movementData.specialFirstMovement?.pattern ||
-      (movementData as any).firstMove;
-    const captureMove =
-      movementData.specialCaptureMovement?.pattern ||
-      (movementData as any).captureMove;
-
-    // Create an all-off pattern (5x5 grid of zeros) for undefined patterns
-    const allOffPattern = Array(5)
-      .fill(null)
-      .map(() => Array(5).fill(0));
-
-    return (
-      <div className="flex justify-center gap-8">
-        {/* Main Movement Pattern */}
-        {renderMovementPattern(pattern || allOffPattern, 'Main Movement')}
-
-        {/* Special First Move Pattern */}
-        {renderMovementPattern(
-          firstMove || allOffPattern,
-          'Special First Move'
-        )}
-
-        {/* Special Capture Move Pattern */}
-        {renderMovementPattern(
-          captureMove || allOffPattern,
-          'Special Capture Move'
-        )}
-      </div>
-    );
-  };
 
   return (
     <div className="">
@@ -305,7 +277,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             autoFocus
           />
         ) : (
-          <h1 className="text-7xl font-bold">{piece.name}</h1>
+          <h1 className="text-7xl font-bold">{piece?.name || 'New Piece'}</h1>
         )}
 
         {isEditMode ? (
@@ -319,8 +291,12 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               }}
             >
               <div className="flex items-center justify-center gap-8">
-                <PieceImage pieceTypeId={pieceId} color="white" />
-                <PieceImage pieceTypeId={pieceId} color="black" />
+                {pieceId && (
+                  <>
+                    <PieceImage pieceTypeId={pieceId} color="white" />
+                    <PieceImage pieceTypeId={pieceId} color="black" />
+                  </>
+                )}
               </div>
             </button>
 
@@ -346,8 +322,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           </div>
         ) : (
           <div className="flex items-center justify-center gap-8">
-            <PieceImage pieceTypeId={pieceId} color="white" />
-            <PieceImage pieceTypeId={pieceId} color="black" />
+            {pieceId ? (
+              <>
+                <PieceImage pieceTypeId={pieceId} color="white" />
+                <PieceImage pieceTypeId={pieceId} color="black" />
+              </>
+            ) : (
+              <div className="text-gray-400 text-lg">No piece selected</div>
+            )}
           </div>
         )}
       </div>
@@ -366,7 +348,109 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             <Label htmlFor="is-king">Is King</Label>
           </div>,
         ]}
-        sectionContent={null}
+        sectionContent={
+          isEditMode ? (
+            <div className="space-y-4">
+              <div>
+                <h4 className="text-lg font-medium text-gray-900 mb-2">
+                  Piece Tags
+                </h4>
+                <p className="text-sm text-gray-600 mb-4">
+                  Add tags to categorize and filter this piece in the library.
+                </p>
+              </div>
+
+              {/* Tag Input */}
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newTag}
+                    onChange={e => setNewTag(e.target.value)}
+                    placeholder="Enter a tag name"
+                    onKeyPress={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newTag.trim() && !tags.includes(newTag.trim())) {
+                          setTags([...tags, newTag.trim()]);
+                          setNewTag('');
+                        }
+                      }
+                    }}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-stone-500 focus:border-transparent"
+                  />
+                  <Button
+                    onClick={() => {
+                      if (newTag.trim() && !tags.includes(newTag.trim())) {
+                        setTags([...tags, newTag.trim()]);
+                        setNewTag('');
+                      }
+                    }}
+                    disabled={!newTag.trim() || tags.includes(newTag.trim())}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Add Tag
+                  </Button>
+                </div>
+
+                {/* Current Tags */}
+                {tags.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Current Tags ({tags.length})
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {tags.map((tag, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                        >
+                          <span>{tag}</span>
+                          <button
+                            onClick={() => {
+                              setTags(tags.filter((_, i) => i !== index));
+                            }}
+                            className="ml-1 text-blue-600 hover:text-blue-800"
+                            type="button"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {tags.length === 0 && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <p className="text-sm text-gray-500 text-center">
+                      No tags added yet. Add tags to help organize and filter
+                      this piece.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {tags.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {tags.map((tag, index) => (
+                    <span
+                      key={index}
+                      className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No tags assigned</p>
+              )}
+            </div>
+          )
+        }
       />
 
       {/* Movement Section */}
@@ -514,7 +598,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             />
           ) : (
             <div className="text-sm text-gray-600">
-              {piece.effect_triggers.length > 0
+              {piece?.effect_triggers && piece.effect_triggers.length > 0
                 ? `Active effects: ${piece.effect_triggers.join(', ')}`
                 : 'No effects configured'}
             </div>
@@ -527,6 +611,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         onClose={() => setShowAssetDrawer(false)}
         onAssetSelect={async assetId => {
           console.log('Asset selected:', assetId);
+          if (!pieceId) return;
           try {
             await updatePiece({
               id: pieceId,

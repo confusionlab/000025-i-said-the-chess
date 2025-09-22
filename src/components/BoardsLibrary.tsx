@@ -6,7 +6,6 @@ import React, { useState } from 'react';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 
-import BoardBuilder from './BoardBuilder';
 import BoardDetails from './BoardDetails';
 
 interface BoardsLibraryProps {
@@ -18,7 +17,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
-  const [showBuilder, setShowBuilder] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [editingBoardId, setEditingBoardId] = useState<Id<'boards'> | null>(
     null
   );
@@ -27,37 +26,46 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
 
   const handleCreateNew = () => {
     setEditingBoardId(null);
-    setShowBuilder(true);
+    setIsEditMode(true);
     setSelectedBoardId(null);
   };
 
   const handleEditBoard = (boardId: Id<'boards'>) => {
     setEditingBoardId(boardId);
-    setShowBuilder(true);
+    setIsEditMode(true);
     setSelectedBoardId(null);
   };
 
   const handleViewBoard = (boardId: Id<'boards'>) => {
     setSelectedBoardId(boardId);
-    setShowBuilder(false);
+    setIsEditMode(false);
   };
 
-  const handleCloseBuilder = () => {
-    setShowBuilder(false);
+  const handleCloseEdit = () => {
+    setIsEditMode(false);
     setEditingBoardId(null);
+  };
+
+  const handleSave = () => {
+    setIsEditMode(false);
+    setEditingBoardId(null);
+    setSelectedBoardId(null);
   };
 
   const handleCloseDetails = () => {
     setSelectedBoardId(null);
   };
 
-  if (showBuilder) {
+  if (isEditMode) {
     return (
       <div className={className}>
-        <BoardBuilder
+        <BoardDetails
           boardId={editingBoardId}
-          onClose={handleCloseBuilder}
-          onSave={handleCloseBuilder}
+          onClose={handleCloseEdit}
+          onEdit={handleEditBoard}
+          onPlay={onPlay}
+          onSave={handleSave}
+          isEditMode={true}
         />
       </div>
     );
@@ -71,6 +79,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
           onClose={handleCloseDetails}
           onEdit={handleEditBoard}
           onPlay={onPlay}
+          isEditMode={false}
         />
       </div>
     );

@@ -8,14 +8,13 @@ import { Id } from '@/convex/_generated/dataModel';
 
 import Library from '@/components/library';
 import BoardDetails from '@/components/BoardDetails';
-import BoardBuilder from '@/components/BoardBuilder';
 import GameInterface from '@/components/GameInterface';
 
 export default function BoardsPage() {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
-  const [showBuilder, setShowBuilder] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [editingBoardId, setEditingBoardId] = useState<Id<'boards'> | null>(
     null
   );
@@ -27,27 +26,33 @@ export default function BoardsPage() {
 
   const handleCreateNew = () => {
     setEditingBoardId(null);
-    setShowBuilder(true);
+    setIsEditMode(true);
     setSelectedBoardId(null);
     setPlayingBoardId(null);
   };
 
   const handleEditBoard = (boardId: Id<'boards'>) => {
     setEditingBoardId(boardId);
-    setShowBuilder(true);
+    setIsEditMode(true);
     setSelectedBoardId(null);
     setPlayingBoardId(null);
   };
 
   const handleViewBoard = (boardId: Id<'boards'>) => {
     setSelectedBoardId(boardId);
-    setShowBuilder(false);
+    setIsEditMode(false);
     setPlayingBoardId(null);
   };
 
-  const handleCloseBuilder = () => {
-    setShowBuilder(false);
+  const handleCloseEdit = () => {
+    setIsEditMode(false);
     setEditingBoardId(null);
+  };
+
+  const handleSave = () => {
+    setIsEditMode(false);
+    setEditingBoardId(null);
+    setSelectedBoardId(null);
   };
 
   const handleCloseDetails = () => {
@@ -57,22 +62,25 @@ export default function BoardsPage() {
   const handlePlayBoard = (boardId: Id<'boards'>) => {
     setPlayingBoardId(boardId);
     setSelectedBoardId(null);
-    setShowBuilder(false);
+    setIsEditMode(false);
   };
 
   const handleExitGame = () => {
     setPlayingBoardId(null);
   };
 
-  if (showBuilder) {
+  if (isEditMode) {
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 py-8">
           <main className="max-w-6xl mx-auto">
-            <BoardBuilder
+            <BoardDetails
               boardId={editingBoardId}
-              onClose={handleCloseBuilder}
-              onSave={handleCloseBuilder}
+              onClose={handleCloseEdit}
+              onEdit={handleEditBoard}
+              onPlay={handlePlayBoard}
+              onSave={handleSave}
+              isEditMode={true}
             />
           </main>
         </div>
@@ -102,6 +110,7 @@ export default function BoardsPage() {
               onClose={handleCloseDetails}
               onEdit={handleEditBoard}
               onPlay={handlePlayBoard}
+              isEditMode={false}
             />
           </main>
         </div>

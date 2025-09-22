@@ -55,7 +55,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
       // Tag filter
       const matchesTags =
         selectedTags.length === 0 ||
-        (piece.tags && selectedTags.some(tag => piece.tags.includes(tag)));
+        (piece.tags && selectedTags.some(tag => piece.tags?.includes(tag)));
 
       return matchesSearch && matchesTags;
     });
