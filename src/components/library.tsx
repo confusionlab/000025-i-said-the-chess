@@ -1,6 +1,8 @@
 'use client';
 import React from 'react';
-import LibraryHeader from './libraryHeader';
+import { NavHeader } from './NavHeader';
+import BackButton from './BackButton';
+import { Button } from './ui/button';
 import PieceCard from './PieceCard';
 import BoardCard from './BoardCard';
 import { Id } from '@/convex/_generated/dataModel';
@@ -57,11 +59,20 @@ const Library = <T extends 'pieces' | 'boards'>({
 }: LibraryProps<T>) => {
   return (
     <div className="h-screen w-screen bg-background">
-      <LibraryHeader
-        title={title}
-        onAction={onCreateNew}
-        actionLabel={actionLabel}
-      />
+      <div
+        className={`sticky top-0 z-100 flex flex-col items-center h-content justify-between gap-4 mb-6 py-4`}
+      >
+        <NavHeader
+          leftButton={<BackButton />}
+          title={title}
+          rightButton={
+            <Button variant="link" onClick={onCreateNew}>
+              {actionLabel}
+            </Button>
+          }
+          buttomLine={true}
+        />
+      </div>
       <div className="container mx-auto px-4 py-8">
         {/* {type} Grid */}
         {items && items.length > 0 ? (
