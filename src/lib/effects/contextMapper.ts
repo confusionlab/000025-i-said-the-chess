@@ -136,12 +136,12 @@ export function mapPieceStringToPiece(
   gameState: GameCoreState
 ): Piece | null {
   try {
-    const { color, type, instanceId } = decodePiece(pieceString);
+    const { color, pieceTypeId, instanceId } = decodePiece(pieceString);
 
     return {
-      id: instanceId || `${type}-${square}`,
-      name: type.charAt(0).toUpperCase() + type.slice(1),
-      type: type,
+      id: instanceId || `${pieceTypeId}-${square}`,
+      name: pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
+      type: pieceTypeId,
       color: color as 'white' | 'black' | 'neutral',
       is_object_piece: false, // This would be determined from piece type definition
       effects: [], // This would be loaded from piece type definition
@@ -149,7 +149,7 @@ export function mapPieceStringToPiece(
       metadata: {
         square,
         instanceId,
-        pieceTypeId: type,
+        pieceTypeId: pieceTypeId,
       },
     };
   } catch (error) {
@@ -165,12 +165,12 @@ export function mapCapturedPieceToPiece(
   capturedPiece: CapturedPiece
 ): Piece | null {
   try {
-    const { color, type, instanceId } = decodePiece(capturedPiece.piece);
+    const { color, pieceTypeId, instanceId } = decodePiece(capturedPiece.piece);
 
     return {
-      id: instanceId || `${type}-captured`,
-      name: type.charAt(0).toUpperCase() + type.slice(1),
-      type: type,
+      id: instanceId || `${pieceTypeId}-captured`,
+      name: pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
+      type: pieceTypeId,
       color: color as 'white' | 'black' | 'neutral',
       is_object_piece: false,
       effects: [],
@@ -178,7 +178,7 @@ export function mapCapturedPieceToPiece(
       metadata: {
         square: capturedPiece.square,
         instanceId,
-        pieceTypeId: type,
+        pieceTypeId: pieceTypeId,
         capturedAt: capturedPiece.timestamp,
         moveNumber: capturedPiece.moveNumber,
       },
