@@ -174,7 +174,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       });
 
       setIsEditMode(false);
-      onEdit(pieceId); // Refresh the parent component
+      // Don't call onEdit - just stay in the merged component
     } catch (error) {
       console.error('Failed to save piece:', error);
       alert('Failed to save piece. Please try again.');
@@ -190,7 +190,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     canPromote,
     promotionOptions,
     updatePiece,
-    onEdit,
   ]);
 
   // Asset upload handler
