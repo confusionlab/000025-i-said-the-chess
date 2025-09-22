@@ -47,6 +47,54 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
   title = "Movement Pattern",
   disabled = false,
 }) => {
+  // Helper function to get ray direction from ray index
+  const getRayDirection = (rayIndex: number): { dx: number; dy: number } => {
+    const directions = [
+      { dx: 0, dy: -1 }, // Up
+      { dx: 0, dy: 1 },  // Down
+      { dx: -1, dy: 0 }, // Left
+      { dx: 1, dy: 0 },  // Right
+      { dx: -1, dy: -1 }, // Up-Left
+      { dx: 1, dy: -1 },  // Up-Right
+      { dx: -1, dy: 1 },  // Down-Left
+      { dx: 1, dy: 1 },   // Down-Right
+    ];
+    return directions[rayIndex] || { dx: 0, dy: 0 };
+  };
+
+  // Helper function to check if a square is in a specific ray direction
+  const isSquareInRayDirection = (row: number, col: number, direction?: { dx: number; dy: number }): boolean | { rayIndex: number; direction: { dx: number; dy: number } } => {
+    const centerRow = 3;
+    const centerCol = 3;
+    
+    if (direction) {
+      // Check if square is in the specific direction
+      const relativeRow = row - centerRow;
+      const relativeCol = col - centerCol;
+      
+      if (direction.dx === 0 && direction.dy === -1) return relativeRow < 0 && relativeCol === 0; // Up
+      if (direction.dx === 0 && direction.dy === 1) return relativeRow > 0 && relativeCol === 0; // Down
+      if (direction.dx === -1 && direction.dy === 0) return relativeRow === 0 && relativeCol < 0; // Left
+      if (direction.dx === 1 && direction.dy === 0) return relativeRow === 0 && relativeCol > 0; // Right
+      if (direction.dx === -1 && direction.dy === -1) return relativeRow < 0 && relativeCol < 0 && relativeRow === relativeCol; // Up-Left
+      if (direction.dx === 1 && direction.dy === -1) return relativeRow < 0 && relativeCol > 0 && relativeRow === -relativeCol; // Up-Right
+      if (direction.dx === -1 && direction.dy === 1) return relativeRow > 0 && relativeCol < 0 && relativeRow === -relativeCol; // Down-Left
+      if (direction.dx === 1 && direction.dy === 1) return relativeRow > 0 && relativeCol > 0 && relativeRow === relativeCol; // Down-Right
+    } else {
+      // Check if square is in any ray direction that's enabled
+      for (let rayIndex = 0; rayIndex < data.infiniteRays.length; rayIndex++) {
+        if (data.infiniteRays[rayIndex]) {
+          const dir = getRayDirection(rayIndex);
+          if (isSquareInRayDirection(row, col, dir)) {
+            return { rayIndex, direction: dir };
+          }
+        }
+      }
+    }
+    
+    return false;
+  };
+
   // Create 7x7 grid representation
   const create7x7Grid = () => {
     const grid = Array(7).fill(null).map(() => Array(7).fill(0));
@@ -54,7 +102,9 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     // Fill inner 5x5 with pattern data (offset by 1 to center it)
     for (let row = 0; row < 5; row++) {
       for (let col = 0; col < 5; col++) {
-        grid[row + 1][col + 1] = data.pattern[row][col];
+        if (data.pattern?.[row]?.[col] !== undefined && grid[row + 1]) {
+          grid[row + 1]![col + 1] = data.pattern[row]![col];
+        }
       }
     }
     
@@ -62,7 +112,9 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     data.infiniteRays.forEach((isRay, directionIndex) => {
       if (isRay) {
         const pos = RAY_POSITIONS[directionIndex];
-        grid[pos.row][pos.col] = 2; // Use 2 to distinguish rays from normal movement
+        if (pos && grid[pos.row]?.[pos.col] !== undefined) {
+          grid[pos.row]![pos.col] = 2; // Use 2 to distinguish rays from normal movement
+        }
       }
     });
     
@@ -74,10 +126,20 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
   const handleCellClick = (row: number, col: number) => {
     if (disabled) return;
 
+    // Center square (3,3) is always unselectable
+    if (row === 3 && col === 3) return;
+
     // Check if this is an inner 5x5 cell (normal movement)
     if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
       const patternRow = row - 1;
       const patternCol = col - 1;
+      
+      // Check if this square is in a ray direction and that ray is enabled
+      const isInRayDirection = isSquareInRayDirection(row, col);
+      if (isInRayDirection && typeof isInRayDirection === 'object' && data.infiniteRays[isInRayDirection.rayIndex]) {
+        return; // Don't allow toggling if ray is enabled
+      }
+      
       const newPattern = data.pattern.map((patternRowData, r) =>
         patternRowData.map((cell, c) =>
           r === patternRow && c === patternCol ? (cell === 1 ? 0 : 1) : cell
@@ -92,36 +154,76 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     // Check if this is a ray position
     else {
       const rayIndex = RAY_POSITIONS.findIndex(
-        pos => pos.row === row && pos.col === col
+        pos => pos && pos.row === row && pos.col === col
       );
       
       if (rayIndex !== -1) {
         const newInfiniteRays = [...data.infiniteRays];
         newInfiniteRays[rayIndex] = !newInfiniteRays[rayIndex];
         
-        onChange({
-          ...data,
-          infiniteRays: newInfiniteRays,
-        });
+        // When enabling a ray, turn on all squares in that direction
+        if (newInfiniteRays[rayIndex]) {
+          const newPattern = data.pattern.map(row => [...row]);
+          const direction = getRayDirection(rayIndex);
+          
+          // Fill all squares in the ray direction
+          for (let i = 0; i < 5; i++) {
+            for (let j = 0; j < 5; j++) {
+              if (newPattern[i]?.[j] !== undefined && isSquareInRayDirection(i + 1, j + 1, direction)) {
+                newPattern[i]![j] = 1;
+              }
+            }
+          }
+          
+          onChange({
+            ...data,
+            pattern: newPattern,
+            infiniteRays: newInfiniteRays,
+          });
+        } else {
+          onChange({
+            ...data,
+            infiniteRays: newInfiniteRays,
+          });
+        }
       }
     }
   };
 
   const getCellClass = (row: number, col: number, cellValue: number) => {
-    const baseClass = "w-6 h-6 border border-gray-300 cursor-pointer transition-colors";
+    let baseClass = "w-6 h-6 border border-gray-300 transition-colors";
+    
+    // Center square is always unselectable
+    if (row === 3 && col === 3) {
+      return `${baseClass} rounded-sm bg-gray-300 cursor-not-allowed`;
+    }
+    
+    // Check if square is in a ray direction and that ray is enabled
+    const isInRayDirection = isSquareInRayDirection(row, col);
+    const isRayLocked = isInRayDirection && typeof isInRayDirection === 'object' && data.infiniteRays[isInRayDirection.rayIndex];
+    
+    if (!isRayLocked) {
+      baseClass += " cursor-pointer";
+    } else {
+      baseClass += " cursor-not-allowed";
+    }
     
     // Inner 5x5 cells (normal movement)
     if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
       return `${baseClass} rounded-sm ${
         cellValue === 1 
-          ? 'bg-stone-500 hover:bg-stone-600' 
-          : 'bg-white hover:bg-gray-100'
+          ? isRayLocked 
+            ? 'bg-blue-300' 
+            : 'bg-stone-500 hover:bg-stone-600'
+          : isRayLocked
+            ? 'bg-blue-100'
+            : 'bg-white hover:bg-gray-100'
       }`;
     }
     
     // Ray positions
     const rayIndex = RAY_POSITIONS.findIndex(
-      pos => pos.row === row && pos.col === col
+      pos => pos && pos.row === row && pos.col === col
     );
     
     if (rayIndex !== -1) {
@@ -137,14 +239,26 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
   };
 
   const getCellTitle = (row: number, col: number, cellValue: number) => {
+    // Center square
+    if (row === 3 && col === 3) {
+      return 'Piece position (cannot be changed)';
+    }
+    
+    // Check if square is in a ray direction and that ray is enabled
+    const isInRayDirection = isSquareInRayDirection(row, col);
+    const isRayLocked = isInRayDirection && typeof isInRayDirection === 'object' && data.infiniteRays[isInRayDirection.rayIndex];
+    
     // Inner 5x5 cells
     if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
+      if (isRayLocked) {
+        return 'Locked by infinite ray (cannot be changed)';
+      }
       return cellValue === 1 ? 'Can move here' : 'Cannot move here';
     }
     
     // Ray positions
     const rayIndex = RAY_POSITIONS.findIndex(
-      pos => pos.row === row && pos.col === col
+      pos => pos && pos.row === row && pos.col === col
     );
     
     if (rayIndex !== -1) {
