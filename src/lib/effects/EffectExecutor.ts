@@ -311,6 +311,13 @@ export class EffectExecutor {
 
       // Check source piece conditions
       if (
+        when.sourcePieceId &&
+        context.sourcePiece?.id !== when.sourcePieceId
+      ) {
+        return false;
+      }
+
+      if (
         when.sourcePieceType &&
         context.sourcePiece?.type !== when.sourcePieceType
       ) {

@@ -291,6 +291,19 @@ export function setupChessGameEngine(): ChessGameEngine {
     console.log(
       `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
     );
+
+    // Execute effects for all pieces when capture occurs
+    if (context.gameState && context.gameState.pieces) {
+      const pieces = Array.isArray(context.gameState.pieces)
+        ? context.gameState.pieces
+        : Object.values(context.gameState.pieces);
+
+      for (const piece of pieces) {
+        if (piece.effects && Array.isArray(piece.effects)) {
+          await gameEngine.executePieceEffects(piece, 'OnCapture', context);
+        }
+      }
+    }
   });
 
   gameEngine.addEventListener('OnCaptured', async context => {

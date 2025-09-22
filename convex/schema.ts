@@ -95,28 +95,6 @@ export default defineSchema({
     .index('by_mime', ['mime'])
     .index('by_file_size', ['file_size']),
 
-  effects: defineTable({
-    name: v.string(),
-    plan: v.object({
-      trigger: v.object({
-        event: v.string(),
-        when: v.optional(v.any()),
-      }),
-      steps: v.array(
-        v.object({
-          op: v.string(),
-          params: v.optional(v.any()),
-        })
-      ),
-      priority: v.number(),
-    }),
-    version: v.number(),
-    metadata: v.optional(v.any()),
-  })
-    .index('by_name', ['name'])
-    .index('by_version', ['version'])
-    .index('by_trigger_event', ['plan.trigger.event']),
-
   game_states: defineTable({
     board_id: v.id('boards'),
     position: v.string(), // FEN-like position string
