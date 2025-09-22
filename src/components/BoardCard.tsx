@@ -32,7 +32,7 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
   const position = React.useMemo(() => {
     const pos: Record<string, string> = {};
     board.layout.forEach(piece => {
-      const colorPrefix = piece.color === 'white' ? 'w' : 'b';
+      const colorPrefix = piece.color === 'white' ? 'w' : piece.color === 'black' ? 'b' : 'n';
       pos[piece.square] = `${colorPrefix}:${piece.piece_type_id}`;
     });
     return pos;

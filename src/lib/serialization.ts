@@ -28,11 +28,11 @@ export function generatePieceInstanceId(): string {
  * Format: "w:<id>:<instanceId>"
  */
 export function encodePieceWithInstanceId(
-  color: 'white' | 'black',
+  color: 'white' | 'black' | 'neutral',
   pieceTypeId: string,
   instanceId?: string
 ): string {
-  const prefix = color === 'white' ? 'w' : 'b';
+  const prefix = color === 'white' ? 'w' : color === 'black' ? 'b' : 'n';
   const uniqueId = instanceId || generatePieceInstanceId();
   return `${prefix}:${pieceTypeId}:${uniqueId}`;
 }
@@ -41,7 +41,7 @@ export function encodePieceWithInstanceId(
  * Decode an encoded piece string back to color and piece type ID
  */
 export function decodePiece(encoded: string): {
-  color: 'white' | 'black';
+  color: 'white' | 'black' | 'neutral';
   pieceTypeId: string;
   instanceId?: string;
 } {
@@ -54,7 +54,7 @@ export function decodePiece(encoded: string): {
   const prefix = parts[0];
   const pieceTypeId = parts[1];
   const instanceId = parts[2]; // Optional instance ID
-  const color = prefix === 'w' ? 'white' : 'black';
+  const color = prefix === 'w' ? 'white' : prefix === 'b' ? 'black' : 'neutral';
 
   return { color, pieceTypeId, instanceId: instanceId || undefined };
 }
