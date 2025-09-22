@@ -661,8 +661,14 @@ function generatePieceMoves(
   }
 
   // Get movement pattern
-  const movementPattern = pieceRule.movement.baseMovement.pattern;
+  const movementPattern = pieceRule.movement.baseMovement?.pattern;
   const capturePattern = pieceRule.movement.specialCaptureMovement;
+  
+  // Defensive check: ensure movement pattern exists
+  if (!movementPattern || !Array.isArray(movementPattern) || movementPattern.length !== 5) {
+    console.warn(`Invalid movement pattern for piece ${pieceRule.name}:`, movementPattern);
+    return possibleMoves;
+  }
 
   // Generate moves from movement pattern (for empty squares)
   const movementMoves = generateMovesFromPattern(
@@ -678,7 +684,7 @@ function generatePieceMoves(
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
-  const captureMoves = capturePattern
+  const captureMoves = capturePattern && capturePattern.pattern && Array.isArray(capturePattern.pattern) && capturePattern.pattern.length === 5
     ? generateMovesFromPattern(
         position,
         fromSquare,
@@ -729,6 +735,12 @@ function generateMovesFromPattern(
 ): string[] {
   const fromCoords = squareToCoords(fromSquare);
   const possibleMoves: string[] = [];
+
+  // Defensive check: if pattern is undefined or not properly structured, return empty array
+  if (!pattern || !Array.isArray(pattern) || pattern.length !== 5) {
+    console.warn(`Invalid pattern for piece ${pieceRule.name}:`, pattern);
+    return possibleMoves;
+  }
 
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {

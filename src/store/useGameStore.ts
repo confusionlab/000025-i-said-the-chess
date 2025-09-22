@@ -437,37 +437,75 @@ function buildRulesFromBoard(
   // Map each piece type by its Convex ID for robust identification
   pieces.forEach(piece => {
     const key = ((piece as any)._id as string) || ((piece as any).id as string);
+    
+    // Debug: log the piece structure to understand what we're working with
+    console.log(`Processing piece ${piece.name} (${key}):`, {
+      movement: piece.movement,
+      hasBaseMovement: !!piece.movement?.baseMovement,
+      hasPattern: !!piece.movement?.pattern,
+      movementKeys: Object.keys(piece.movement || {}),
+    });
+
+    // Handle both old and new piece data structures
+    let movementData;
+    
+    if (piece.movement?.baseMovement) {
+      // New structure with baseMovement
+      movementData = {
+        baseMovement: {
+          pattern: piece.movement.baseMovement.pattern,
+          infiniteRays: Array.isArray(piece.movement.baseMovement.infiniteRays) 
+            ? piece.movement.baseMovement.infiniteRays 
+            : new Array(8).fill(piece.movement.baseMovement.infiniteRays || false),
+          canJump: piece.movement.baseMovement.canJump,
+        },
+        specialFirstMovement: piece.movement.specialFirstMovement ? {
+          pattern: piece.movement.specialFirstMovement.pattern,
+          infiniteRays: Array.isArray(piece.movement.specialFirstMovement.infiniteRays) 
+            ? piece.movement.specialFirstMovement.infiniteRays 
+            : new Array(8).fill(piece.movement.specialFirstMovement.infiniteRays || false),
+          canJump: piece.movement.specialFirstMovement.canJump,
+        } : undefined,
+        specialCaptureMovement: piece.movement.specialCaptureMovement ? {
+          pattern: piece.movement.specialCaptureMovement.pattern,
+          infiniteRays: Array.isArray(piece.movement.specialCaptureMovement.infiniteRays) 
+            ? piece.movement.specialCaptureMovement.infiniteRays 
+            : new Array(8).fill(piece.movement.specialCaptureMovement.infiniteRays || false),
+          canJump: piece.movement.specialCaptureMovement.canJump,
+        } : undefined,
+      };
+    } else {
+      // Old structure - convert to new structure
+      console.warn(`Piece ${piece.name} has old movement structure, converting...`);
+      movementData = {
+        baseMovement: {
+          pattern: piece.movement.pattern,
+          infiniteRays: Array.isArray(piece.movement.infiniteRays) 
+            ? piece.movement.infiniteRays 
+            : new Array(8).fill(piece.movement.infiniteRays || false),
+          canJump: piece.movement.canJump,
+        },
+        specialFirstMovement: piece.movement.firstMove ? {
+          pattern: piece.movement.firstMove,
+          infiniteRays: Array.isArray(piece.movement.infiniteRays) 
+            ? piece.movement.infiniteRays 
+            : new Array(8).fill(piece.movement.infiniteRays || false),
+          canJump: piece.movement.canJump,
+        } : undefined,
+        specialCaptureMovement: piece.movement.captureMove ? {
+          pattern: piece.movement.captureMove,
+          infiniteRays: Array.isArray(piece.movement.infiniteRays) 
+            ? piece.movement.infiniteRays 
+            : new Array(8).fill(piece.movement.infiniteRays || false),
+          canJump: piece.movement.canJump,
+        } : undefined,
+      };
+    }
 
     pieceRules.set(key, {
       name: piece.name,
       symbol: key, // Use ID as symbol to avoid name collisions
-      movement: {
-        baseMovement: {
-          pattern: piece.movement.pattern,
-          infiniteRays: Array.isArray(piece.movement.infiniteRays)
-            ? piece.movement.infiniteRays
-            : new Array(8).fill(piece.movement.infiniteRays || false),
-          canJump: piece.movement.canJump,
-        },
-        specialFirstMovement: piece.movement.firstMove
-          ? {
-              pattern: piece.movement.firstMove,
-              infiniteRays: Array.isArray(piece.movement.infiniteRays)
-                ? piece.movement.infiniteRays
-                : new Array(8).fill(piece.movement.infiniteRays || false),
-              canJump: piece.movement.canJump,
-            }
-          : undefined,
-        specialCaptureMovement: piece.movement.captureMove
-          ? {
-              pattern: piece.movement.captureMove,
-              infiniteRays: Array.isArray(piece.movement.infiniteRays)
-                ? piece.movement.infiniteRays
-                : new Array(8).fill(piece.movement.infiniteRays || false),
-              canJump: piece.movement.canJump,
-            }
-          : undefined,
-      },
+      movement: movementData,
       isKing: piece.is_king,
       canPromote: piece.can_promote || false,
       promotionOptions: piece.promotion_options || undefined,
