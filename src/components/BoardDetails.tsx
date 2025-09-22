@@ -43,7 +43,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     });
 
     return (
-      <div className="w-full max-w-md mx-auto">
+      <div className="w-full h-full">
         <BoardRenderer
           boardSize={board.size}
           position={position}
@@ -105,10 +105,8 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
       </div>
 
       {/* Board Preview */}
-      <div className="flex justify-center">
-        <div className="w-full max-w-md bg-gray-50 rounded-lg p-4 flex items-center justify-center">
-          {renderBoardPreview()}
-        </div>
+      <div className="w-full h-full flex items-center justify-center">
+        {renderBoardPreview()}
       </div>
     </div>
   );
