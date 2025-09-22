@@ -346,7 +346,6 @@ export class ChessGameEngine extends GameEngine {
           );
         }
 
-        console.log(`[Chess] ${message}`);
         if (params.toConsole !== false) {
           console.log(`[Chess] ${message}`);
         }
