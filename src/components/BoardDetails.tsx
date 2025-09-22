@@ -274,7 +274,7 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
               Save Changes
             </Button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {onPlay && boardId && (
                 <Button
                   onClick={() => onPlay(boardId)}
