@@ -60,6 +60,12 @@ export interface GameRules {
   drawConditions: string[];
 }
 
+export interface MovementPattern {
+  pattern: number[][]; // 5x5 grid pattern
+  infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
+  canJump: boolean;
+}
+
 export interface PieceRule {
   name: string;
   symbol: string;
@@ -67,8 +73,8 @@ export interface PieceRule {
     pattern: number[][]; // 5x5 grid pattern
     infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
     canJump: boolean;
-    firstMove?: number[][];
-    captureMove?: number[][]; // 5x5 grid pattern for captures (separate from movement)
+    firstMove?: MovementPattern; // Now includes its own canJump and infiniteRays
+    captureMove?: MovementPattern; // Now includes its own canJump and infiniteRays
   };
   isKing: boolean;
   canPromote: boolean;
@@ -236,7 +242,7 @@ function isValidPieceMovement(
   // Get movement pattern - use firstMove pattern if available and it's the first move
   const movementPattern =
     isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove.pattern
       : pieceRule.movement.pattern;
 
   // Check if destination has a piece (capture scenario)
@@ -245,16 +251,28 @@ function isValidPieceMovement(
 
   // Determine which pattern to use based on capture scenario
   let patternToUse: number[][];
+  let patternCanJump: boolean;
+  let patternInfiniteRays: boolean[];
+
   if (isCapture && pieceRule.movement.captureMove) {
     // Use capture pattern if available and this is a capture
-    patternToUse = pieceRule.movement.captureMove;
+    patternToUse = pieceRule.movement.captureMove.pattern;
+    patternCanJump = pieceRule.movement.captureMove.canJump;
+    patternInfiniteRays = pieceRule.movement.captureMove.infiniteRays;
   } else {
     // Use movement pattern for non-captures or when no capture pattern is defined
     patternToUse = movementPattern;
+    if (isFirstMove && pieceRule.movement.firstMove) {
+      patternCanJump = pieceRule.movement.firstMove.canJump;
+      patternInfiniteRays = pieceRule.movement.firstMove.infiniteRays;
+    } else {
+      patternCanJump = pieceRule.movement.canJump;
+      patternInfiniteRays = pieceRule.movement.infiniteRays;
+    }
   }
 
   // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
-  if (pieceRule.movement.canJump) {
+  if (patternCanJump) {
     const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
     const targetPatternRow = adjustedDeltaRow + 2;
     const targetPatternCol = originalDeltaCol + 2;
@@ -293,10 +311,7 @@ function isValidPieceMovement(
 
   // If infinite rays are enabled in this direction, allow any distance with clear path
   const directionIndex = getDirectionIndex(stepRow, stepCol);
-  if (
-    directionIndex !== -1 &&
-    pieceRule.movement.infiniteRays[directionIndex]
-  ) {
+  if (directionIndex !== -1 && patternInfiniteRays[directionIndex]) {
     return !isPathBlocked(position, move.from, move.to);
   }
 
@@ -455,10 +470,16 @@ function canAttackSquare(
   }
 
   // For attack validation, use capture pattern if available, otherwise use movement pattern
-  const pattern = pieceRule.movement.captureMove || pieceRule.movement.pattern;
+  const pattern =
+    pieceRule.movement.captureMove?.pattern || pieceRule.movement.pattern;
+  const patternCanJump =
+    pieceRule.movement.captureMove?.canJump ?? pieceRule.movement.canJump;
+  const patternInfiniteRays =
+    pieceRule.movement.captureMove?.infiniteRays ??
+    pieceRule.movement.infiniteRays;
 
   // Jumpers: destination must be explicitly allowed in pattern (no adjacency requirement)
-  if (pieceRule.movement.canJump) {
+  if (patternCanJump) {
     const patternRow = deltaRow + 2;
     const patternCol = deltaCol + 2;
     if (
@@ -496,10 +517,7 @@ function canAttackSquare(
 
   // If infinite ray in this direction, allow any distance with clear path
   const directionIndex = getDirectionIndex(stepRow, stepCol);
-  if (
-    directionIndex !== -1 &&
-    pieceRule.movement.infiniteRays[directionIndex]
-  ) {
+  if (directionIndex !== -1 && patternInfiniteRays[directionIndex]) {
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
@@ -652,7 +670,9 @@ function generatePieceMoves(
     rules,
     movementPattern,
     isBlack,
-    false // not capture moves
+    false, // not capture moves
+    pieceRule.movement.canJump,
+    pieceRule.movement.infiniteRays
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
@@ -662,9 +682,11 @@ function generatePieceMoves(
         fromSquare,
         pieceRule,
         rules,
-        capturePattern,
+        capturePattern.pattern,
         isBlack,
-        true // capture moves
+        true, // capture moves
+        capturePattern.canJump,
+        capturePattern.infiniteRays
       )
     : generateMovesFromPattern(
         position,
@@ -673,7 +695,9 @@ function generatePieceMoves(
         rules,
         movementPattern,
         isBlack,
-        false // movement pattern, but we'll handle captures in the logic
+        false, // movement pattern, but we'll handle captures in the logic
+        pieceRule.movement.canJump,
+        pieceRule.movement.infiniteRays
       );
 
   // Combine and deduplicate moves
@@ -697,7 +721,9 @@ function generateMovesFromPattern(
   rules: GameRules,
   pattern: number[][],
   isBlack: boolean,
-  isCapturePattern: boolean
+  isCapturePattern: boolean,
+  patternCanJump?: boolean,
+  patternInfiniteRays?: boolean[]
 ): string[] {
   const fromCoords = squareToCoords(fromSquare);
   const possibleMoves: string[] = [];
@@ -723,10 +749,9 @@ function generateMovesFromPattern(
 
         // Check if this direction has infinite rays enabled (use original direction)
         const directionIndex = getDirectionIndex(originalDeltaRow, deltaCol);
-        if (
-          directionIndex !== -1 &&
-          pieceRule.movement.infiniteRays[directionIndex]
-        ) {
+        const infiniteRays =
+          patternInfiniteRays || pieceRule.movement.infiniteRays;
+        if (directionIndex !== -1 && infiniteRays[directionIndex]) {
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
           let currentCol = fromCoords.col + deltaCol;
@@ -822,10 +847,21 @@ function generatePieceMovesWithFirstMove(
   // Use firstMove pattern if it's the first move, otherwise use normal pattern
   const movementPattern =
     isFirstMove && pieceRule.movement.firstMove
-      ? pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove.pattern
       : pieceRule.movement.pattern;
 
   const capturePattern = pieceRule.movement.captureMove;
+
+  // Get pattern-specific properties
+  const movementCanJump =
+    isFirstMove && pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove.canJump
+      : pieceRule.movement.canJump;
+
+  const movementInfiniteRays =
+    isFirstMove && pieceRule.movement.firstMove
+      ? pieceRule.movement.firstMove.infiniteRays
+      : pieceRule.movement.infiniteRays;
 
   // Generate moves from movement pattern
   const movementMoves = generateMovesFromPattern(
@@ -835,7 +871,9 @@ function generatePieceMovesWithFirstMove(
     rules,
     movementPattern,
     isBlack,
-    false // not capture moves
+    false, // not capture moves
+    movementCanJump,
+    movementInfiniteRays
   );
 
   // Generate capture moves: if no capture pattern, fall back to movement pattern
@@ -845,9 +883,11 @@ function generatePieceMovesWithFirstMove(
         fromSquare,
         pieceRule,
         rules,
-        capturePattern,
+        capturePattern.pattern,
         isBlack,
-        true // capture moves
+        true, // capture moves
+        capturePattern.canJump,
+        capturePattern.infiniteRays
       )
     : generateMovesFromPattern(
         position,
@@ -856,7 +896,9 @@ function generatePieceMovesWithFirstMove(
         rules,
         movementPattern,
         isBlack,
-        false // movement pattern, but we'll handle captures in the logic
+        false, // movement pattern, but we'll handle captures in the logic
+        movementCanJump,
+        movementInfiniteRays
       );
 
   // Combine and deduplicate moves
