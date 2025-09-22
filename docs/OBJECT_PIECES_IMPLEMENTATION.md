@@ -192,19 +192,23 @@ Effects are stored directly on pieces as configuration objects. The game engine 
 class GameEngine {
   // Command registry - predefined commands the engine can execute
   private commands: Map<string, CommandHandler> = new Map();
-  
+
   // Event system - triggers events when game state changes
   private eventSystem: EventSystem;
-  
+
   // Effect executor - runs piece effects when events occur
   private effectExecutor: EffectExecutor;
-  
+
   // Register a command handler
   registerCommand(name: string, handler: CommandHandler): void;
-  
+
   // Execute a command with parameters
-  executeCommand(command: string, params: any, context: GameContext): Promise<any>;
-  
+  executeCommand(
+    command: string,
+    params: any,
+    context: GameContext
+  ): Promise<any>;
+
   // Trigger an event
   triggerEvent(event: string, context: GameContext): Promise<void>;
 }
@@ -218,9 +222,8 @@ class GameEngine {
 const piece = getPieceFromContext(context);
 
 // 2. Get piece's effects for this event
-const pieceEffects = piece.effects?.filter(
-  effect => effect.trigger.event === 'OnCapture'
-) || [];
+const pieceEffects =
+  piece.effects?.filter(effect => effect.trigger.event === 'OnCapture') || [];
 
 // 3. Execute each effect using game engine capabilities
 for (const effect of pieceEffects) {
@@ -453,7 +456,8 @@ const treasureChest = {
       canJump: false,
     },
   },
-  effects: [ // ← Piece-based effects configuration
+  effects: [
+    // ← Piece-based effects configuration
     {
       id: 'treasure_pickup',
       name: 'Pick Up Treasure',
@@ -461,7 +465,8 @@ const treasureChest = {
         event: 'OnCapture', // ← Predefined event
         when: { capturedPieceIsObject: true }, // ← Condition
       },
-      commands: [ // ← Predefined commands
+      commands: [
+        // ← Predefined commands
         {
           command: 'AddCarriedObject',
           params: {
