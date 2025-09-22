@@ -10,6 +10,7 @@ import {
   mapMoveToContext,
   mapCaptureToContext,
   createEventContext,
+  getPieceFromSquare,
 } from './contextMapper';
 
 // Singleton instance
@@ -37,25 +38,41 @@ export function resetGameEngine(): void {
  */
 export async function handleMakeMoveWithEffects(
   state: GameCoreState,
-  move: Move
+  move: Move,
+  pieceDefinitions?: Map<string, any>
 ): Promise<GameCoreState> {
   const gameEngine = getGameEngine();
 
   try {
     // 1. Trigger OnMoveStart event
-    const moveStartContext = mapMoveToContext(move, state, 'OnMoveStart');
+    const moveStartContext = mapMoveToContext(
+      move,
+      state,
+      'OnMoveStart',
+      pieceDefinitions
+    );
     await gameEngine.triggerEvent('OnMoveStart', moveStartContext);
 
     // 2. Validate move (existing logic)
     const validation = validateMove(state.position, move, state.rules);
     if (!validation.isValid) {
-      const invalidContext = mapMoveToContext(move, state, 'OnMoveInvalid');
+      const invalidContext = mapMoveToContext(
+        move,
+        state,
+        'OnMoveInvalid',
+        pieceDefinitions
+      );
       await gameEngine.triggerEvent('OnMoveInvalid', invalidContext);
       return state; // Invalid move, return unchanged state
     }
 
     // 3. Trigger OnMoveValidated event
-    const validatedContext = mapMoveToContext(move, state, 'OnMoveValidated');
+    const validatedContext = mapMoveToContext(
+      move,
+      state,
+      'OnMoveValidated',
+      pieceDefinitions
+    );
     await gameEngine.triggerEvent('OnMoveValidated', validatedContext);
 
     // 4. Apply move to position (existing logic)
@@ -66,7 +83,7 @@ export async function handleMakeMoveWithEffects(
     const toCoords = squareToCoords(move.to);
     const destinationPiece = state.position.board[toCoords.row]?.[toCoords.col];
     const fromCoords = squareToCoords(move.from);
-    const movingPiece = state.position.board[fromCoords.row]?.[toCoords.col];
+    const movingPiece = state.position.board[fromCoords.row]?.[fromCoords.col];
 
     // Capture destination piece if it exists
     if (destinationPiece) {
@@ -90,11 +107,28 @@ export async function handleMakeMoveWithEffects(
 
     // 6. Trigger OnCapture event if piece was captured
     if (capturedPiece) {
-      const captureContext = mapCaptureToContext(capturedPiece, null, state);
+      // Determine the capturing piece from the source square in the pre-move state
+      const capturingSourcePiece = getPieceFromSquare(
+        move.from,
+        state,
+        pieceDefinitions
+      );
+
+      const captureContext = mapCaptureToContext(
+        capturedPiece,
+        capturingSourcePiece,
+        state,
+        pieceDefinitions
+      );
       await gameEngine.triggerEvent('OnCapture', captureContext);
 
       // 6b. Trigger OnCaptured event for the captured piece
-      const capturedContext = mapCaptureToContext(capturedPiece, null, state);
+      const capturedContext = mapCaptureToContext(
+        capturedPiece,
+        capturingSourcePiece,
+        state,
+        pieceDefinitions
+      );
       capturedContext.event = 'OnCaptured';
       await gameEngine.triggerEvent('OnCaptured', capturedContext);
     }
@@ -128,7 +162,12 @@ export async function handleMakeMoveWithEffects(
     };
 
     // 9. Trigger OnMoveApplied event
-    const appliedContext = mapMoveToContext(move, newState, 'OnMoveApplied');
+    const appliedContext = mapMoveToContext(
+      move,
+      newState,
+      'OnMoveApplied',
+      pieceDefinitions
+    );
     await gameEngine.triggerEvent('OnMoveApplied', appliedContext);
 
     // 10. Check for game end conditions and trigger appropriate events
@@ -136,7 +175,12 @@ export async function handleMakeMoveWithEffects(
     await gameEngine.triggerEvent('OnGameEndCheck', gameEndContext);
 
     // 11. Trigger OnMoveComplete event
-    const completeContext = mapMoveToContext(move, newState, 'OnMoveComplete');
+    const completeContext = mapMoveToContext(
+      move,
+      newState,
+      'OnMoveComplete',
+      pieceDefinitions
+    );
     await gameEngine.triggerEvent('OnMoveComplete', completeContext);
 
     return newState;
@@ -144,7 +188,12 @@ export async function handleMakeMoveWithEffects(
     console.error('Error in handleMakeMoveWithEffects:', error);
 
     // Trigger error event
-    const errorContext = mapMoveToContext(move, state, 'OnMoveError');
+    const errorContext = mapMoveToContext(
+      move,
+      state,
+      'OnMoveError',
+      pieceDefinitions
+    );
     errorContext.metadata = { ...errorContext.metadata, error: error.message };
     await gameEngine.triggerEvent('OnMoveError', errorContext);
 

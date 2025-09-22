@@ -5,7 +5,7 @@
 
 import { GameContext, Piece, GameState } from './types';
 import { GameCoreState, CapturedPiece } from '../gameCore';
-import { Position, Move, squareToCoords, decodePiece } from '../serialization';
+import { Move, squareToCoords, decodePiece } from '../serialization';
 
 /**
  * Map chess move to GameEngine context
@@ -13,13 +13,18 @@ import { Position, Move, squareToCoords, decodePiece } from '../serialization';
 export function mapMoveToContext(
   move: Move,
   gameState: GameCoreState,
-  event: string = 'OnMove'
+  event: string = 'OnMove',
+  pieceDefinitions?: Map<string, any>
 ): GameContext {
-  const sourcePiece = getPieceFromSquare(move.from, gameState);
-  const targetPiece = getPieceFromSquare(move.to, gameState);
+  const sourcePiece = getPieceFromSquare(
+    move.from,
+    gameState,
+    pieceDefinitions
+  );
+  const targetPiece = getPieceFromSquare(move.to, gameState, pieceDefinitions);
 
   return {
-    gameState: mapGameState(gameState),
+    gameState: mapGameState(gameState, pieceDefinitions),
     event,
     sourcePiece,
     targetPiece,
@@ -40,13 +45,14 @@ export function mapMoveToContext(
 export function mapCaptureToContext(
   capturedPiece: CapturedPiece,
   capturingPiece: Piece | null,
-  gameState: GameCoreState
+  gameState: GameCoreState,
+  pieceDefinitions?: Map<string, any>
 ): GameContext {
   return {
-    gameState: mapGameState(gameState),
+    gameState: mapGameState(gameState, pieceDefinitions),
     event: 'OnCapture',
     sourcePiece: capturingPiece,
-    targetPiece: mapCapturedPieceToPiece(capturedPiece),
+    targetPiece: mapCapturedPieceToPiece(capturedPiece, pieceDefinitions),
     sourceSquare: capturedPiece.square,
     targetSquare: capturedPiece.square,
     metadata: {
@@ -83,17 +89,28 @@ export function mapPromotionToContext(
 /**
  * Map GameCoreState to GameState
  */
-export function mapGameState(gameState: GameCoreState): GameState {
+export function mapGameState(
+  gameState: GameCoreState,
+  pieceDefinitions?: Map<string, any>
+): GameState {
   const pieces: Piece[] = [];
 
   // Convert all pieces on the board
   for (let row = 0; row < gameState.position.board.length; row++) {
-    for (let col = 0; col < gameState.position.board[row].length; col++) {
-      const pieceString = gameState.position.board[row][col];
-      if (pieceString) {
-        const square = coordsToSquare(row, col);
-        const piece = mapPieceStringToPiece(pieceString, square, gameState);
-        if (piece) pieces.push(piece);
+    const boardRow = gameState.position.board[row];
+    if (boardRow) {
+      for (let col = 0; col < boardRow.length; col++) {
+        const pieceString = boardRow[col];
+        if (pieceString) {
+          const square = coordsToSquare(row, col);
+          const piece = mapPieceStringToPiece(
+            pieceString,
+            square,
+            gameState,
+            pieceDefinitions
+          );
+          if (piece) pieces.push(piece);
+        }
       }
     }
   }
@@ -107,7 +124,7 @@ export function mapGameState(gameState: GameCoreState): GameState {
       currentTurn: gameState.position.currentTurn,
       gameStatus: gameState.gameStatus,
       capturedPieces: gameState.capturedPieces,
-      carriedObjects: gameState.metadata?.carriedObjects || {},
+      carriedObjects: (gameState as any).metadata?.carriedObjects || {},
     },
   };
 }
@@ -117,14 +134,20 @@ export function mapGameState(gameState: GameCoreState): GameState {
  */
 export function getPieceFromSquare(
   square: string,
-  gameState: GameCoreState
+  gameState: GameCoreState,
+  pieceDefinitions?: Map<string, any>
 ): Piece | null {
   const coords = squareToCoords(square);
   const pieceString = gameState.position.board[coords.row]?.[coords.col];
 
   if (!pieceString) return null;
 
-  return mapPieceStringToPiece(pieceString, square, gameState);
+  return mapPieceStringToPiece(
+    pieceString,
+    square,
+    gameState,
+    pieceDefinitions
+  );
 }
 
 /**
@@ -133,19 +156,26 @@ export function getPieceFromSquare(
 export function mapPieceStringToPiece(
   pieceString: string,
   square: string,
-  gameState: GameCoreState
+  gameState: GameCoreState,
+  pieceDefinitions?: Map<string, any>
 ): Piece | null {
   try {
     const { color, pieceTypeId, instanceId } = decodePiece(pieceString);
 
+    // Get piece definition if available
+    const pieceDef = pieceDefinitions?.get(pieceTypeId);
+    const effects = pieceDef?.effects || [];
+
     return {
       id: instanceId || `${pieceTypeId}-${square}`,
-      name: pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
+      name:
+        pieceDef?.name ||
+        pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
       type: pieceTypeId,
       color: color as 'white' | 'black' | 'neutral',
-      is_object_piece: false, // This would be determined from piece type definition
-      effects: [], // This would be loaded from piece type definition
-      statuses: getPieceStatuses(instanceId, gameState),
+      is_object_piece: pieceDef?.is_object_piece || false,
+      effects: effects,
+      statuses: getPieceStatuses(instanceId || null, gameState),
       metadata: {
         square,
         instanceId,
@@ -162,18 +192,25 @@ export function mapPieceStringToPiece(
  * Convert captured piece to Piece object
  */
 export function mapCapturedPieceToPiece(
-  capturedPiece: CapturedPiece
+  capturedPiece: CapturedPiece,
+  pieceDefinitions?: Map<string, any>
 ): Piece | null {
   try {
     const { color, pieceTypeId, instanceId } = decodePiece(capturedPiece.piece);
 
+    // Get piece definition if available
+    const pieceDef = pieceDefinitions?.get(pieceTypeId);
+    const effects = pieceDef?.effects || [];
+
     return {
       id: instanceId || `${pieceTypeId}-captured`,
-      name: pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
+      name:
+        pieceDef?.name ||
+        pieceTypeId.charAt(0).toUpperCase() + pieceTypeId.slice(1),
       type: pieceTypeId,
       color: color as 'white' | 'black' | 'neutral',
-      is_object_piece: false,
-      effects: [],
+      is_object_piece: pieceDef?.is_object_piece || false,
+      effects: effects,
       statuses: [],
       metadata: {
         square: capturedPiece.square,
@@ -198,9 +235,12 @@ export function mapBoardToObject(
   const result: Record<string, string | null> = {};
 
   for (let row = 0; row < board.length; row++) {
-    for (let col = 0; col < board[row].length; col++) {
-      const square = coordsToSquare(row, col);
-      result[square] = board[row][col];
+    const boardRow = board[row];
+    if (boardRow) {
+      for (let col = 0; col < boardRow.length; col++) {
+        const square = coordsToSquare(row, col);
+        result[square] = boardRow[col] || null;
+      }
     }
   }
 
@@ -221,7 +261,7 @@ export function coordsToSquare(row: number, col: number): string {
  */
 export function getPieceStatuses(
   instanceId: string | null,
-  gameState: GameCoreState
+  _gameState: GameCoreState
 ): any[] {
   if (!instanceId) return [];
 

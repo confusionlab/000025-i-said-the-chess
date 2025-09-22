@@ -110,22 +110,40 @@ export class GameEngine {
    * @param context - Game context
    */
   async triggerEvent(event: string, context: GameContext): Promise<void> {
-    if (this.isExecuting) {
+    // Allow certain events to execute even when already executing
+    const allowedNestedEvents = [
+      'OnCapture',
+      'OnCaptured',
+      'OnMoveStart',
+      'OnMoveValidated',
+      'OnMoveApplied',
+      'OnMoveComplete',
+      'OnGameEndCheck',
+    ];
+
+    if (this.isExecuting && !allowedNestedEvents.includes(event)) {
       console.warn(
         `Event '${event}' triggered while already executing. Skipping...`
       );
       return;
     }
 
-    this.isExecuting = true;
-    this.executionCount = 0;
+    const wasExecuting = this.isExecuting;
+    if (!wasExecuting) {
+      this.isExecuting = true;
+      this.executionCount = 0;
+    }
 
     try {
       await this.eventSystem.triggerEvent(event, context);
-      this.executionCount++;
+      if (!wasExecuting) {
+        this.executionCount++;
+      }
     } finally {
-      this.isExecuting = false;
-      this.executionCount = 0;
+      if (!wasExecuting) {
+        this.isExecuting = false;
+        this.executionCount = 0;
+      }
     }
   }
 
