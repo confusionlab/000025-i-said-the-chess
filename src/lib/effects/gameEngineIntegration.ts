@@ -328,6 +328,25 @@ export async function gameReducerWithEffects(
 export function setupChessGameEngine(): ChessGameEngine {
   const gameEngine = getGameEngine();
 
+  // Clear existing listeners to prevent duplicates
+  console.log(`[DEBUG] Clearing existing listeners before setup`);
+  gameEngine.removeAllListeners('OnMoveStart');
+  gameEngine.removeAllListeners('OnMoveComplete');
+  gameEngine.removeAllListeners('OnCapture');
+  gameEngine.removeAllListeners('OnCaptured');
+  gameEngine.removeAllListeners('OnPromotion');
+  gameEngine.removeAllListeners('OnTurnStart');
+  gameEngine.removeAllListeners('OnTurnEnd');
+  gameEngine.removeAllListeners('OnCheck');
+  gameEngine.removeAllListeners('OnCheckmate');
+  gameEngine.removeAllListeners('OnStalemate');
+  gameEngine.removeAllListeners('OnGameEnd');
+  gameEngine.removeAllListeners('OnMoveInvalid');
+  gameEngine.removeAllListeners('OnMoveValidated');
+  gameEngine.removeAllListeners('OnMoveApplied');
+  gameEngine.removeAllListeners('OnGameEndCheck');
+  gameEngine.removeAllListeners('OnMoveError');
+
   // Register additional chess-specific commands
   gameEngine.registerCommand('CheckGameEnd', async (params, context) => {
     // Check for checkmate, stalemate, etc.
@@ -769,6 +788,19 @@ export function setupChessGameEngine(): ChessGameEngine {
       }
     }
   });
+
+  // Debug: Log listener counts
+  console.log(`[DEBUG] Setup complete. Listener counts:`);
+  console.log(
+    `[DEBUG] OnMoveStart: ${gameEngine.getListenerCount('OnMoveStart')}`
+  );
+  console.log(
+    `[DEBUG] OnMoveComplete: ${gameEngine.getListenerCount('OnMoveComplete')}`
+  );
+  console.log(`[DEBUG] OnCapture: ${gameEngine.getListenerCount('OnCapture')}`);
+  console.log(
+    `[DEBUG] OnCaptured: ${gameEngine.getListenerCount('OnCaptured')}`
+  );
 
   return gameEngine;
 }

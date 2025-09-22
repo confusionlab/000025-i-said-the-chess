@@ -105,6 +105,24 @@ export class GameEngine {
   }
 
   /**
+   * Remove all listeners for an event
+   * @param event - Event name
+   * @returns Number of listeners removed
+   */
+  removeAllListeners(event: string): number {
+    return this.eventSystem.removeAllListeners(event);
+  }
+
+  /**
+   * Get listener count for an event
+   * @param event - Event name
+   * @returns Number of listeners
+   */
+  getListenerCount(event: string): number {
+    return this.eventSystem.getListenerCount(event);
+  }
+
+  /**
    * Trigger an event and execute all listeners
    * @param event - Event name to trigger
    * @param context - Game context
