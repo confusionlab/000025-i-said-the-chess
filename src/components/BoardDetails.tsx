@@ -320,176 +320,193 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
       {/* Board Preview - Full Screen */}
       <div className="flex-1 flex items-center justify-center px-4 py-8">
         {isEditModeState ? (
-          <div className="w-full max-w-4xl flex flex-col items-center gap-6">
-            {/* Board Configuration for Edit Mode */}
-            <div className="w-full max-w-md space-y-4">
-              <div>
-                <Label>Board Size</Label>
-                <div className="grid grid-cols-2 gap-4 mt-2">
-                  <div>
-                    <Label
-                      htmlFor="rows"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Rows
-                    </Label>
-                    <Input
-                      id="rows"
-                      type="number"
-                      min="4"
-                      max="12"
-                      value={boardSize.rows}
-                      onChange={e =>
-                        setBoardSize(prev => ({
-                          ...prev,
-                          rows: parseInt(e.target.value) || 8,
-                        }))
-                      }
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label
-                      htmlFor="cols"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Columns
-                    </Label>
-                    <Input
-                      id="cols"
-                      type="number"
-                      min="4"
-                      max="12"
-                      value={boardSize.cols}
-                      onChange={e =>
-                        setBoardSize(prev => ({
-                          ...prev,
-                          cols: parseInt(e.target.value) || 8,
-                        }))
-                      }
-                      className="mt-1"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Validation Errors */}
-            {validationErrors.length > 0 && (
-              <Card className="border-destructive max-w-md">
+          <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Left Side - Board Configuration and Renderer */}
+            <div className="flex flex-col items-center gap-6">
+              {/* Board Configuration */}
+              <Card className="w-full">
                 <CardHeader>
-                  <CardTitle className="text-destructive">
-                    Please fix the following issues:
-                  </CardTitle>
+                  <CardTitle>Board Configuration</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <ul className="text-sm text-destructive space-y-1">
-                    {validationErrors.map((error, index) => (
-                      <li key={index}>• {error}</li>
-                    ))}
-                  </ul>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label>Board Size</Label>
+                    <div className="grid grid-cols-2 gap-4 mt-2">
+                      <div>
+                        <Label
+                          htmlFor="rows"
+                          className="text-xs text-muted-foreground"
+                        >
+                          Rows
+                        </Label>
+                        <Input
+                          id="rows"
+                          type="number"
+                          min="4"
+                          max="12"
+                          value={boardSize.rows}
+                          onChange={e =>
+                            setBoardSize(prev => ({
+                              ...prev,
+                              rows: parseInt(e.target.value) || 8,
+                            }))
+                          }
+                          className="mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label
+                          htmlFor="cols"
+                          className="text-xs text-muted-foreground"
+                        >
+                          Columns
+                        </Label>
+                        <Input
+                          id="cols"
+                          type="number"
+                          min="4"
+                          max="12"
+                          value={boardSize.cols}
+                          onChange={e =>
+                            setBoardSize(prev => ({
+                              ...prev,
+                              cols: parseInt(e.target.value) || 8,
+                            }))
+                          }
+                          className="mt-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Validation Errors */}
+                  {validationErrors.length > 0 && (
+                    <div className="border border-destructive rounded-lg p-4 bg-red-50">
+                      <h4 className="text-destructive font-medium mb-2">
+                        Please fix the following issues:
+                      </h4>
+                      <ul className="text-sm text-destructive space-y-1">
+                        {validationErrors.map((error, index) => (
+                          <li key={index}>• {error}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
-            )}
 
-            {/* Board Renderer */}
-            <div className="w-full flex justify-center">
-              <div className="w-fit">
-                <BoardRenderer
-                  boardSize={boardSize}
-                  position={position}
-                  squareToPieceTypeId={squareToPieceTypeId}
-                  squareSize={48}
-                  highlightedSquares={highlightedSquares}
-                  onSquareClick={handleSquareClick}
-                  enableAnimations={false}
-                />
-              </div>
+              {/* Board Renderer */}
+              <Card className="w-full">
+                <CardHeader>
+                  <CardTitle>Board Layout</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex justify-center">
+                    <div className="w-fit">
+                      <BoardRenderer
+                        boardSize={boardSize}
+                        position={position}
+                        squareToPieceTypeId={squareToPieceTypeId}
+                        squareSize={48}
+                        highlightedSquares={highlightedSquares}
+                        onSquareClick={handleSquareClick}
+                        enableAnimations={false}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
-            {/* Pieces Library */}
-            <Card className="w-full max-w-md">
-              <CardHeader>
-                <CardTitle>Pieces Library</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {!pieces ? (
-                  <div className="text-center py-8">
-                    <div className="text-muted-foreground">
-                      Loading pieces...
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="text-sm font-medium mb-2">White Pieces</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {pieces.map(piece => (
-                          <div
-                            key={piece._id}
-                            className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                              draggedPiece?.pieceTypeId === piece._id &&
-                              draggedPiece?.color === 'white'
-                                ? 'bg-blue-200 ring-2 ring-blue-500'
-                                : 'bg-muted'
-                            }`}
-                            onClick={() =>
-                              handlePieceDragStart(piece._id, 'white')
-                            }
-                            title={`Click to place ${piece.name} on board`}
-                          >
-                            <div className="text-center">
-                              <div className="mb-1 flex justify-center">
-                                <PieceImage
-                                  pieceTypeId={piece._id}
-                                  color="white"
-                                />
-                              </div>
-                              <div className="text-xs text-muted-foreground truncate">
-                                {piece.name}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+            {/* Right Side - Pieces Library */}
+            <div className="flex flex-col">
+              <Card className="w-full h-fit">
+                <CardHeader>
+                  <CardTitle>Pieces Library</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {!pieces ? (
+                    <div className="text-center py-8">
+                      <div className="text-muted-foreground">
+                        Loading pieces...
                       </div>
                     </div>
+                  ) : (
+                    <div className="space-y-6">
+                      <div>
+                        <h4 className="text-sm font-medium mb-3">
+                          White Pieces
+                        </h4>
+                        <div className="grid grid-cols-3 gap-2">
+                          {pieces.map(piece => (
+                            <div
+                              key={piece._id}
+                              className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                                draggedPiece?.pieceTypeId === piece._id &&
+                                draggedPiece?.color === 'white'
+                                  ? 'bg-blue-200 ring-2 ring-blue-500'
+                                  : 'bg-muted'
+                              }`}
+                              onClick={() =>
+                                handlePieceDragStart(piece._id, 'white')
+                              }
+                              title={`Click to place ${piece.name} on board`}
+                            >
+                              <div className="text-center">
+                                <div className="mb-1 flex justify-center">
+                                  <PieceImage
+                                    pieceTypeId={piece._id}
+                                    color="white"
+                                  />
+                                </div>
+                                <div className="text-xs text-muted-foreground truncate">
+                                  {piece.name}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
 
-                    <div>
-                      <h4 className="text-sm font-medium mb-2">Black Pieces</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {pieces.map(piece => (
-                          <div
-                            key={`black-${piece._id}`}
-                            className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                              draggedPiece?.pieceTypeId === piece._id &&
-                              draggedPiece?.color === 'black'
-                                ? 'bg-blue-200 ring-2 ring-blue-500'
-                                : 'bg-muted'
-                            }`}
-                            onClick={() =>
-                              handlePieceDragStart(piece._id, 'black')
-                            }
-                            title={`Click to place ${piece.name} on board`}
-                          >
-                            <div className="text-center">
-                              <div className="mb-1 flex justify-center">
-                                <PieceImage
-                                  pieceTypeId={piece._id}
-                                  color="black"
-                                />
-                              </div>
-                              <div className="text-xs text-muted-foreground truncate">
-                                {piece.name}
+                      <div>
+                        <h4 className="text-sm font-medium mb-3">
+                          Black Pieces
+                        </h4>
+                        <div className="grid grid-cols-3 gap-2">
+                          {pieces.map(piece => (
+                            <div
+                              key={`black-${piece._id}`}
+                              className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                                draggedPiece?.pieceTypeId === piece._id &&
+                                draggedPiece?.color === 'black'
+                                  ? 'bg-blue-200 ring-2 ring-blue-500'
+                                  : 'bg-muted'
+                              }`}
+                              onClick={() =>
+                                handlePieceDragStart(piece._id, 'black')
+                              }
+                              title={`Click to place ${piece.name} on board`}
+                            >
+                              <div className="text-center">
+                                <div className="mb-1 flex justify-center">
+                                  <PieceImage
+                                    pieceTypeId={piece._id}
+                                    color="black"
+                                  />
+                                </div>
+                                <div className="text-xs text-muted-foreground truncate">
+                                  {piece.name}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </div>
         ) : (
           // View Mode - Just the board
