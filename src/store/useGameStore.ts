@@ -442,11 +442,31 @@ function buildRulesFromBoard(
       name: piece.name,
       symbol: key, // Use ID as symbol to avoid name collisions
       movement: {
-        pattern: piece.movement.pattern,
-        infiniteRays: piece.movement.infiniteRays,
-        canJump: piece.movement.canJump,
-        firstMove: piece.movement.firstMove,
-        captureMove: piece.movement.captureMove,
+        baseMovement: {
+          pattern: piece.movement.pattern,
+          infiniteRays: Array.isArray(piece.movement.infiniteRays)
+            ? piece.movement.infiniteRays
+            : new Array(8).fill(piece.movement.infiniteRays || false),
+          canJump: piece.movement.canJump,
+        },
+        specialFirstMovement: piece.movement.firstMove
+          ? {
+              pattern: piece.movement.firstMove,
+              infiniteRays: Array.isArray(piece.movement.infiniteRays)
+                ? piece.movement.infiniteRays
+                : new Array(8).fill(piece.movement.infiniteRays || false),
+              canJump: piece.movement.canJump,
+            }
+          : undefined,
+        specialCaptureMovement: piece.movement.captureMove
+          ? {
+              pattern: piece.movement.captureMove,
+              infiniteRays: Array.isArray(piece.movement.infiniteRays)
+                ? piece.movement.infiniteRays
+                : new Array(8).fill(piece.movement.infiniteRays || false),
+              canJump: piece.movement.canJump,
+            }
+          : undefined,
       },
       isKing: piece.is_king,
       canPromote: piece.can_promote || false,

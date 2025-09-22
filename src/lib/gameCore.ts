@@ -657,10 +657,21 @@ function generatePossibleMovesForPiece(
   fromSquare: string,
   pieceRule: {
     movement: {
-      pattern: number[][];
-      infiniteRays: boolean[];
-      canJump: boolean;
-      firstMove?: number[][];
+      baseMovement: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
+      specialFirstMovement?: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
+      specialCaptureMovement?: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
     };
   },
   rules: GameRules
@@ -671,7 +682,7 @@ function generatePossibleMovesForPiece(
   // Iterate through the movement pattern
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 5; col++) {
-      if (pieceRule.movement.pattern[row]?.[col] === 1) {
+      if (pieceRule.movement.baseMovement.pattern[row]?.[col] === 1) {
         const deltaRow = row - 2;
         const deltaCol = col - 2;
 
@@ -679,7 +690,7 @@ function generatePossibleMovesForPiece(
         const directionIndex = getDirectionIndex(deltaRow, deltaCol);
         if (
           directionIndex !== -1 &&
-          pieceRule.movement.infiniteRays[directionIndex]
+          pieceRule.movement.baseMovement.infiniteRays[directionIndex]
         ) {
           // Generate moves along the ray
           let currentRow = fromCoords.row + deltaRow;
@@ -834,10 +845,21 @@ function canPieceAttackSquare(
   toSquare: string,
   pieceRule: {
     movement: {
-      pattern: number[][];
-      infiniteRays: boolean[];
-      canJump: boolean;
-      firstMove?: number[][];
+      baseMovement: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
+      specialFirstMovement?: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
+      specialCaptureMovement?: {
+        pattern: number[][];
+        infiniteRays: boolean[];
+        canJump: boolean;
+      };
     };
   }
 ): boolean {
@@ -858,7 +880,7 @@ function canPieceAttackSquare(
   }
 
   // Check if pattern allows this movement
-  const pattern = pieceRule.movement.pattern;
+  const pattern = pieceRule.movement.baseMovement.pattern;
   if (pattern[patternRow]?.[patternCol] === 0) {
     return false;
   }
@@ -870,13 +892,13 @@ function canPieceAttackSquare(
   );
   if (
     directionIndex !== -1 &&
-    pieceRule.movement.infiniteRays[directionIndex]
+    pieceRule.movement.baseMovement.infiniteRays[directionIndex]
   ) {
     return !isPathBlocked(position, fromSquare, toSquare);
   }
 
   // For jumping pieces, no path checking needed
-  if (pieceRule.movement.canJump) {
+  if (pieceRule.movement.baseMovement.canJump) {
     return true;
   }
 
