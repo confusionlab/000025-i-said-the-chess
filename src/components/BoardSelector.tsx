@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import { coordsToSquare } from '@/lib/serialization';
 
 interface BoardSelectorProps {
   onBoardSelected: (boardId: Id<'boards'>) => void;
@@ -132,8 +133,8 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
                 (_, i) => {
                   const row = Math.floor(i / board.size.cols);
                   const col = i % board.size.cols;
-                  const square =
-                    String.fromCharCode(97 + col) + (board.size.rows - row);
+                  // Use the proper coordinate conversion function
+                  const square = coordsToSquare(row, col);
                   const piece = board.layout.find(p => p.square === square);
 
                   return (

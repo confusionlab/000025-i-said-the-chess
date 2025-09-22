@@ -409,8 +409,8 @@ function convertBoardToPosition(
     const rank: number = parseInt(match[2] as string, 10);
 
     const col = file.charCodeAt(0) - 'a'.charCodeAt(0);
-    // Builder uses top row = highest rank. Internal row 0 should be the top.
-    const row = board.size.rows - rank;
+    // Internal row 0 represents rank 1 (bottom). Map rank directly.
+    const row = rank - 1;
 
     // Ensure coordinates are within bounds
     if (

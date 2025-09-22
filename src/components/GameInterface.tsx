@@ -401,7 +401,8 @@ function createSquareToPieceTypeMap(
     for (let col = 0; col < position.board[row].length; col++) {
       const cell = position.board[row][col] as string | null;
       if (cell && typeof cell === 'string' && cell.includes(':')) {
-        const square = String.fromCharCode(97 + col) + (row + 1);
+        // Use the proper coordinate conversion function
+        const square = coordsToSquare(row, col);
         const [, id] = cell.split(':');
         if (id) {
           map.set(square, id as Id<'piece_types'>);
