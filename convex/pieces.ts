@@ -29,11 +29,25 @@ export const create = mutation({
   args: {
     name: v.string(),
     movement: v.object({
-      pattern: v.array(v.array(v.number())),
-      infiniteRays: v.array(v.boolean()), // 8-element array for each direction
-      canJump: v.boolean(),
-      firstMove: v.optional(v.array(v.array(v.number()))),
-      captureMove: v.optional(v.array(v.array(v.number()))), // 5x5 grid pattern for captures
+      baseMovement: v.object({
+        pattern: v.array(v.array(v.number())),
+        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+        canJump: v.boolean(),
+      }),
+      specialFirstMovement: v.optional(
+        v.object({
+          pattern: v.array(v.array(v.number())),
+          infiniteRays: v.array(v.boolean()),
+          canJump: v.boolean(),
+        })
+      ),
+      specialCaptureMovement: v.optional(
+        v.object({
+          pattern: v.array(v.array(v.number())),
+          infiniteRays: v.array(v.boolean()),
+          canJump: v.boolean(),
+        })
+      ),
     }),
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),
@@ -53,11 +67,25 @@ export const update = mutation({
     name: v.optional(v.string()),
     movement: v.optional(
       v.object({
-        pattern: v.array(v.array(v.number())),
-        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
-        canJump: v.boolean(),
-        firstMove: v.optional(v.array(v.array(v.number()))),
-        captureMove: v.optional(v.array(v.array(v.number()))), // 5x5 grid pattern for captures
+        baseMovement: v.object({
+          pattern: v.array(v.array(v.number())),
+          infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+          canJump: v.boolean(),
+        }),
+        specialFirstMovement: v.optional(
+          v.object({
+            pattern: v.array(v.array(v.number())),
+            infiniteRays: v.array(v.boolean()),
+            canJump: v.boolean(),
+          })
+        ),
+        specialCaptureMovement: v.optional(
+          v.object({
+            pattern: v.array(v.array(v.number())),
+            infiniteRays: v.array(v.boolean()),
+            canJump: v.boolean(),
+          })
+        ),
       })
     ),
     art_asset_id: v.optional(v.id('assets')),
@@ -101,33 +129,5 @@ export const duplicate = mutation({
     };
 
     return await ctx.db.insert('piece_types', duplicatedPiece);
-  },
-});
-
-/**
- * Migration function to convert boolean infiniteRays to array format
- * This should be run once to migrate existing pieces
- */
-export const migrateInfiniteRays = mutation({
-  args: {},
-  handler: async ctx => {
-    const pieces = await ctx.db.query('piece_types').collect();
-    let migratedCount = 0;
-
-    for (const piece of pieces) {
-      // Check if this piece has the old boolean format
-      if (typeof piece.movement.infiniteRays === 'boolean') {
-        const newInfiniteRays = Array(8).fill(piece.movement.infiniteRays);
-        await ctx.db.patch(piece._id, {
-          movement: {
-            ...piece.movement,
-            infiniteRays: newInfiniteRays,
-          },
-        });
-        migratedCount++;
-      }
-    }
-
-    return { migratedCount, totalPieces: pieces.length };
   },
 });

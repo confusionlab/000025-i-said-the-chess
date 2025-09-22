@@ -40,13 +40,12 @@ interface MovementPattern {
   pattern: number[][];
   infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
   canJump: boolean;
-  firstMove?: number[][];
-  captureMove?: number[][];
-  // Per-pattern properties stored in metadata
-  firstMoveCanJump?: boolean;
-  firstMoveInfiniteRays?: boolean[];
-  captureMoveCanJump?: boolean;
-  captureMoveInfiniteRays?: boolean[];
+}
+
+interface PieceMovement {
+  baseMovement: MovementPattern;
+  specialFirstMovement?: MovementPattern;
+  specialCaptureMovement?: MovementPattern;
 }
 
 const PieceBuilder: React.FC<PieceBuilderProps> = ({

@@ -5,11 +5,21 @@ export default defineSchema({
   piece_types: defineTable({
     name: v.string(),
     movement: v.object({
-      pattern: v.array(v.array(v.number())), // 5x5 grid pattern
-      infiniteRays: v.array(v.boolean()), // 8-element array for each direction
-      canJump: v.boolean(),
-      firstMove: v.optional(v.array(v.array(v.number()))),
-      captureMove: v.optional(v.array(v.array(v.number()))), // 5x5 grid pattern for captures
+      baseMovement: v.object({
+        pattern: v.array(v.array(v.number())), // 5x5 grid pattern
+        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+        canJump: v.boolean(),
+      }),
+      specialFirstMovement: v.optional(v.object({
+        pattern: v.array(v.array(v.number())), // 5x5 grid pattern
+        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+        canJump: v.boolean(),
+      })),
+      specialCaptureMovement: v.optional(v.object({
+        pattern: v.array(v.array(v.number())), // 5x5 grid pattern
+        infiniteRays: v.array(v.boolean()), // 8-element array for each direction
+        canJump: v.boolean(),
+      })),
     }),
     art_asset_id: v.optional(v.id('assets')),
     effect_triggers: v.array(v.string()),

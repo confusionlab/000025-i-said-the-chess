@@ -70,11 +70,9 @@ export interface PieceRule {
   name: string;
   symbol: string;
   movement: {
-    pattern: number[][]; // 5x5 grid pattern
-    infiniteRays: boolean[]; // 8-element array for each direction: [up, down, left, right, up-left, up-right, down-left, down-right]
-    canJump: boolean;
-    firstMove?: MovementPattern; // Now includes its own canJump and infiniteRays
-    captureMove?: MovementPattern; // Now includes its own canJump and infiniteRays
+    baseMovement: MovementPattern;
+    specialFirstMovement?: MovementPattern;
+    specialCaptureMovement?: MovementPattern;
   };
   isKing: boolean;
   canPromote: boolean;
