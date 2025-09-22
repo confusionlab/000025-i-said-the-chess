@@ -115,7 +115,18 @@ export class EventSystem {
    * @param context - Game context
    */
   async triggerEvent(event: string, context: GameContext): Promise<void> {
-    if (this.isExecuting) {
+    // Allow certain events to execute even when already executing
+    const allowedNestedEvents = [
+      'OnCapture',
+      'OnCaptured',
+      'OnMoveStart',
+      'OnMoveValidated',
+      'OnMoveApplied',
+      'OnMoveComplete',
+      'OnGameEndCheck',
+    ];
+
+    if (this.isExecuting && !allowedNestedEvents.includes(event)) {
       console.warn(
         `Event '${event}' triggered while already executing. Queuing...`
       );
@@ -123,7 +134,10 @@ export class EventSystem {
       return;
     }
 
-    this.isExecuting = true;
+    const wasExecuting = this.isExecuting;
+    if (!wasExecuting) {
+      this.isExecuting = true;
+    }
     const startTime = Date.now();
 
     try {
@@ -162,7 +176,9 @@ export class EventSystem {
         `Event '${event}' completed. Executed ${listeners.length} listeners in ${executionTime}ms`
       );
     } finally {
-      this.isExecuting = false;
+      if (!wasExecuting) {
+        this.isExecuting = false;
+      }
     }
   }
 
