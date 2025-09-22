@@ -109,7 +109,9 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
       for (let col = 0; col < boardSize.cols; col++) {
         const square = coordsToSquare(row, col);
         const x = col * squareSize;
-        const y = row * squareSize;
+        // Flip the visual y position to match chess orientation
+        // Board row 0 (a1) should be at the bottom visually
+        const y = (boardSize.rows - 1 - row) * squareSize;
         const isDark = (row + col) % 2 === 1;
 
         cache.squares.set(square, {
@@ -247,7 +249,12 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
       const relativeY = y - rect.top;
 
       const col = Math.floor(relativeX / squareSize);
-      const row = Math.floor(relativeY / squareSize);
+      const visualRow = Math.floor(relativeY / squareSize);
+
+      // Flip the row to match chess coordinate system
+      // Visual row 0 (top) should be board row (boardSize.rows - 1)
+      // Visual row (boardSize.rows - 1) (bottom) should be board row 0
+      const row = boardSize.rows - 1 - visualRow;
 
       if (
         row >= 0 &&
