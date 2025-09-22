@@ -65,6 +65,8 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
   const pieces = useQuery(api.pieces.list);
   const createBoard = useMutation(api.boards.create);
   const updateBoard = useMutation(api.boards.update);
+  const duplicateBoard = useMutation(api.boards.duplicate);
+  const deleteBoard = useMutation(api.boards.remove);
 
   // Initialize layout ref on mount
   useEffect(() => {
@@ -224,6 +226,40 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
     validateBoard,
   ]);
 
+  // Handle duplicate
+  const handleDuplicate = useCallback(async () => {
+    if (!boardId) return;
+
+    try {
+      await duplicateBoard({ id: boardId });
+      alert('Board duplicated successfully!');
+      onSave?.(); // Refresh the library
+    } catch (error) {
+      console.error('Error duplicating board:', error);
+      alert('Failed to duplicate board. Please try again.');
+    }
+  }, [boardId, duplicateBoard, onSave]);
+
+  // Handle delete
+  const handleDelete = useCallback(async () => {
+    if (!boardId) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${board?.name}"? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteBoard({ id: boardId });
+      alert('Board deleted successfully!');
+      onClose(); // Close the details view
+    } catch (error) {
+      console.error('Error deleting board:', error);
+      alert('Failed to delete board. Please try again.');
+    }
+  }, [boardId, board?.name, deleteBoard, onClose]);
+
   // Get highlighted squares for visual feedback
   const highlightedSquares = React.useMemo(() => {
     const squares: string[] = [];
@@ -287,6 +323,50 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
                 >
                   Play
                 </Button>
+              )}
+              {boardId && (
+                <>
+                  <Button
+                    onClick={handleDuplicate}
+                    variant="link"
+                    className="text-blue-600 hover:text-blue-700"
+                    title="Duplicate board"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      />
+                    </svg>
+                  </Button>
+                  <Button
+                    onClick={handleDelete}
+                    variant="link"
+                    className="text-red-600 hover:text-red-700"
+                    title="Delete board"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                  </Button>
+                </>
               )}
               <Button onClick={() => setIsEditModeState(true)} variant="link">
                 Edit Board
