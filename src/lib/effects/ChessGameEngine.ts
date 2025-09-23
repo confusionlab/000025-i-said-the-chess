@@ -683,7 +683,21 @@ export class ChessGameEngine extends GameEngine {
           params.piece || 'source_piece',
           context
         );
-        const pieceType = params.pieceType;
+
+        // Handle different parameter names for pieceType
+        let pieceType = params.pieceType || params.object;
+
+        // If pieceType is a reference to another piece, resolve it
+        if (
+          pieceType &&
+          typeof pieceType === 'string' &&
+          pieceType.includes('_piece')
+        ) {
+          const referencedPiece = this.getPieceFromContext(pieceType, context);
+          if (referencedPiece) {
+            pieceType = referencedPiece.type;
+          }
+        }
 
         if (!piece) {
           console.warn(
@@ -724,7 +738,21 @@ export class ChessGameEngine extends GameEngine {
           params.piece || 'source_piece',
           context
         );
-        const pieceType = params.pieceType;
+
+        // Handle different parameter names for pieceType
+        let pieceType = params.pieceType || params.object;
+
+        // If pieceType is a reference to another piece, resolve it
+        if (
+          pieceType &&
+          typeof pieceType === 'string' &&
+          pieceType.includes('_piece')
+        ) {
+          const referencedPiece = this.getPieceFromContext(pieceType, context);
+          if (referencedPiece) {
+            pieceType = referencedPiece.type;
+          }
+        }
 
         if (!piece) {
           console.warn(
