@@ -64,6 +64,136 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       boardLayoutLength: board?.layout?.length,
     });
 
+    // Set up debug access to game state
+    if (typeof window !== 'undefined') {
+      (window as any).debugGame = {
+        getGameState: () => {
+          const state = useGameStore.getState();
+          return {
+            gameCoreState: state.gameCoreState,
+            board: state.board,
+            pieces: state.pieces,
+            selectedSquare: state.selectedSquare,
+            legalMoves: state.legalMoves,
+            isGameActive: state.isGameActive,
+          };
+        },
+        getPiecesArray: () => {
+          const state = useGameStore.getState();
+          if (!state.gameCoreState) return null;
+
+          const piecesArray: Array<{
+            square: string;
+            piece: string;
+            color: string;
+            type: string;
+            row: number;
+            col: number;
+            metadata?: any;
+            carriedObjects?: string[];
+            pieceTypeData?: any;
+          }> = [];
+
+          for (
+            let row = 0;
+            row < state.gameCoreState.position.board.length;
+            row++
+          ) {
+            for (
+              let col = 0;
+              col < state.gameCoreState.position.board[row].length;
+              col++
+            ) {
+              const pieceString = state.gameCoreState.position.board[row][col];
+              if (pieceString) {
+                const square = coordsToSquare(row, col);
+                const [color, type] = pieceString.split(':');
+
+                // Get piece type data from the pieces map
+                const pieceTypeData = state.pieces.get(type as any);
+
+                // Extract metadata and carried objects from effects system
+                let metadata: any = undefined;
+                let carriedObjects: string[] = [];
+
+                // Try to get metadata from gameCoreState metadata
+                if (state.gameCoreState.metadata) {
+                  const pieceMetadata = (state.gameCoreState.metadata as any)
+                    .pieces?.[pieceString];
+                  if (pieceMetadata) {
+                    metadata = pieceMetadata;
+                    carriedObjects = pieceMetadata.carriedObjects || [];
+                  }
+                }
+
+                // Try to get carried objects from effects system metadata
+                if (
+                  !metadata &&
+                  (state.gameCoreState as any).metadata?.carriedObjects
+                ) {
+                  const carriedObjectsMap = (state.gameCoreState as any)
+                    .metadata.carriedObjects;
+                  carriedObjects = carriedObjectsMap[pieceString] || [];
+                }
+
+                piecesArray.push({
+                  square,
+                  piece: pieceString,
+                  color: color || 'unknown',
+                  type: type || 'unknown',
+                  row,
+                  col,
+                  metadata,
+                  carriedObjects,
+                  pieceTypeData: pieceTypeData
+                    ? {
+                        id: pieceTypeData.id || pieceTypeData._id,
+                        name: pieceTypeData.name,
+                        isKing: pieceTypeData.is_king,
+                        canPromote: pieceTypeData.can_promote,
+                        effects: pieceTypeData.effects || [],
+                        effectTriggers: pieceTypeData.effect_triggers || [],
+                      }
+                    : undefined,
+                });
+              }
+            }
+          }
+          return piecesArray;
+        },
+        getCapturedPieces: () => {
+          const state = useGameStore.getState();
+          return state.gameCoreState?.capturedPieces || [];
+        },
+        getBoardAsArray: () => {
+          const state = useGameStore.getState();
+          return state.gameCoreState?.position.board || [];
+        },
+        logCurrentState: () => {
+          const state = useGameStore.getState();
+          console.log('=== GAME DEBUG STATE ===');
+          console.log('Game Core State:', state.gameCoreState);
+          console.log('Board:', state.board);
+          console.log('Pieces Map:', state.pieces);
+          console.log('Selected Square:', state.selectedSquare);
+          console.log('Legal Moves:', state.legalMoves);
+          console.log('Is Game Active:', state.isGameActive);
+          console.log('========================');
+        },
+      };
+
+      console.log('🎮 Debug access available! Use window.debugGame methods:');
+      console.log('- window.debugGame.getGameState() - Full game state');
+      console.log(
+        '- window.debugGame.getPiecesArray() - Pieces on board as array'
+      );
+      console.log('- window.debugGame.getCapturedPieces() - Captured pieces');
+      console.log('- window.debugGame.getBoardAsArray() - Raw board array');
+      console.log(
+        '- window.debugGame.logCurrentState() - Log everything to console'
+      );
+    }
+
     if (!board || !pieces || gameCoreState) {
       console.log('Early return:', {
         noBoard: !board,
