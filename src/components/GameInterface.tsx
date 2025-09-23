@@ -350,6 +350,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
             gameCoreState.position,
             pieces || []
           )}
+          pieceMetadata={createPieceMetadataMap(gameCoreState)}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
@@ -445,6 +446,33 @@ function createSquareToPieceTypeMap(
   }
 
   return map;
+}
+
+// Helper function to create piece metadata map for carried objects
+function createPieceMetadataMap(
+  _gameCoreState: any
+): Map<string, { carriedObjects?: string[] }> {
+  const metadataMap = new Map<string, { carriedObjects?: string[] }>();
+
+  // TODO: This is a placeholder implementation
+  // In a real implementation, this would access the effects system's piece metadata
+  // For now, we'll return an empty map, but the structure is ready for integration
+
+  // Example of how this could work with the effects system:
+  // const effectsGameState = getEffectsGameState(gameCoreState);
+  // if (effectsGameState?.pieces) {
+  //   Object.entries(effectsGameState.pieces).forEach(([pieceId, piece]) => {
+  //     if (piece.metadata?.carriedObjects) {
+  //       // Find the square this piece is on
+  //       const square = findSquareForPiece(pieceId, gameCoreState.position);
+  //       if (square) {
+  //         metadataMap.set(square, { carriedObjects: piece.metadata.carriedObjects });
+  //       }
+  //     }
+  //   });
+  // }
+
+  return metadataMap;
 }
 
 export default GameInterface;

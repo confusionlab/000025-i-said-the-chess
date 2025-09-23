@@ -28,6 +28,8 @@ export interface BoardRendererProps {
   position: Record<string, string>;
   // Piece mapping for images
   squareToPieceTypeId?: Map<string, Id<'piece_types'>>;
+  // Piece metadata for carrying objects
+  pieceMetadata?: Map<string, { carriedObjects?: string[] }>;
 
   // Interaction state
   selectedSquare?: string | null;
@@ -71,6 +73,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   boardSize,
   position,
   squareToPieceTypeId,
+  pieceMetadata,
   selectedSquare = null,
   legalMoves = [],
   highlightedSquares = [],
@@ -80,7 +83,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   highlightColor = '#ffff00',
   legalMoveColor = '#00ff00',
   selectionColor = '#ff0000',
-  pieceTinting,
+  pieceTinting, // TODO: Implement piece tinting functionality
   onSquareClick,
   onSquareDoubleTap,
   onSquareLongPress,
@@ -88,6 +91,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   onDragEnd,
   enableAnimations = true,
 }) => {
+  // TODO: Implement piece tinting functionality
+  if (pieceTinting) {
+    console.log('Piece tinting is available but not yet implemented');
+  }
+
   const svgRef = useRef<SVGSVGElement>(null);
 
   const animationFrameRef = useRef<number | undefined>(undefined);
@@ -458,28 +466,68 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               (squareToPieceTypeId?.get(square) as any) ||
               (piece.pieceTypeId as any);
 
+            // Get carried objects for this piece
+            const metadata = pieceMetadata?.get(square);
+            const carriedObjects = metadata?.carriedObjects || [];
+
             // Use PieceImage if we have piece type ID, otherwise fallback to text
             if (pieceTypeId) {
               return (
-                <foreignObject
-                  key={`piece-${square}`}
-                  x={centerX - squareSize * 0.45}
-                  y={centerY - squareSize * 0.45}
-                  width={squareSize * 0.9}
-                  height={squareSize * 0.9}
-                  className={styles['chessPiece']}
-                  data-square={square}
-                  data-piece={pieceTypeId}
-                  style={{
-                    pointerEvents: 'none',
-                    userSelect: 'none',
-                  }}
-                >
-                  <PieceImage
-                    pieceTypeId={pieceTypeId as any}
-                    color={piece.color as 'white' | 'black' | 'neutral'}
-                  />
-                </foreignObject>
+                <g key={`piece-group-${square}`}>
+                  {/* Main piece */}
+                  <foreignObject
+                    key={`piece-${square}`}
+                    x={centerX - squareSize * 0.45}
+                    y={centerY - squareSize * 0.45}
+                    width={squareSize * 0.9}
+                    height={squareSize * 0.9}
+                    className={styles['chessPiece']}
+                    data-square={square}
+                    data-piece={pieceTypeId}
+                    style={{
+                      pointerEvents: 'none',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <PieceImage
+                      pieceTypeId={pieceTypeId as any}
+                      color={piece.color as 'white' | 'black' | 'neutral'}
+                    />
+                  </foreignObject>
+
+                  {/* Carried objects - render on top of the piece */}
+                  {carriedObjects.map((carriedObjectTypeId, index) => {
+                    const carriedObjectTypeIdTyped =
+                      carriedObjectTypeId as Id<'piece_types'>;
+                    const offsetX =
+                      (index % 2) * (squareSize * 0.2) - squareSize * 0.1;
+                    const offsetY =
+                      Math.floor(index / 2) * (squareSize * 0.2) -
+                      squareSize * 0.1;
+
+                    return (
+                      <foreignObject
+                        key={`carried-${square}-${index}`}
+                        x={centerX - squareSize * 0.18 + offsetX}
+                        y={centerY - squareSize * 0.18 + offsetY}
+                        width={squareSize * 0.36}
+                        height={squareSize * 0.36}
+                        className={styles['carriedObject']}
+                        data-square={square}
+                        data-carried-object={carriedObjectTypeId}
+                        style={{
+                          pointerEvents: 'none',
+                          userSelect: 'none',
+                        }}
+                      >
+                        <PieceImage
+                          pieceTypeId={carriedObjectTypeIdTyped}
+                          color={piece.color as 'white' | 'black' | 'neutral'}
+                        />
+                      </foreignObject>
+                    );
+                  })}
+                </g>
               );
             }
 
@@ -487,39 +535,86 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
             const tintingFilter = undefined as string | undefined;
 
             return (
-              <text
-                key={`piece-${square}`}
-                x={centerX}
-                y={centerY}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={squareSize * 0.6}
-                fill={
-                  piece.color === 'white'
-                    ? '#ffffff'
-                    : piece.color === 'black'
-                      ? '#000000'
-                      : '#666666'
-                }
-                stroke={
-                  piece.color === 'white'
-                    ? '#000000'
-                    : piece.color === 'black'
+              <g key={`piece-group-${square}`}>
+                {/* Main piece */}
+                <text
+                  key={`piece-${square}`}
+                  x={centerX}
+                  y={centerY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={squareSize * 0.6}
+                  fill={
+                    piece.color === 'white'
                       ? '#ffffff'
-                      : '#333333'
-                }
-                strokeWidth="0.5"
-                className={styles['chessPiece']}
-                data-square={square}
-                data-piece={pieceTypeId || ''}
-                style={{
-                  pointerEvents: 'none',
-                  userSelect: 'none',
-                  filter: tintingFilter || undefined,
-                }}
-              >
-                {pieceTypeId}
-              </text>
+                      : piece.color === 'black'
+                        ? '#000000'
+                        : '#666666'
+                  }
+                  stroke={
+                    piece.color === 'white'
+                      ? '#000000'
+                      : piece.color === 'black'
+                        ? '#ffffff'
+                        : '#333333'
+                  }
+                  strokeWidth="0.5"
+                  className={styles['chessPiece']}
+                  data-square={square}
+                  data-piece={pieceTypeId || ''}
+                  style={{
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                    filter: tintingFilter || undefined,
+                  }}
+                >
+                  {pieceTypeId}
+                </text>
+
+                {/* Carried objects for text fallback */}
+                {carriedObjects.map((carriedObjectTypeId, index) => {
+                  const offsetX =
+                    (index % 2) * (squareSize * 0.2) - squareSize * 0.1;
+                  const offsetY =
+                    Math.floor(index / 2) * (squareSize * 0.2) -
+                    squareSize * 0.1;
+
+                  return (
+                    <text
+                      key={`carried-${square}-${index}`}
+                      x={centerX + offsetX}
+                      y={centerY + offsetY}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={squareSize * 0.24} // 40% of main piece size
+                      fill={
+                        piece.color === 'white'
+                          ? '#ffffff'
+                          : piece.color === 'black'
+                            ? '#000000'
+                            : '#666666'
+                      }
+                      stroke={
+                        piece.color === 'white'
+                          ? '#000000'
+                          : piece.color === 'black'
+                            ? '#ffffff'
+                            : '#333333'
+                      }
+                      strokeWidth="0.2"
+                      className={styles['carriedObject']}
+                      data-square={square}
+                      data-carried-object={carriedObjectTypeId}
+                      style={{
+                        pointerEvents: 'none',
+                        userSelect: 'none',
+                      }}
+                    >
+                      {carriedObjectTypeId}
+                    </text>
+                  );
+                })}
+              </g>
             );
           })}
         </g>
