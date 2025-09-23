@@ -1127,20 +1127,60 @@ export class ChessGameEngine extends GameEngine {
             ].carriedObjects = [];
           }
 
-          // Transfer carried objects in the store
-          (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
-            toPieceInstanceId
-          ].carriedObjects.push(...carriedObjectsToTransfer);
+          // Check if the store and context are sharing the same array references
+          const storeToCarriedObjects = (
+            gameStore.gameCoreState.metadata as any
+          )['pieceMetadata'][toPieceInstanceId].carriedObjects;
+          const contextToCarriedObjects =
+            context.gameState.metadata['pieceMetadata'][toPieceInstanceId]
+              .carriedObjects;
+          const storeFromCarriedObjects = (
+            gameStore.gameCoreState.metadata as any
+          )['pieceMetadata'][fromPieceInstanceId]?.carriedObjects;
+          const contextFromCarriedObjects =
+            context.gameState.metadata['pieceMetadata'][fromPieceInstanceId]
+              .carriedObjects;
 
-          // Clear carried objects from source piece in the store
+          console.log(
+            '[DEDUP] TransferCarriedObjects: Are store and context the same reference for target?',
+            storeToCarriedObjects === contextToCarriedObjects
+          );
+          console.log(
+            '[DEDUP] TransferCarriedObjects: Are store and context the same reference for source?',
+            storeFromCarriedObjects === contextFromCarriedObjects
+          );
+
+          // Only transfer to store if it's not the same reference as context
+          if (storeToCarriedObjects !== contextToCarriedObjects) {
+            console.log(
+              '[DEDUP] TransferCarriedObjects: Adding to store (different reference)'
+            );
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              toPieceInstanceId
+            ].carriedObjects.push(...carriedObjectsToTransfer);
+          } else {
+            console.log(
+              '[DEDUP] TransferCarriedObjects: Skipping store transfer (same reference as context)'
+            );
+          }
+
+          // Only clear from store if it's not the same reference as context
           if (
             (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
               fromPieceInstanceId
-            ]?.carriedObjects
+            ]?.carriedObjects &&
+            storeFromCarriedObjects !== contextFromCarriedObjects
           ) {
+            console.log(
+              '[DEDUP] TransferCarriedObjects: Clearing from store (different reference)'
+            );
             (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
               fromPieceInstanceId
             ].carriedObjects = [];
+          } else {
+            console.log(
+              '[DEDUP] TransferCarriedObjects: Skipping store clear (same reference as context)'
+            );
           }
 
           // Force a re-render by updating the store
