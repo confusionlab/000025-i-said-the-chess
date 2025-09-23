@@ -214,26 +214,56 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 value={Object.keys(rule.condition)[0]}
                 onChange={e => {
                   const conditionType = e.target.value;
+                  const currentCondition = rule.condition as any;
                   let newCondition: CaptureRestrictionCondition;
 
                   switch (conditionType) {
                     case 'hasCarriedObject':
-                      newCondition = { hasCarriedObject: { pieceTypeId: '' } };
+                      newCondition = {
+                        hasCarriedObject: {
+                          pieceTypeId:
+                            currentCondition.hasCarriedObject?.pieceTypeId ||
+                            currentCondition.hasNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            '',
+                        },
+                      };
                       break;
                     case 'hasNumberOfCarriedObjects':
                       newCondition = {
                         hasNumberOfCarriedObjects: {
-                          pieceTypeId: '',
-                          number: 1,
+                          pieceTypeId:
+                            currentCondition.hasCarriedObject?.pieceTypeId ||
+                            currentCondition.hasNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            '',
+                          number:
+                            currentCondition.hasNumberOfCarriedObjects
+                              ?.number || 1,
                         },
                       };
                       break;
                     case 'hasAnyOfObjects':
-                      newCondition = { hasAnyOfObjects: { pieceTypeIds: [] } };
+                      newCondition = {
+                        hasAnyOfObjects: {
+                          pieceTypeIds:
+                            currentCondition.hasAnyOfObjects?.pieceTypeIds ||
+                            [],
+                        },
+                      };
                       break;
                     case 'lacksCarriedObject':
                       newCondition = {
-                        lacksCarriedObject: { pieceTypeId: '' },
+                        lacksCarriedObject: {
+                          pieceTypeId:
+                            currentCondition.hasCarriedObject?.pieceTypeId ||
+                            currentCondition.hasNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            '',
+                        },
                       };
                       break;
                     default:
@@ -256,12 +286,13 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
 
           {/* Condition-specific inputs */}
           <div className="mt-2">
-            {Object.keys(rule.condition).map(key => {
+            {(() => {
               const condition = rule.condition as any;
+              const conditionType = Object.keys(condition)[0];
 
-              if (key === 'hasCarriedObject') {
+              if (conditionType === 'hasCarriedObject') {
                 return (
-                  <div key={key}>
+                  <div key="hasCarriedObject">
                     <Label className="text-xs">Object Type</Label>
                     <select
                       value={condition.hasCarriedObject.pieceTypeId}
@@ -284,9 +315,12 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 );
               }
 
-              if (key === 'hasNumberOfCarriedObjects') {
+              if (conditionType === 'hasNumberOfCarriedObjects') {
                 return (
-                  <div key={key} className="grid grid-cols-2 gap-2">
+                  <div
+                    key="hasNumberOfCarriedObjects"
+                    className="grid grid-cols-2 gap-2"
+                  >
                     <div>
                       <Label className="text-xs">Object Type</Label>
                       <select
@@ -334,9 +368,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 );
               }
 
-              if (key === 'hasAnyOfObjects') {
+              if (conditionType === 'hasAnyOfObjects') {
                 return (
-                  <div key={key}>
+                  <div key="hasAnyOfObjects">
                     <Label className="text-xs">
                       Object Types (comma-separated)
                     </Label>
@@ -359,9 +393,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 );
               }
 
-              if (key === 'lacksCarriedObject') {
+              if (conditionType === 'lacksCarriedObject') {
                 return (
-                  <div key={key}>
+                  <div key="lacksCarriedObject">
                     <Label className="text-xs">Object Type</Label>
                     <select
                       value={condition.lacksCarriedObject.pieceTypeId}
@@ -385,7 +419,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
               }
 
               return null;
-            })}
+            })()}
           </div>
         </Card>
       ))}
