@@ -5,8 +5,6 @@ import React, { useState, useCallback } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { NavHeader } from './NavHeader';
-import { Button } from './ui/button';
 import PieceViewer from './PieceViewer';
 import PieceBuilder from './PieceBuilder';
 
@@ -23,6 +21,8 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 }) => {
   // Edit mode state - automatically enter edit mode for creation
   const [isEditMode, setIsEditMode] = useState(!pieceId);
+  // Current piece data for saving
+  const [currentPieceData, setCurrentPieceData] = useState<any>(null);
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
@@ -33,41 +33,43 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   const duplicatePiece = useMutation(api.pieces.duplicate);
   const deletePiece = useMutation(api.pieces.remove);
 
-  // Handle save from builder
-  const handleSave = useCallback(
-    async (pieceData: any) => {
-      try {
-        console.log('🔍 [PIECE DETAILS] Saving piece with data:', pieceData);
+  // Handle save
+  const handleSave = useCallback(async () => {
+    if (!currentPieceData) return;
 
-        if (pieceId) {
-          // Editing existing piece
-          await updatePiece({
-            id: pieceId,
-            ...pieceData,
-          });
+    try {
+      console.log(
+        '🔍 [PIECE DETAILS] Saving piece with data:',
+        currentPieceData
+      );
+
+      if (pieceId) {
+        // Editing existing piece
+        await updatePiece({
+          id: pieceId,
+          ...currentPieceData,
+        });
+        setIsEditMode(false);
+      } else {
+        // Creating new piece
+        const newId = await createPiece(currentPieceData);
+
+        // If parent wants to continue editing/viewing the created piece, notify with ID
+        if (onCreated && newId) {
+          onCreated(newId as Id<'piece_types'>);
+          // Switch to view mode for newly created piece
           setIsEditMode(false);
-        } else {
-          // Creating new piece
-          const newId = await createPiece(pieceData);
-
-          // If parent wants to continue editing/viewing the created piece, notify with ID
-          if (onCreated && newId) {
-            onCreated(newId as Id<'piece_types'>);
-            // Switch to view mode for newly created piece
-            setIsEditMode(false);
-            return;
-          }
-
-          // For new piece creation, return to library
-          onClose();
+          return;
         }
-      } catch (error) {
-        console.error('Failed to save piece:', error);
-        alert('Failed to save piece. Please try again.');
+
+        // For new piece creation, return to library
+        onClose();
       }
-    },
-    [pieceId, updatePiece, createPiece, onCreated, onClose]
-  );
+    } catch (error) {
+      console.error('Failed to save piece:', error);
+      alert('Failed to save piece. Please try again.');
+    }
+  }, [pieceId, currentPieceData, updatePiece, createPiece, onCreated, onClose]);
 
   // Handle duplicate
   const handleDuplicate = useCallback(async () => {
@@ -113,97 +115,12 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
   return (
     <div className="">
-      <NavHeader
-        leftButton={
-          isEditMode ? (
-            <Button
-              onClick={() => (pieceId ? setIsEditMode(false) : onClose())}
-              variant="link"
-            >
-              Cancel
-            </Button>
-          ) : (
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg transition-colors"
-              title="Back to pieces library"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-          )
-        }
-        rightButton={
-          isEditMode ? null : (
-            <div className="flex items-center gap-3">
-              {pieceId && (
-                <>
-                  <Button
-                    onClick={handleDuplicate}
-                    variant="link"
-                    className="text-blue-600 hover:text-blue-700"
-                    title="Duplicate piece"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                      />
-                    </svg>
-                  </Button>
-                  <Button
-                    onClick={handleDelete}
-                    variant="link"
-                    className="text-red-600 hover:text-red-700"
-                    title="Delete piece"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
-                  </Button>
-                </>
-              )}
-              <Button onClick={() => setIsEditMode(true)} variant="link">
-                Edit Piece
-              </Button>
-            </div>
-          )
-        }
-      />
-
       {isEditMode ? (
         <PieceBuilder
           piece={piece || undefined}
           availablePieces={allPieces || []}
           availableTags={allTags || []}
+          onDataChange={setCurrentPieceData}
           onSave={handleSave}
           onCancel={() => (pieceId ? setIsEditMode(false) : onClose())}
         />
@@ -213,6 +130,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           onEdit={() => setIsEditMode(true)}
           onDuplicate={handleDuplicate}
           onDelete={handleDelete}
+          onClose={onClose}
         />
       ) : null}
     </div>

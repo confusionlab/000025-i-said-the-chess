@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
+import { NavHeader } from './NavHeader';
 import PiecePropertySection from './PiecePropertySection';
 import PieceNameDisplay from './shared/PieceNameDisplay';
 import PieceImagesDisplay from './shared/PieceImagesDisplay';
@@ -13,6 +14,7 @@ import EffectsSection from './EffectsSection';
 import CaptureRestrictionsSection from './CaptureRestrictionsSection';
 import AssetDrawer from './AssetDrawer';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
+import { Button } from './ui/button';
 
 interface MovementPattern {
   pattern: number[][];
@@ -44,8 +46,9 @@ interface PieceBuilderProps {
   piece?: PieceType; // If provided, we're editing; if not, we're creating
   availablePieces?: PieceType[];
   availableTags?: string[];
-  onSave?: (pieceData: any) => Promise<void>;
   onCancel?: () => void;
+  onSave?: () => void;
+  onDataChange?: (data: any) => void; // Callback to notify parent of data changes
   className?: string;
 }
 
@@ -53,9 +56,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   piece,
   availablePieces = [],
   availableTags = [],
-  onSave,
   onCancel,
-  className = ""
+  onSave,
+  onDataChange,
+  className = '',
 }) => {
   // State for editing
   const [name, setName] = useState('');
@@ -72,7 +76,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   });
   const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
   const [canPromote, setCanPromote] = useState(false);
-  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>([]);
+  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>(
+    []
+  );
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
@@ -219,9 +225,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     return [];
   }, []);
 
-  // Save handler
-  const handleSave = useCallback(async () => {
-    try {
+  // Notify parent of data changes
+  useEffect(() => {
+    if (onDataChange) {
       const metadataToSave = {
         ...(captureBlock && { captureBlock }),
       };
@@ -239,12 +245,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         metadata: metadataToSave,
       };
 
-      if (onSave) {
-        await onSave(pieceData);
-      }
-    } catch (error) {
-      console.error('Failed to save piece:', error);
-      alert('Failed to save piece. Please try again.');
+      onDataChange(pieceData);
     }
   }, [
     name,
@@ -258,19 +259,28 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     tempAssetId,
     captureBlock,
     convertEffectNamesToObjects,
-    onSave,
+    onDataChange,
   ]);
 
   return (
     <div className={className}>
+      <NavHeader
+        leftButton={
+          <Button onClick={onCancel} variant="link">
+            Cancel
+          </Button>
+        }
+        rightButton={
+          <Button onClick={onSave} variant="link">
+            {piece ? 'Save Changes' : 'Create Piece'}
+          </Button>
+        }
+      />
+
       {/* Title and Images */}
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
-        <PieceNameDisplay 
-          name={name} 
-          onChange={setName}
-          isEditing={true}
-        />
-        <PieceImagesDisplay 
+        <PieceNameDisplay name={name} onChange={setName} isEditing={true} />
+        <PieceImagesDisplay
           pieceTypeId={piece?._id || null}
           tempAssetId={tempAssetId}
           isEditing={true}
@@ -304,8 +314,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             newTag={newTag}
             availableTags={availableTagsFiltered}
             showSuggestions={showTagSuggestions}
-            onTagAdd={(tag) => setTags([...tags, tag])}
-            onTagRemove={(index) => setTags(tags.filter((_, i) => i !== index))}
+            onTagAdd={tag => setTags([...tags, tag])}
+            onTagRemove={index => setTags(tags.filter((_, i) => i !== index))}
             onNewTagChange={setNewTag}
             onShowSuggestionsChange={setShowTagSuggestions}
           />
@@ -374,22 +384,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           />
         }
       />
-
-      {/* Action Buttons */}
-      <div className="flex justify-center gap-4 p-8">
-        <button
-          onClick={onCancel}
-          className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-        >
-          {piece ? 'Save Changes' : 'Create Piece'}
-        </button>
-      </div>
 
       {/* Drawers */}
       <AssetDrawer

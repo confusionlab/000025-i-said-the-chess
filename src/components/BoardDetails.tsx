@@ -138,7 +138,11 @@ const BoardDetails: React.FC<BoardDetailsProps> = ({
           )
         }
         rightButton={
-          isEditModeState ? null : (
+          isEditModeState ? (
+            <Button onClick={handleSave} variant="link">
+              Save Changes
+            </Button>
+          ) : (
             <div className="flex items-center gap-3">
               {onPlay && boardId && (
                 <Button

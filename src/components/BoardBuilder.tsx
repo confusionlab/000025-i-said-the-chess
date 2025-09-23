@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
 import BoardNameDisplay from './shared/BoardNameDisplay';
 import BoardSizeDisplay from './shared/BoardSizeDisplay';
 import BoardRendererDisplay from './shared/BoardRendererDisplay';
@@ -37,16 +38,16 @@ interface PieceType {
 interface BoardBuilderProps {
   board?: BoardType; // If provided, we're editing; if not, we're creating
   availablePieces?: PieceType[];
-  onSave?: (boardData: any) => Promise<void>;
   onCancel?: () => void;
+  onDataChange?: (data: any) => void; // Callback to notify parent of data changes
   className?: string;
 }
 
 const BoardBuilder: React.FC<BoardBuilderProps> = ({
   board,
   availablePieces = [],
-  onSave,
   onCancel,
+  onDataChange,
   className = '',
 }) => {
   // State for editing
@@ -165,27 +166,18 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     []
   );
 
-  // Handle save
-  const handleSave = useCallback(async () => {
-    if (!validateBoard()) {
-      return;
-    }
-
-    try {
+  // Notify parent of data changes
+  useEffect(() => {
+    if (onDataChange) {
       const boardData = {
         name: name.trim(),
         size: boardSize,
         layout,
       };
 
-      if (onSave) {
-        await onSave(boardData);
-      }
-    } catch (error) {
-      console.error('Error saving board:', error);
-      alert('Failed to save board. Please try again.');
+      onDataChange(boardData);
     }
-  }, [name, boardSize, layout, onSave, validateBoard]);
+  }, [name, boardSize, layout, onDataChange]);
 
   // Get highlighted squares for visual feedback
   const highlightedSquares = React.useMemo(() => {
@@ -267,21 +259,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex justify-center gap-4 p-8">
-        <button
-          onClick={onCancel}
-          className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-        >
-          {board ? 'Save Changes' : 'Create Board'}
-        </button>
-      </div>
     </div>
   );
 };
