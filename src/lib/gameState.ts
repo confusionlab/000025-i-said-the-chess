@@ -335,7 +335,8 @@ export function getLegalMoves(
   const allLegalMoves = generateLegalMoves(
     position,
     position.currentTurn,
-    rules
+    rules,
+    gameState as any // Cast to GameStateWithMetadata for compatibility
   );
 
   // If fromSquare is specified, filter to only moves from that square

@@ -1,0 +1,509 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Card } from './ui/card';
+import { Badge } from './ui/badge';
+import {
+  CaptureRestrictionRule,
+  CaptureRestrictionCondition,
+  CaptureBlock,
+} from '@/lib/captureRestrictions';
+
+interface CaptureRestrictionsSectionProps {
+  captureBlock?: CaptureBlock;
+  onCaptureBlockChange: (captureBlock: CaptureBlock | undefined) => void;
+  availablePieceTypes: string[];
+}
+
+const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
+  captureBlock,
+  onCaptureBlockChange,
+  availablePieceTypes,
+}) => {
+  const [showAddRule, setShowAddRule] = useState(false);
+  const [newRule, setNewRule] = useState<Partial<CaptureRestrictionRule>>({
+    subject: 'attacker',
+    opponentPieceType: 'all',
+    condition: {
+      hasCarriedObject: { pieceTypeId: '' },
+    },
+  });
+
+  const addRule = () => {
+    if (!newRule.condition || !newRule.subject || !newRule.opponentPieceType) {
+      return;
+    }
+
+    const rule: CaptureRestrictionRule = {
+      condition: newRule.condition as CaptureRestrictionCondition,
+      subject: newRule.subject as 'attacker' | 'defender',
+      opponentPieceType: newRule.opponentPieceType,
+    };
+
+    const updatedCaptureBlock: CaptureBlock = {
+      blockRules: [...(captureBlock?.blockRules || []), rule],
+    };
+
+    onCaptureBlockChange(updatedCaptureBlock);
+    setNewRule({
+      subject: 'attacker',
+      opponentPieceType: 'all',
+      condition: {
+        hasCarriedObject: { pieceTypeId: '' },
+      },
+    });
+    setShowAddRule(false);
+  };
+
+  const removeRule = (index: number) => {
+    if (!captureBlock) return;
+
+    const updatedBlockRules = captureBlock.blockRules.filter(
+      (_, i) => i !== index
+    );
+    const updatedCaptureBlock =
+      updatedBlockRules.length > 0
+        ? { blockRules: updatedBlockRules }
+        : undefined;
+
+    onCaptureBlockChange(updatedCaptureBlock);
+  };
+
+  const updateRuleCondition = (
+    index: number,
+    condition: CaptureRestrictionCondition
+  ) => {
+    if (!captureBlock) return;
+
+    const updatedBlockRules = [...captureBlock.blockRules];
+    updatedBlockRules[index] = { ...updatedBlockRules[index], condition };
+
+    onCaptureBlockChange({ blockRules: updatedBlockRules });
+  };
+
+  const updateRuleSubject = (
+    index: number,
+    subject: 'attacker' | 'defender'
+  ) => {
+    if (!captureBlock) return;
+
+    const updatedBlockRules = [...captureBlock.blockRules];
+    updatedBlockRules[index] = { ...updatedBlockRules[index], subject };
+
+    onCaptureBlockChange({ blockRules: updatedBlockRules });
+  };
+
+  const updateRuleOpponentType = (index: number, opponentPieceType: string) => {
+    if (!captureBlock) return;
+
+    const updatedBlockRules = [...captureBlock.blockRules];
+    updatedBlockRules[index] = {
+      ...updatedBlockRules[index],
+      opponentPieceType,
+    };
+
+    onCaptureBlockChange({ blockRules: updatedBlockRules });
+  };
+
+  const getConditionDescription = (
+    condition: CaptureRestrictionCondition
+  ): string => {
+    if ('hasCarriedObject' in condition) {
+      return `Has ${condition.hasCarriedObject.pieceTypeId}`;
+    }
+    if ('hasNumberOfCarriedObjects' in condition) {
+      return `Has ${condition.hasNumberOfCarriedObjects.number} ${condition.hasNumberOfCarriedObjects.pieceTypeId}`;
+    }
+    if ('hasAnyOfObjects' in condition) {
+      return `Has any of: ${condition.hasAnyOfObjects.pieceTypeIds.join(', ')}`;
+    }
+    if ('lacksCarriedObject' in condition) {
+      return `Lacks ${condition.lacksCarriedObject.pieceTypeId}`;
+    }
+    return 'Unknown condition';
+  };
+
+  const getSubjectDescription = (subject: 'attacker' | 'defender'): string => {
+    return subject === 'attacker' ? 'Attacker' : 'Defender';
+  };
+
+  const getOpponentTypeDescription = (opponentPieceType: string): string => {
+    return opponentPieceType === 'all' ? 'Any piece' : opponentPieceType;
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-medium">Capture Restrictions</h3>
+        <Button
+          onClick={() => setShowAddRule(true)}
+          variant="outline"
+          size="sm"
+        >
+          Add Rule
+        </Button>
+      </div>
+
+      {captureBlock?.blockRules.map((rule, index) => (
+        <Card key={index} className="p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">
+                {getSubjectDescription(rule.subject)}
+              </Badge>
+              <Badge variant="outline">
+                {getOpponentTypeDescription(rule.opponentPieceType)}
+              </Badge>
+            </div>
+            <Button
+              onClick={() => removeRule(index)}
+              variant="ghost"
+              size="sm"
+              className="text-red-600 hover:text-red-700"
+            >
+              Remove
+            </Button>
+          </div>
+
+          <div className="text-sm text-gray-600 mb-3">
+            Block capture when{' '}
+            {getSubjectDescription(rule.subject).toLowerCase()}{' '}
+            {getConditionDescription(rule.condition)}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <Label className="text-xs">Subject</Label>
+              <select
+                value={rule.subject}
+                onChange={e =>
+                  updateRuleSubject(
+                    index,
+                    e.target.value as 'attacker' | 'defender'
+                  )
+                }
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="attacker">Attacker</option>
+                <option value="defender">Defender</option>
+              </select>
+            </div>
+
+            <div>
+              <Label className="text-xs">Opponent Type</Label>
+              <select
+                value={rule.opponentPieceType}
+                onChange={e => updateRuleOpponentType(index, e.target.value)}
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="all">Any piece</option>
+                {availablePieceTypes.map(type => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label className="text-xs">Condition Type</Label>
+              <select
+                value={Object.keys(rule.condition)[0]}
+                onChange={e => {
+                  const conditionType = e.target.value;
+                  let newCondition: CaptureRestrictionCondition;
+
+                  switch (conditionType) {
+                    case 'hasCarriedObject':
+                      newCondition = { hasCarriedObject: { pieceTypeId: '' } };
+                      break;
+                    case 'hasNumberOfCarriedObjects':
+                      newCondition = {
+                        hasNumberOfCarriedObjects: {
+                          pieceTypeId: '',
+                          number: 1,
+                        },
+                      };
+                      break;
+                    case 'hasAnyOfObjects':
+                      newCondition = { hasAnyOfObjects: { pieceTypeIds: [] } };
+                      break;
+                    case 'lacksCarriedObject':
+                      newCondition = {
+                        lacksCarriedObject: { pieceTypeId: '' },
+                      };
+                      break;
+                    default:
+                      return;
+                  }
+
+                  updateRuleCondition(index, newCondition);
+                }}
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="hasCarriedObject">Has Object</option>
+                <option value="hasNumberOfCarriedObjects">
+                  Has Number Of Objects
+                </option>
+                <option value="hasAnyOfObjects">Has Any Of Objects</option>
+                <option value="lacksCarriedObject">Lacks Object</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Condition-specific inputs */}
+          <div className="mt-2">
+            {Object.keys(rule.condition).map(key => {
+              const condition = rule.condition as any;
+
+              if (key === 'hasCarriedObject') {
+                return (
+                  <div key={key}>
+                    <Label className="text-xs">Object Type</Label>
+                    <select
+                      value={condition.hasCarriedObject.pieceTypeId}
+                      onChange={e => {
+                        const newCondition = {
+                          hasCarriedObject: { pieceTypeId: e.target.value },
+                        };
+                        updateRuleCondition(index, newCondition);
+                      }}
+                      className="w-full p-1 border rounded text-sm"
+                    >
+                      <option value="">Select object type</option>
+                      {availablePieceTypes.map(type => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              }
+
+              if (key === 'hasNumberOfCarriedObjects') {
+                return (
+                  <div key={key} className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label className="text-xs">Object Type</Label>
+                      <select
+                        value={condition.hasNumberOfCarriedObjects.pieceTypeId}
+                        onChange={e => {
+                          const newCondition = {
+                            hasNumberOfCarriedObjects: {
+                              pieceTypeId: e.target.value,
+                              number:
+                                condition.hasNumberOfCarriedObjects.number,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="w-full p-1 border rounded text-sm"
+                      >
+                        <option value="">Select object type</option>
+                        {availablePieceTypes.map(type => (
+                          <option key={type} value={type}>
+                            {type}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Number</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={condition.hasNumberOfCarriedObjects.number}
+                        onChange={e => {
+                          const newCondition = {
+                            hasNumberOfCarriedObjects: {
+                              pieceTypeId:
+                                condition.hasNumberOfCarriedObjects.pieceTypeId,
+                              number: parseInt(e.target.value) || 1,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              if (key === 'hasAnyOfObjects') {
+                return (
+                  <div key={key}>
+                    <Label className="text-xs">
+                      Object Types (comma-separated)
+                    </Label>
+                    <Input
+                      value={condition.hasAnyOfObjects.pieceTypeIds.join(', ')}
+                      onChange={e => {
+                        const pieceTypeIds = e.target.value
+                          .split(',')
+                          .map(s => s.trim())
+                          .filter(Boolean);
+                        const newCondition = {
+                          hasAnyOfObjects: { pieceTypeIds },
+                        };
+                        updateRuleCondition(index, newCondition);
+                      }}
+                      placeholder="sword, axe, mace"
+                      className="text-sm"
+                    />
+                  </div>
+                );
+              }
+
+              if (key === 'lacksCarriedObject') {
+                return (
+                  <div key={key}>
+                    <Label className="text-xs">Object Type</Label>
+                    <select
+                      value={condition.lacksCarriedObject.pieceTypeId}
+                      onChange={e => {
+                        const newCondition = {
+                          lacksCarriedObject: { pieceTypeId: e.target.value },
+                        };
+                        updateRuleCondition(index, newCondition);
+                      }}
+                      className="w-full p-1 border rounded text-sm"
+                    >
+                      <option value="">Select object type</option>
+                      {availablePieceTypes.map(type => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              }
+
+              return null;
+            })}
+          </div>
+        </Card>
+      ))}
+
+      {showAddRule && (
+        <Card className="p-4 border-dashed">
+          <h4 className="font-medium mb-3">Add New Rule</h4>
+
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            <div>
+              <Label className="text-xs">Subject</Label>
+              <select
+                value={newRule.subject || 'attacker'}
+                onChange={e =>
+                  setNewRule(prev => ({
+                    ...prev,
+                    subject: e.target.value as 'attacker' | 'defender',
+                  }))
+                }
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="attacker">Attacker</option>
+                <option value="defender">Defender</option>
+              </select>
+            </div>
+
+            <div>
+              <Label className="text-xs">Opponent Type</Label>
+              <select
+                value={newRule.opponentPieceType || 'all'}
+                onChange={e =>
+                  setNewRule(prev => ({
+                    ...prev,
+                    opponentPieceType: e.target.value,
+                  }))
+                }
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="all">Any piece</option>
+                {availablePieceTypes.map(type => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label className="text-xs">Condition Type</Label>
+              <select
+                value={
+                  Object.keys(newRule.condition || {})[0] || 'hasCarriedObject'
+                }
+                onChange={e => {
+                  const conditionType = e.target.value;
+                  let newCondition: CaptureRestrictionCondition;
+
+                  switch (conditionType) {
+                    case 'hasCarriedObject':
+                      newCondition = { hasCarriedObject: { pieceTypeId: '' } };
+                      break;
+                    case 'hasNumberOfCarriedObjects':
+                      newCondition = {
+                        hasNumberOfCarriedObjects: {
+                          pieceTypeId: '',
+                          number: 1,
+                        },
+                      };
+                      break;
+                    case 'hasAnyOfObjects':
+                      newCondition = { hasAnyOfObjects: { pieceTypeIds: [] } };
+                      break;
+                    case 'lacksCarriedObject':
+                      newCondition = {
+                        lacksCarriedObject: { pieceTypeId: '' },
+                      };
+                      break;
+                    default:
+                      return;
+                  }
+
+                  setNewRule(prev => ({ ...prev, condition: newCondition }));
+                }}
+                className="w-full p-1 border rounded text-sm"
+              >
+                <option value="hasCarriedObject">Has Object</option>
+                <option value="hasNumberOfCarriedObjects">
+                  Has Number Of Objects
+                </option>
+                <option value="hasAnyOfObjects">Has Any Of Objects</option>
+                <option value="lacksCarriedObject">Lacks Object</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Button onClick={addRule} size="sm">
+              Add Rule
+            </Button>
+            <Button
+              onClick={() => setShowAddRule(false)}
+              variant="outline"
+              size="sm"
+            >
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {(!captureBlock || captureBlock.blockRules.length === 0) &&
+        !showAddRule && (
+          <div className="text-sm text-gray-500 text-center py-4">
+            No capture restrictions configured
+          </div>
+        )}
+    </div>
+  );
+};
+
+export default CaptureRestrictionsSection;

@@ -12,6 +12,7 @@ import {
   decodePiece,
   getPieceIdentifier,
 } from './serialization';
+import { isCaptureBlocked, GameStateWithMetadata } from './captureRestrictions';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]
@@ -111,7 +112,7 @@ export function validateMove(
   position: Position,
   move: Move,
   rules: GameRules,
-  options?: { evaluateEndState?: boolean }
+  options?: { evaluateEndState?: boolean; gameState?: GameStateWithMetadata }
 ): MoveValidationResult {
   const evaluateEndState = options?.evaluateEndState !== false;
   // Basic validation
@@ -162,6 +163,27 @@ export function validateMove(
     }
   }
 
+  // Check capture restrictions if this is a capture and gameState is provided
+  if (destinationPiece && options?.gameState) {
+    const gameState: GameStateWithMetadata = {
+      position,
+      metadata: options.gameState.metadata,
+    };
+
+    if (
+      isCaptureBlocked(
+        piece,
+        destinationPiece,
+        gameState,
+        rules,
+        move.from,
+        move.to
+      )
+    ) {
+      return { isValid: false, reason: 'Capture blocked by restrictions' };
+    }
+  }
+
   // Validate piece movement pattern
   if (!isValidPieceMovement(position, move, pieceRule)) {
     return { isValid: false, reason: 'Invalid piece movement' };
@@ -197,10 +219,20 @@ export function validateMove(
   );
   const isCheckmateResult =
     opponentCheck.isInCheck &&
-    isCheckmate(newPosition, move.color === 'white' ? 'black' : 'white', rules);
+    isCheckmate(
+      newPosition,
+      move.color === 'white' ? 'black' : 'white',
+      rules,
+      options?.gameState
+    );
   const isStalemateResult =
     !opponentCheck.isInCheck &&
-    isStalemate(newPosition, move.color === 'white' ? 'black' : 'white', rules);
+    isStalemate(
+      newPosition,
+      move.color === 'white' ? 'black' : 'white',
+      rules,
+      options?.gameState
+    );
 
   return {
     isValid: true,
@@ -511,7 +543,8 @@ function canAttackSquare(
 function isCheckmate(
   position: Position,
   color: 'white' | 'black',
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): boolean {
   const checkResult = isInCheck(position, color, rules);
   if (!checkResult.isInCheck) {
@@ -519,7 +552,7 @@ function isCheckmate(
   }
 
   // Check if any legal moves exist
-  const legalMoves = generateLegalMoves(position, color, rules);
+  const legalMoves = generateLegalMoves(position, color, rules, gameState);
   return legalMoves.length === 0;
 }
 
@@ -529,7 +562,8 @@ function isCheckmate(
 function isStalemate(
   position: Position,
   color: 'white' | 'black',
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): boolean {
   const checkResult = isInCheck(position, color, rules);
   if (checkResult.isInCheck) {
@@ -537,7 +571,7 @@ function isStalemate(
   }
 
   // Check if any legal moves exist
-  const legalMoves = generateLegalMoves(position, color, rules);
+  const legalMoves = generateLegalMoves(position, color, rules, gameState);
   return legalMoves.length === 0;
 }
 
@@ -547,7 +581,8 @@ function isStalemate(
 export function generateLegalMoves(
   position: Position,
   color: 'white' | 'black',
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): Move[] {
   const legalMoves: Move[] = [];
 
@@ -579,6 +614,7 @@ export function generateLegalMoves(
 
             const validation = validateMove(position, move, rules, {
               evaluateEndState: false,
+              gameState,
             });
             if (validation.isValid) {
               legalMoves.push(move);

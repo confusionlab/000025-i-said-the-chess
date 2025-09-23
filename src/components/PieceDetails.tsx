@@ -10,6 +10,7 @@ import EffectsSection from './EffectsSection';
 import MovementPattern from './MovementPattern';
 import PieceImage from './PieceImage';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
+import CaptureRestrictionsSection from './CaptureRestrictionsSection';
 import { NavHeader } from './NavHeader';
 import { Button } from './ui/button';
 import PiecePropertySection from './PiecePropertySection';
@@ -66,6 +67,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   const [newTag, setNewTag] = useState('');
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
+  const [captureBlock, setCaptureBlock] = useState<any>(undefined);
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
@@ -255,6 +257,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         setCanPromote(piece.can_promote || false);
         setPromotionOptions(piece.promotion_options || []);
         setTags(piece.tags || []);
+        setCaptureBlock(piece.metadata?.captureBlock || undefined);
       } else {
         // Creating new piece - reset to defaults
         setName('');
@@ -272,6 +275,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         setEffectTriggers([]);
         setCanPromote(false);
         setPromotionOptions([]);
+        setCaptureBlock(undefined);
       }
     }
   }, [isEditMode, piece]);
@@ -292,6 +296,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
           ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
+          metadata: {
+            ...(captureBlock && { captureBlock }),
+          },
         });
       } else {
         // Creating new piece
@@ -305,6 +312,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
           ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
+          metadata: {
+            ...(captureBlock && { captureBlock }),
+          },
         });
 
         // If parent wants to continue editing/viewing the created piece, notify with ID
@@ -924,6 +934,28 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               {piece?.effects && piece.effects.length > 0
                 ? `Active effects: ${piece.effects.map(e => e.name).join(', ')}`
                 : 'No effects configured'}
+            </div>
+          )
+        }
+      />
+
+      {/* Capture Restrictions Section */}
+      <PiecePropertySection
+        sectionTitle="Capture Restrictions"
+        sectionCheckboxes={[]}
+        sectionContent={
+          isEditMode ? (
+            <CaptureRestrictionsSection
+              captureBlock={captureBlock}
+              onCaptureBlockChange={setCaptureBlock}
+              availablePieceTypes={allPieces?.map(p => p.name) || []}
+            />
+          ) : (
+            <div className="text-sm text-gray-600">
+              {piece?.metadata?.captureBlock?.blockRules &&
+              piece.metadata.captureBlock.blockRules.length > 0
+                ? `${piece.metadata.captureBlock.blockRules.length} restriction(s) configured`
+                : 'No capture restrictions configured'}
             </div>
           )
         }

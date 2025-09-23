@@ -1,0 +1,359 @@
+/**
+ * Capture Restrictions System
+ *
+ * A configurable system for blocking or allowing piece captures based on conditions.
+ * Integrates with the existing piece editor and effects system.
+ */
+
+import { Position, decodePiece, squareToCoords } from './serialization';
+
+/**
+ * Condition types for capture restrictions
+ */
+export interface HasCarriedObjectCondition {
+  hasCarriedObject: {
+    pieceTypeId: string;
+  };
+}
+
+export interface HasNumberOfCarriedObjectsCondition {
+  hasNumberOfCarriedObjects: {
+    pieceTypeId: string;
+    number: number;
+  };
+}
+
+export interface HasAnyOfObjectsCondition {
+  hasAnyOfObjects: {
+    pieceTypeIds: string[];
+  };
+}
+
+export interface LacksCarriedObjectCondition {
+  lacksCarriedObject: {
+    pieceTypeId: string;
+  };
+}
+
+export type CaptureRestrictionCondition =
+  | HasCarriedObjectCondition
+  | HasNumberOfCarriedObjectsCondition
+  | HasAnyOfObjectsCondition
+  | LacksCarriedObjectCondition;
+
+/**
+ * Capture restriction rule
+ */
+export interface CaptureRestrictionRule {
+  condition: CaptureRestrictionCondition;
+  subject: 'attacker' | 'defender';
+  opponentPieceType: string; // Use "all" for any piece type
+}
+
+/**
+ * Capture block configuration
+ */
+export interface CaptureBlock {
+  blockRules: CaptureRestrictionRule[];
+}
+
+/**
+ * Piece metadata with capture restrictions
+ */
+export interface PieceMetadata {
+  captureBlock?: CaptureBlock;
+  carriedObjects?: string[]; // Array of pieceTypeIds being carried
+  [key: string]: any;
+}
+
+/**
+ * Game state with piece metadata
+ */
+export interface GameStateWithMetadata {
+  position: Position;
+  metadata?: {
+    pieceMetadata?: Record<string, PieceMetadata>;
+    [key: string]: any;
+  };
+}
+
+/**
+ * Evaluate a condition against a piece's carried objects
+ */
+export function evaluateCondition(
+  condition: CaptureRestrictionCondition,
+  carriedObjects: string[]
+): boolean {
+  if ('hasCarriedObject' in condition) {
+    return carriedObjects.includes(condition.hasCarriedObject.pieceTypeId);
+  }
+
+  if ('hasNumberOfCarriedObjects' in condition) {
+    const count = carriedObjects.filter(
+      id => id === condition.hasNumberOfCarriedObjects.pieceTypeId
+    ).length;
+    return count >= condition.hasNumberOfCarriedObjects.number;
+  }
+
+  if ('hasAnyOfObjects' in condition) {
+    return condition.hasAnyOfObjects.pieceTypeIds.some(id =>
+      carriedObjects.includes(id)
+    );
+  }
+
+  if ('lacksCarriedObject' in condition) {
+    return !carriedObjects.includes(condition.lacksCarriedObject.pieceTypeId);
+  }
+
+  return false;
+}
+
+/**
+ * Get carried objects for a piece
+ */
+export function getCarriedObjects(
+  pieceId: string,
+  gameState: GameStateWithMetadata
+): string[] {
+  const pieceMetadata = gameState.metadata?.pieceMetadata?.[pieceId];
+  return pieceMetadata?.carriedObjects || [];
+}
+
+/**
+ * Get piece instance ID from piece identifier and position
+ */
+export function getPieceInstanceId(piece: string, square?: string): string {
+  const { pieceTypeId, instanceId } = decodePiece(piece);
+  if (instanceId) {
+    return instanceId;
+  }
+
+  // If no instanceId, create one from pieceTypeId and square
+  if (square) {
+    return `${pieceTypeId}-${square}`;
+  }
+
+  // Fallback to just pieceTypeId if no square provided
+  return pieceTypeId;
+}
+
+/**
+ * Check if a capture is blocked by capture restrictions
+ */
+export function isCaptureBlocked(
+  attackerPiece: string,
+  defenderPiece: string,
+  gameState: GameStateWithMetadata,
+  rules: { pieceRules: Map<string, any> },
+  attackerSquare?: string,
+  defenderSquare?: string
+): boolean {
+  const attackerInstanceId = getPieceInstanceId(attackerPiece, attackerSquare);
+  const defenderInstanceId = getPieceInstanceId(defenderPiece, defenderSquare);
+
+  const attackerMetadata =
+    gameState.metadata?.pieceMetadata?.[attackerInstanceId];
+  const defenderMetadata =
+    gameState.metadata?.pieceMetadata?.[defenderInstanceId];
+
+  // Check attacker's capture restrictions
+  if (attackerMetadata?.captureBlock) {
+    const isBlocked = checkCaptureBlockRules(
+      attackerMetadata.captureBlock,
+      attackerPiece,
+      defenderPiece,
+      gameState,
+      rules,
+      'attacker',
+      attackerSquare,
+      defenderSquare
+    );
+    if (isBlocked) return true;
+  }
+
+  // Check defender's capture restrictions
+  if (defenderMetadata?.captureBlock) {
+    const isBlocked = checkCaptureBlockRules(
+      defenderMetadata.captureBlock,
+      attackerPiece,
+      defenderPiece,
+      gameState,
+      rules,
+      'defender',
+      attackerSquare,
+      defenderSquare
+    );
+    if (isBlocked) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Check capture block rules for a piece
+ */
+function checkCaptureBlockRules(
+  captureBlock: CaptureBlock,
+  attackerPiece: string,
+  defenderPiece: string,
+  gameState: GameStateWithMetadata,
+  rules: { pieceRules: Map<string, any> },
+  subject: 'attacker' | 'defender',
+  attackerSquare?: string,
+  defenderSquare?: string
+): boolean {
+  const { pieceTypeId: attackerTypeId } = decodePiece(attackerPiece);
+  const { pieceTypeId: defenderTypeId } = decodePiece(defenderPiece);
+
+  for (const rule of captureBlock.blockRules) {
+    // Check if this rule applies to the opponent piece type
+    if (
+      rule.opponentPieceType !== 'all' &&
+      rule.opponentPieceType !== defenderTypeId
+    ) {
+      continue;
+    }
+
+    // Determine which piece to evaluate the condition against
+    const subjectPiece = subject === 'attacker' ? attackerPiece : defenderPiece;
+    const subjectSquare =
+      subject === 'attacker' ? attackerSquare : defenderSquare;
+    const subjectInstanceId = getPieceInstanceId(subjectPiece, subjectSquare);
+    const carriedObjects = getCarriedObjects(subjectInstanceId, gameState);
+
+    // Evaluate the condition
+    const conditionResult = evaluateCondition(rule.condition, carriedObjects);
+
+    // If condition is true, the capture is blocked
+    if (conditionResult) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Get all capture restrictions for a piece
+ */
+export function getCaptureRestrictions(
+  pieceInstanceId: string,
+  gameState: GameStateWithMetadata
+): CaptureBlock | null {
+  const pieceMetadata = gameState.metadata?.pieceMetadata?.[pieceInstanceId];
+  return pieceMetadata?.captureBlock || null;
+}
+
+/**
+ * Add capture restriction to a piece
+ */
+export function addCaptureRestriction(
+  pieceInstanceId: string,
+  rule: CaptureRestrictionRule,
+  gameState: GameStateWithMetadata
+): GameStateWithMetadata {
+  const newGameState = { ...gameState };
+
+  if (!newGameState.metadata) {
+    newGameState.metadata = {};
+  }
+
+  if (!newGameState.metadata.pieceMetadata) {
+    newGameState.metadata.pieceMetadata = {};
+  }
+
+  if (!newGameState.metadata.pieceMetadata[pieceInstanceId]) {
+    newGameState.metadata.pieceMetadata[pieceInstanceId] = {};
+  }
+
+  if (!newGameState.metadata.pieceMetadata[pieceInstanceId].captureBlock) {
+    newGameState.metadata.pieceMetadata[pieceInstanceId].captureBlock = {
+      blockRules: [],
+    };
+  }
+
+  newGameState.metadata.pieceMetadata[
+    pieceInstanceId
+  ].captureBlock!.blockRules.push(rule);
+
+  return newGameState;
+}
+
+/**
+ * Remove capture restriction from a piece
+ */
+export function removeCaptureRestriction(
+  pieceInstanceId: string,
+  ruleIndex: number,
+  gameState: GameStateWithMetadata
+): GameStateWithMetadata {
+  const newGameState = { ...gameState };
+
+  if (!newGameState.metadata?.pieceMetadata?.[pieceInstanceId]?.captureBlock) {
+    return newGameState;
+  }
+
+  const blockRules =
+    newGameState.metadata.pieceMetadata[pieceInstanceId].captureBlock!
+      .blockRules;
+  if (ruleIndex >= 0 && ruleIndex < blockRules.length) {
+    blockRules.splice(ruleIndex, 1);
+  }
+
+  return newGameState;
+}
+
+/**
+ * Update carried objects for a piece
+ */
+export function updateCarriedObjects(
+  pieceInstanceId: string,
+  carriedObjects: string[],
+  gameState: GameStateWithMetadata
+): GameStateWithMetadata {
+  const newGameState = { ...gameState };
+
+  if (!newGameState.metadata) {
+    newGameState.metadata = {};
+  }
+
+  if (!newGameState.metadata.pieceMetadata) {
+    newGameState.metadata.pieceMetadata = {};
+  }
+
+  if (!newGameState.metadata.pieceMetadata[pieceInstanceId]) {
+    newGameState.metadata.pieceMetadata[pieceInstanceId] = {};
+  }
+
+  newGameState.metadata.pieceMetadata[pieceInstanceId].carriedObjects = [
+    ...carriedObjects,
+  ];
+
+  return newGameState;
+}
+
+/**
+ * Add carried object to a piece
+ */
+export function addCarriedObject(
+  pieceInstanceId: string,
+  objectTypeId: string,
+  gameState: GameStateWithMetadata
+): GameStateWithMetadata {
+  const currentObjects = getCarriedObjects(pieceInstanceId, gameState);
+  const newObjects = [...currentObjects, objectTypeId];
+  return updateCarriedObjects(pieceInstanceId, newObjects, gameState);
+}
+
+/**
+ * Remove carried object from a piece
+ */
+export function removeCarriedObject(
+  pieceInstanceId: string,
+  objectTypeId: string,
+  gameState: GameStateWithMetadata
+): GameStateWithMetadata {
+  const currentObjects = getCarriedObjects(pieceInstanceId, gameState);
+  const newObjects = currentObjects.filter(id => id !== objectTypeId);
+  return updateCarriedObjects(pieceInstanceId, newObjects, gameState);
+}

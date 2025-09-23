@@ -50,7 +50,45 @@ export default defineSchema({
     can_promote: v.optional(v.boolean()),
     promotion_options: v.optional(v.array(v.id('piece_types'))), // Array of piece type IDs this piece can promote to
     tags: v.optional(v.array(v.string())), // Array of tag strings for filtering and categorization
-    metadata: v.optional(v.any()),
+    metadata: v.optional(
+      v.object({
+        captureBlock: v.optional(
+          v.object({
+            blockRules: v.array(
+              v.object({
+                condition: v.union(
+                  v.object({
+                    hasCarriedObject: v.object({
+                      pieceTypeId: v.string(),
+                    }),
+                  }),
+                  v.object({
+                    hasNumberOfCarriedObjects: v.object({
+                      pieceTypeId: v.string(),
+                      number: v.number(),
+                    }),
+                  }),
+                  v.object({
+                    hasAnyOfObjects: v.object({
+                      pieceTypeIds: v.array(v.string()),
+                    }),
+                  }),
+                  v.object({
+                    lacksCarriedObject: v.object({
+                      pieceTypeId: v.string(),
+                    }),
+                  })
+                ),
+                subject: v.union(v.literal('attacker'), v.literal('defender')),
+                opponentPieceType: v.string(),
+              })
+            ),
+          })
+        ),
+        carriedObjects: v.optional(v.array(v.string())),
+        [v.string()]: v.any(),
+      })
+    ),
   })
     .index('by_name', ['name'])
     .index('by_is_king', ['is_king'])
