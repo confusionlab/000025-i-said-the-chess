@@ -86,16 +86,8 @@ export async function handleMakeMoveWithEffects(
     const fromCoords = squareToCoords(move.from);
     const movingPiece = state.position.board[fromCoords.row]?.[fromCoords.col];
 
-    console.log(`[DEBUG] Move analysis: from ${move.from} to ${move.to}`);
-    console.log(`[DEBUG] Destination piece at ${move.to}:`, destinationPiece);
-    console.log(`[DEBUG] Moving piece at ${move.from}:`, movingPiece);
-    console.log(`[DEBUG] Promotion:`, move.promotion);
-
     // Capture destination piece if it exists
     if (destinationPiece) {
-      console.log(
-        `[DEBUG] Destination piece captured: ${destinationPiece} at ${move.to}`
-      );
       capturedPiece = {
         piece: destinationPiece,
         square: move.to,
@@ -106,7 +98,6 @@ export async function handleMakeMoveWithEffects(
 
     // For promotion, also capture the original piece (it's being replaced)
     if (move.promotion && movingPiece && !destinationPiece) {
-      console.log(`[DEBUG] Promotion capture: ${movingPiece} at ${move.from}`);
       capturedPiece = {
         piece: movingPiece,
         square: move.from,
@@ -115,34 +106,24 @@ export async function handleMakeMoveWithEffects(
       };
     }
 
-    console.log(`[DEBUG] Final capturedPiece:`, capturedPiece);
-
     // 6. Trigger OnCapture event if piece was captured
     if (capturedPiece) {
-      console.log(
-        `[DEBUG] Piece captured: ${capturedPiece.piece} at ${capturedPiece.square}`
-      );
-
       // Determine the capturing piece from the source square in the pre-move state
       const capturingSourcePiece = getPieceFromSquare(
         move.from,
         state,
         pieceDefinitions
       );
-      console.log(`[DEBUG] Capturing piece:`, capturingSourcePiece);
 
-      console.log(`[DEBUG] Creating OnCapture context...`);
       const captureContext = mapCaptureToContext(
         capturedPiece,
         capturingSourcePiece,
         state,
         pieceDefinitions
       );
-      console.log(`[DEBUG] Triggering OnCapture event...`);
       await gameEngine.triggerEvent('OnCapture', captureContext);
 
       // 6b. Trigger OnCaptured event for the captured piece
-      console.log(`[DEBUG] Creating OnCaptured context...`);
       const capturedContext = mapCaptureToContext(
         capturedPiece,
         capturingSourcePiece,
@@ -150,9 +131,7 @@ export async function handleMakeMoveWithEffects(
         pieceDefinitions,
         'OnCaptured'
       );
-      console.log(`[DEBUG] Triggering OnCaptured event...`);
       await gameEngine.triggerEvent('OnCaptured', capturedContext);
-      console.log(`[DEBUG] OnCaptured event triggered successfully`);
     }
 
     // 7. Update captured pieces (existing logic)
@@ -330,7 +309,6 @@ export function setupChessGameEngine(): ChessGameEngine {
   const gameEngine = getGameEngine();
 
   // Clear existing listeners to prevent duplicates
-  console.log(`[DEBUG] Clearing existing listeners before setup`);
   gameEngine.removeAllListeners('OnMoveStart');
   gameEngine.removeAllListeners('OnMoveComplete');
   gameEngine.removeAllListeners('OnCapture');
@@ -376,15 +354,8 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveStart effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnMoveStart', context);
         }
       }
@@ -402,15 +373,8 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveComplete effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(
             piece,
             'OnMoveComplete',
@@ -432,9 +396,6 @@ export function setupChessGameEngine(): ChessGameEngine {
       context.sourcePiece.effects &&
       Array.isArray(context.sourcePiece.effects)
     ) {
-      console.log(
-        `[DEBUG] OnCapture: Executing effects for capturing piece: ${context.sourcePiece.name}`
-      );
       await gameEngine.executePieceEffects(
         context.sourcePiece,
         'OnCapture',
@@ -444,29 +405,12 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnCaptured', async context => {
-    console.log(
-      `[DEBUG] OnCaptured listener in gameEngineIntegration triggered!`
-    );
-    console.log(
-      `[DEBUG] Captured: ${context.targetPiece?.name} was captured by ${context.sourcePiece?.name}`
-    );
-    console.log(`[DEBUG] Context details:`, {
-      event: context.event,
-      sourcePiece: context.sourcePiece?.name,
-      targetPiece: context.targetPiece?.name,
-      sourceSquare: context.sourceSquare,
-      targetSquare: context.targetSquare,
-    });
-
     // Execute effects only for the captured piece
     if (
       context.targetPiece &&
       context.targetPiece.effects &&
       Array.isArray(context.targetPiece.effects)
     ) {
-      console.log(
-        `[DEBUG] OnCaptured: Executing effects for captured piece: ${context.targetPiece.name}`
-      );
       await gameEngine.executePieceEffects(
         context.targetPiece,
         'OnCaptured',
@@ -477,25 +421,14 @@ export function setupChessGameEngine(): ChessGameEngine {
 
   // Add listeners for other important events
   gameEngine.addEventListener('OnPromotion', async context => {
-    console.log(
-      `[DEBUG] Promotion: ${context.sourcePiece?.name} promoted to ${context.targetPiece?.name}`
-    );
-
     // Execute effects for all pieces when promotion occurs
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnPromotion effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnPromotion', context);
         }
       }
@@ -503,25 +436,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnTurnStart', async context => {
-    console.log(
-      `[DEBUG] Turn starting for ${context.sourcePiece?.color || 'unknown'}`
-    );
-
     // Execute effects for all pieces when turn starts
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnTurnStart effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnTurnStart', context);
         }
       }
@@ -529,25 +451,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnTurnEnd', async context => {
-    console.log(
-      `[DEBUG] Turn ending for ${context.sourcePiece?.color || 'unknown'}`
-    );
-
     // Execute effects for all pieces when turn ends
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnTurnEnd effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnTurnEnd', context);
         }
       }
@@ -555,23 +466,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnCheck', async context => {
-    console.log(`[DEBUG] Check: ${context.sourcePiece?.name} is in check`);
-
     // Execute effects for all pieces when check occurs
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnCheck effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnCheck', context);
         }
       }
@@ -579,25 +481,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnCheckmate', async context => {
-    console.log(
-      `[DEBUG] Checkmate: ${context.sourcePiece?.name} is checkmated`
-    );
-
     // Execute effects for all pieces when checkmate occurs
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnCheckmate effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnCheckmate', context);
         }
       }
@@ -605,23 +496,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnStalemate', async context => {
-    console.log(`[DEBUG] Stalemate: Game is in stalemate`);
-
     // Execute effects for all pieces when stalemate occurs
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnStalemate effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnStalemate', context);
         }
       }
@@ -629,23 +511,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnGameEnd', async context => {
-    console.log(`[DEBUG] Game ended`);
-
     // Execute effects for all pieces when game ends
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnGameEnd effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnGameEnd', context);
         }
       }
@@ -654,25 +527,14 @@ export function setupChessGameEngine(): ChessGameEngine {
 
   // Add listeners for other events that are triggered but missing listeners
   gameEngine.addEventListener('OnMoveInvalid', async context => {
-    console.log(
-      `[DEBUG] Move invalid: ${context.sourceSquare} to ${context.targetSquare}`
-    );
-
     // Execute effects for all pieces when move is invalid
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveInvalid effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnMoveInvalid', context);
         }
       }
@@ -680,25 +542,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnMoveValidated', async context => {
-    console.log(
-      `[DEBUG] Move validated: ${context.sourceSquare} to ${context.targetSquare}`
-    );
-
     // Execute effects for all pieces when move is validated
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveValidated effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(
             piece,
             'OnMoveValidated',
@@ -710,25 +561,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnMoveApplied', async context => {
-    console.log(
-      `[DEBUG] Move applied: ${context.sourceSquare} to ${context.targetSquare}`
-    );
-
     // Execute effects for all pieces when move is applied
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveApplied effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnMoveApplied', context);
         }
       }
@@ -736,23 +576,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnGameEndCheck', async context => {
-    console.log(`[DEBUG] Game end check`);
-
     // Execute effects for all pieces when game end is checked
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnGameEndCheck effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(
             piece,
             'OnGameEndCheck',
@@ -764,25 +595,14 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnMoveError', async context => {
-    console.log(
-      `[DEBUG] Move error: ${context.sourceSquare} to ${context.targetSquare}`
-    );
-
     // Execute effects for all pieces when move error occurs
     if (context.gameState && context.gameState.pieces) {
       const pieces = Array.isArray(context.gameState.pieces)
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
-      console.log(
-        `[DEBUG] Executing OnMoveError effects for ${pieces.length} pieces`
-      );
-
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
-          console.log(
-            `[DEBUG] Executing effects for piece: ${piece.name} (${piece.effects.length} effects)`
-          );
           await gameEngine.executePieceEffects(piece, 'OnMoveError', context);
         }
       }
@@ -790,17 +610,6 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   // Debug: Log listener counts
-  console.log(`[DEBUG] Setup complete. Listener counts:`);
-  console.log(
-    `[DEBUG] OnMoveStart: ${gameEngine.getListenerCount('OnMoveStart')}`
-  );
-  console.log(
-    `[DEBUG] OnMoveComplete: ${gameEngine.getListenerCount('OnMoveComplete')}`
-  );
-  console.log(`[DEBUG] OnCapture: ${gameEngine.getListenerCount('OnCapture')}`);
-  console.log(
-    `[DEBUG] OnCaptured: ${gameEngine.getListenerCount('OnCaptured')}`
-  );
 
   return gameEngine;
 }

@@ -62,11 +62,7 @@ export class EffectExecutor {
     context: GameContext,
     options: EffectFilterOptions = {}
   ): Promise<EffectExecutionResult[]> {
-    console.log(`[DEBUG] EffectExecutor.executePieceEffects called for piece: ${piece.name}, event: ${event}`);
-    console.log(`[DEBUG] Piece effects:`, piece.effects);
-    
     if (!piece.effects || !Array.isArray(piece.effects)) {
-      console.log(`[DEBUG] No effects found for piece: ${piece.name}`);
       return [];
     }
 
@@ -77,8 +73,6 @@ export class EffectExecutor {
       context,
       options
     );
-    
-    console.log(`[DEBUG] Found ${matchingEffects.length} matching effects for event: ${event}`);
 
     if (matchingEffects.length === 0) {
       return [];
@@ -240,18 +234,11 @@ export class EffectExecutor {
     context: GameContext,
     options: EffectFilterOptions
   ): Effect[] {
-    console.log(`[DEBUG] filterEffects called with event: ${event}, ${effects.length} effects`);
-    
     return effects.filter(effect => {
-      console.log(`[DEBUG] Checking effect: ${effect.name}, trigger event: ${effect.trigger.event}`);
-      
       // Filter by event
       if (effect.trigger.event !== event) {
-        console.log(`[DEBUG] Effect ${effect.name} filtered out - event mismatch: ${effect.trigger.event} !== ${event}`);
         return false;
       }
-      
-      console.log(`[DEBUG] Effect ${effect.name} passed event filter`);
 
       // Filter by piece type
       if (
@@ -509,7 +496,6 @@ export class EffectExecutor {
    */
   clearHistory(): void {
     this.executionHistory = [];
-    console.log('Effect execution history cleared');
   }
 
   /**
@@ -518,7 +504,6 @@ export class EffectExecutor {
    */
   setMaxHistorySize(size: number): void {
     this.maxHistorySize = size;
-    console.log(`Max execution history size set to: ${size}`);
   }
 
   /**
@@ -527,7 +512,6 @@ export class EffectExecutor {
    */
   setMaxExecutionsPerTurn(max: number): void {
     this.maxExecutionsPerTurn = max;
-    console.log(`Max executions per turn set to: ${max}`);
   }
 
   /**

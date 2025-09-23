@@ -68,9 +68,6 @@ export class EventSystem {
     // Sort by priority (higher priority first)
     this.listeners.get(event)!.sort((a, b) => b.priority - a.priority);
 
-    console.log(
-      `Added event listener: ${event} (ID: ${listenerId}, Priority: ${priority})`
-    );
     return listenerId;
   }
 
@@ -88,7 +85,6 @@ export class EventSystem {
 
     if (filteredListeners.length < initialLength) {
       this.listeners.set(event, filteredListeners);
-      console.log(`Removed event listener: ${event} (ID: ${listenerId})`);
       return true;
     }
 
@@ -105,7 +101,6 @@ export class EventSystem {
 
     const count = listeners.length;
     this.listeners.delete(event);
-    console.log(`Removed ${count} listeners for event: ${event}`);
     return count;
   }
 
@@ -115,8 +110,6 @@ export class EventSystem {
    * @param context - Game context
    */
   async triggerEvent(event: string, context: GameContext): Promise<void> {
-    console.log(`[DEBUG] EventSystem.triggerEvent called for event: ${event}`);
-
     // Allow certain events to execute even when already executing
     const allowedNestedEvents = [
       'OnCapture',
@@ -143,26 +136,13 @@ export class EventSystem {
     const startTime = Date.now();
 
     try {
-      console.log(`[DEBUG] Triggering event: ${event}`, {
-        context: this.sanitizeContext(context),
-      });
-
       const listeners = this.listeners.get(event) || [];
-      console.log(
-        `[DEBUG] Found ${listeners.length} listeners for event: ${event}`
-      );
 
       const listenersToRemove: string[] = [];
 
       for (const listenerInfo of listeners) {
         try {
-          console.log(
-            `[DEBUG] Executing listener ${listenerInfo.id} for event: ${event}`
-          );
           await listenerInfo.listener(context);
-          console.log(
-            `[DEBUG] Listener ${listenerInfo.id} completed successfully`
-          );
 
           // Mark for removal if it's a one-time listener
           if (listenerInfo.once) {
@@ -183,10 +163,6 @@ export class EventSystem {
 
       const executionTime = Date.now() - startTime;
       this.recordEvent(event, context, executionTime);
-
-      console.log(
-        `[DEBUG] Event '${event}' completed. Executed ${listeners.length} listeners in ${executionTime}ms`
-      );
     } finally {
       if (!wasExecuting) {
         this.isExecuting = false;
@@ -297,7 +273,6 @@ export class EventSystem {
   clearHistory(): void {
     this.eventHistory = [];
     this.executionTimes = [];
-    console.log('Event history cleared');
   }
 
   /**
@@ -306,7 +281,6 @@ export class EventSystem {
    */
   setMaxHistorySize(size: number): void {
     this.maxHistorySize = size;
-    console.log(`Max history size set to: ${size}`);
   }
 
   /**

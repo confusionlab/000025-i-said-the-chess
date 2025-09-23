@@ -109,9 +109,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
       // If it's the same square and within 100ms, ignore the duplicate call
       if (isSameSquare && timeDiff < 100) {
-        console.log(
-          `[DEBUG] Ignoring duplicate click on ${square} (${timeDiff}ms)`
-        );
         return;
       }
 

@@ -447,9 +447,6 @@ export function isInCheck(
           pieceRule &&
           canAttackSquare(position, pieceSquare, kingSquare, pieceRule, rules)
         ) {
-          console.log(
-            `[LEGAL] Check detected: ${pieceSquare} (${pieceRule.name}) attacks king at ${kingSquare}`
-          );
           checkingPieces.push(pieceSquare);
           checkSquares.push(kingSquare);
         }
@@ -503,9 +500,6 @@ function canAttackSquare(
   );
 
   const result = generatedAttacks.includes(toSquare);
-  console.log(
-    `[LEGAL] canAttackSquare: ${fromSquare}->${toSquare} (${pieceRule.name}), isBlack: ${isBlack}, result: ${result}`
-  );
   return result;
 }
 
@@ -586,13 +580,6 @@ export function generateLegalMoves(
             });
             if (validation.isValid) {
               legalMoves.push(move);
-              console.log(
-                `[LEGAL] Move accepted: ${move.from}->${move.to} (${pieceRule.name})`
-              );
-            } else {
-              console.log(
-                `[LEGAL] Move rejected: ${move.from}->${move.to} (${pieceRule.name}), reason: ${validation.reason}`
-              );
             }
           }
         }
@@ -692,14 +679,6 @@ function generatePieceMoves(
 
   // Combine and deduplicate moves
   const allMoves = new Set([...movementMoves, ...captureMoves]);
-  console.log(`[LEGAL] Piece ${pieceRule.name} at ${fromSquare} (${color}):`, {
-    movementMoves: movementMoves.length,
-    captureMoves: captureMoves.length,
-    totalMoves: allMoves.size,
-    moves: Array.from(allMoves),
-    pattern: movementPattern,
-    isBlack,
-  });
   return Array.from(allMoves);
 }
 
@@ -748,13 +727,6 @@ function generateMovesFromPattern(
         // Then flip again for black so black moves in opposite direction
         if (isBlack) {
           deltaRow = -deltaRow;
-        }
-
-        // Debug logging for pawn movement
-        if (pieceRule.name.toLowerCase().includes('pawn')) {
-          console.log(
-            `[LEGAL] Pawn pattern cell [${row},${col}] -> delta [${originalDeltaRow},${deltaCol}] -> adjusted delta [${deltaRow},${deltaCol}] (isBlack: ${isBlack})`
-          );
         }
 
         // Check if this direction has infinite rays enabled (use original direction)
