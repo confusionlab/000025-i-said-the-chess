@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation } from 'convex/react';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
@@ -171,25 +171,16 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     return movementNormalized;
   }, [piece]);
 
-  // Load existing piece data when entering edit mode, or initialize for creation
-  useEffect(() => {
-    console.log('🔍 [PIECE DETAILS] useEffect running:', {
-      isEditMode,
-      pieceId,
-      piece: !!piece,
-    });
+  // Initialize form state from piece data or defaults
+  const formState = useMemo(() => {
     if (piece) {
-      // Editing existing piece
-      setName(piece.name);
-      setIsKing(piece.is_king);
-      setIsObjectPiece(piece.is_object_piece);
-
+      // Load from existing piece
       const movementData = piece.movement;
+      let normalizedMovement;
 
-      // Handle both old and new schema formats
       if (movementData.baseMovement) {
         // New schema format
-        setMovement({
+        normalizedMovement = {
           baseMovement: {
             pattern: movementData.baseMovement.pattern,
             infiniteRays: Array.isArray(movementData.baseMovement.infiniteRays)
@@ -223,7 +214,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                 canJump: movementData.specialCaptureMovement.canJump,
               }
             : undefined,
-        });
+        };
       } else {
         // Old schema format - migrate to new format
         const infiniteRaysArray = Array.isArray(
@@ -232,7 +223,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           ? (movementData as any).infiniteRays
           : Array(8).fill((movementData as any).infiniteRays);
 
-        setMovement({
+        normalizedMovement = {
           baseMovement: {
             pattern: (movementData as any).pattern,
             infiniteRays: infiniteRaysArray,
@@ -252,40 +243,56 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                 canJump: false,
               }
             : undefined,
-        });
+        };
       }
 
-      setEffectTriggers(piece.effects?.map(e => e.name) || []);
-      setCanPromote(piece.can_promote || false);
-      setPromotionOptions(piece.promotion_options || []);
-      setTags(piece.tags || []);
-
-      console.log('🔍 [PIECE DETAILS] Loading piece metadata:', {
-        pieceMetadata: piece.metadata,
-        captureBlock: piece.metadata?.captureBlock,
-      });
-
-      setCaptureBlock(piece.metadata?.captureBlock || undefined);
-    } else if (!pieceId) {
-      // Creating new piece - reset to defaults
-      setName('');
-      setIsKing(false);
-      setIsObjectPiece(false);
-      setMovement({
-        baseMovement: {
-          pattern: Array(5)
-            .fill(null)
-            .map(() => Array(5).fill(0)),
-          infiniteRays: Array(8).fill(false),
-          canJump: false,
+      return {
+        name: piece.name,
+        isKing: piece.is_king,
+        isObjectPiece: piece.is_object_piece,
+        movement: normalizedMovement,
+        effectTriggers: piece.effects?.map(e => e.name) || [],
+        canPromote: piece.can_promote || false,
+        promotionOptions: piece.promotion_options || [],
+        tags: piece.tags || [],
+        captureBlock: piece.metadata?.captureBlock || undefined,
+      };
+    } else {
+      // Default values for new piece
+      return {
+        name: '',
+        isKing: false,
+        isObjectPiece: false,
+        movement: {
+          baseMovement: {
+            pattern: Array(5)
+              .fill(null)
+              .map(() => Array(5).fill(0)),
+            infiniteRays: Array(8).fill(false),
+            canJump: false,
+          },
         },
-      });
-      setEffectTriggers([]);
-      setCanPromote(false);
-      setPromotionOptions([]);
-      setCaptureBlock(undefined);
+        effectTriggers: [],
+        canPromote: false,
+        promotionOptions: [],
+        tags: [],
+        captureBlock: undefined,
+      };
     }
-  }, [pieceId, piece]);
+  }, [piece]);
+
+  // Initialize state from computed form state
+  useEffect(() => {
+    setName(formState.name);
+    setIsKing(formState.isKing);
+    setIsObjectPiece(formState.isObjectPiece);
+    setMovement(formState.movement);
+    setEffectTriggers(formState.effectTriggers);
+    setCanPromote(formState.canPromote);
+    setPromotionOptions(formState.promotionOptions);
+    setTags(formState.tags);
+    setCaptureBlock(formState.captureBlock);
+  }, [formState]);
 
   // Save handler
   const handleSave = useCallback(async () => {
