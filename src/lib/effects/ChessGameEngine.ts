@@ -910,18 +910,30 @@ export class ChessGameEngine extends GameEngine {
         }
 
         // Get piece instance IDs - use the same logic as context mapper
-        const fromPieceInstanceId = fromPiece.metadata?.['instanceId'] || `${fromPiece.type}-${fromPiece.metadata?.['square'] || 'unknown'}`;
-        const toPieceInstanceId = toPiece.metadata?.['instanceId'] || `${toPiece.type}-${toPiece.metadata?.['square'] || 'unknown'}`;
+        const fromPieceInstanceId =
+          fromPiece.metadata?.['instanceId'] ||
+          `${fromPiece.type}-${fromPiece.metadata?.['square'] || 'unknown'}`;
+        const toPieceInstanceId =
+          toPiece.metadata?.['instanceId'] ||
+          `${toPiece.type}-${toPiece.metadata?.['square'] || 'unknown'}`;
 
         // Debug: Log the piece metadata structure (only if no carried objects found)
-        if (!context.gameState.metadata?.['pieceMetadata']?.[fromPieceInstanceId]?.carriedObjects) {
-          console.log('TransferCarriedObjects Debug - No carried objects found:', {
-            fromPieceInstanceId,
-            toPieceInstanceId,
-            pieceMetadataKeys: Object.keys(context.gameState.metadata?.['pieceMetadata'] || {}),
-            fromPiece: fromPiece.name,
-            toPiece: toPiece.name,
-          });
+        if (
+          !context.gameState.metadata?.['pieceMetadata']?.[fromPieceInstanceId]
+            ?.carriedObjects
+        ) {
+          console.log(
+            'TransferCarriedObjects Debug - No carried objects found:',
+            {
+              fromPieceInstanceId,
+              toPieceInstanceId,
+              pieceMetadataKeys: Object.keys(
+                context.gameState.metadata?.['pieceMetadata'] || {}
+              ),
+              fromPiece: fromPiece.name,
+              toPiece: toPiece.name,
+            }
+          );
         }
 
         // Check if source piece has carried objects
