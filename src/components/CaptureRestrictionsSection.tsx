@@ -47,6 +47,11 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
       blockRules: [...(captureBlock?.blockRules || []), rule],
     };
 
+    console.log('🔍 [CAPTURE RESTRICTIONS UI] Adding rule:', rule);
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS UI] Updated capture block:',
+      updatedCaptureBlock
+    );
     onCaptureBlockChange(updatedCaptureBlock);
     setNewRule({
       subject: 'attacker',
@@ -69,6 +74,11 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
         ? { blockRules: updatedBlockRules }
         : undefined;
 
+    console.log('🔍 [CAPTURE RESTRICTIONS UI] Removing rule at index:', index);
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS UI] Updated capture block:',
+      updatedCaptureBlock
+    );
     onCaptureBlockChange(updatedCaptureBlock);
   };
 

@@ -173,118 +173,119 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
   // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
-    if (isEditMode) {
-      if (piece) {
-        // Editing existing piece
-        setName(piece.name);
-        setIsKing(piece.is_king);
-        setIsObjectPiece(piece.is_object_piece);
+    console.log('🔍 [PIECE DETAILS] useEffect running:', {
+      isEditMode,
+      pieceId,
+      piece: !!piece,
+    });
+    if (piece) {
+      // Editing existing piece
+      setName(piece.name);
+      setIsKing(piece.is_king);
+      setIsObjectPiece(piece.is_object_piece);
 
-        const movementData = piece.movement;
+      const movementData = piece.movement;
 
-        // Handle both old and new schema formats
-        if (movementData.baseMovement) {
-          // New schema format
-          setMovement({
-            baseMovement: {
-              pattern: movementData.baseMovement.pattern,
-              infiniteRays: Array.isArray(
-                movementData.baseMovement.infiniteRays
-              )
-                ? movementData.baseMovement.infiniteRays
-                : Array(8).fill(movementData.baseMovement.infiniteRays),
-              canJump: movementData.baseMovement.canJump,
-            },
-            specialFirstMovement: movementData.specialFirstMovement
-              ? {
-                  pattern: movementData.specialFirstMovement.pattern,
-                  infiniteRays: Array.isArray(
-                    movementData.specialFirstMovement.infiniteRays
-                  )
-                    ? movementData.specialFirstMovement.infiniteRays
-                    : Array(8).fill(
-                        movementData.specialFirstMovement.infiniteRays
-                      ),
-                  canJump: movementData.specialFirstMovement.canJump,
-                }
-              : undefined,
-            specialCaptureMovement: movementData.specialCaptureMovement
-              ? {
-                  pattern: movementData.specialCaptureMovement.pattern,
-                  infiniteRays: Array.isArray(
-                    movementData.specialCaptureMovement.infiniteRays
-                  )
-                    ? movementData.specialCaptureMovement.infiniteRays
-                    : Array(8).fill(
-                        movementData.specialCaptureMovement.infiniteRays
-                      ),
-                  canJump: movementData.specialCaptureMovement.canJump,
-                }
-              : undefined,
-          });
-        } else {
-          // Old schema format - migrate to new format
-          const infiniteRaysArray = Array.isArray(
-            (movementData as any).infiniteRays
-          )
-            ? (movementData as any).infiniteRays
-            : Array(8).fill((movementData as any).infiniteRays);
-
-          setMovement({
-            baseMovement: {
-              pattern: (movementData as any).pattern,
-              infiniteRays: infiniteRaysArray,
-              canJump: (movementData as any).canJump,
-            },
-            specialFirstMovement: (movementData as any).firstMove
-              ? {
-                  pattern: (movementData as any).firstMove,
-                  infiniteRays: Array(8).fill(false),
-                  canJump: false,
-                }
-              : undefined,
-            specialCaptureMovement: (movementData as any).captureMove
-              ? {
-                  pattern: (movementData as any).captureMove,
-                  infiniteRays: Array(8).fill(false),
-                  canJump: false,
-                }
-              : undefined,
-          });
-        }
-
-        setEffectTriggers(piece.effects?.map(e => e.name) || []);
-        setCanPromote(piece.can_promote || false);
-        setPromotionOptions(piece.promotion_options || []);
-        setTags(piece.tags || []);
-
-        console.log('🔍 [PIECE DETAILS] Loading piece metadata:', {
-          pieceMetadata: piece.metadata,
-          captureBlock: piece.metadata?.captureBlock,
-        });
-
-        setCaptureBlock(piece.metadata?.captureBlock || undefined);
-      } else {
-        // Creating new piece - reset to defaults
-        setName('');
-        setIsKing(false);
-        setIsObjectPiece(false);
+      // Handle both old and new schema formats
+      if (movementData.baseMovement) {
+        // New schema format
         setMovement({
           baseMovement: {
-            pattern: Array(5)
-              .fill(null)
-              .map(() => Array(5).fill(0)),
-            infiniteRays: Array(8).fill(false),
-            canJump: false,
+            pattern: movementData.baseMovement.pattern,
+            infiniteRays: Array.isArray(movementData.baseMovement.infiniteRays)
+              ? movementData.baseMovement.infiniteRays
+              : Array(8).fill(movementData.baseMovement.infiniteRays),
+            canJump: movementData.baseMovement.canJump,
           },
+          specialFirstMovement: movementData.specialFirstMovement
+            ? {
+                pattern: movementData.specialFirstMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialFirstMovement.infiniteRays
+                )
+                  ? movementData.specialFirstMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialFirstMovement.infiniteRays
+                    ),
+                canJump: movementData.specialFirstMovement.canJump,
+              }
+            : undefined,
+          specialCaptureMovement: movementData.specialCaptureMovement
+            ? {
+                pattern: movementData.specialCaptureMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialCaptureMovement.infiniteRays
+                )
+                  ? movementData.specialCaptureMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialCaptureMovement.infiniteRays
+                    ),
+                canJump: movementData.specialCaptureMovement.canJump,
+              }
+            : undefined,
         });
-        setEffectTriggers([]);
-        setCanPromote(false);
-        setPromotionOptions([]);
-        setCaptureBlock(undefined);
+      } else {
+        // Old schema format - migrate to new format
+        const infiniteRaysArray = Array.isArray(
+          (movementData as any).infiniteRays
+        )
+          ? (movementData as any).infiniteRays
+          : Array(8).fill((movementData as any).infiniteRays);
+
+        setMovement({
+          baseMovement: {
+            pattern: (movementData as any).pattern,
+            infiniteRays: infiniteRaysArray,
+            canJump: (movementData as any).canJump,
+          },
+          specialFirstMovement: (movementData as any).firstMove
+            ? {
+                pattern: (movementData as any).firstMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+          specialCaptureMovement: (movementData as any).captureMove
+            ? {
+                pattern: (movementData as any).captureMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+        });
       }
+
+      setEffectTriggers(piece.effects?.map(e => e.name) || []);
+      setCanPromote(piece.can_promote || false);
+      setPromotionOptions(piece.promotion_options || []);
+      setTags(piece.tags || []);
+
+      console.log('🔍 [PIECE DETAILS] Loading piece metadata:', {
+        pieceMetadata: piece.metadata,
+        captureBlock: piece.metadata?.captureBlock,
+      });
+
+      setCaptureBlock(piece.metadata?.captureBlock || undefined);
+    } else if (!pieceId) {
+      // Creating new piece - reset to defaults
+      setName('');
+      setIsKing(false);
+      setIsObjectPiece(false);
+      setMovement({
+        baseMovement: {
+          pattern: Array(5)
+            .fill(null)
+            .map(() => Array(5).fill(0)),
+          infiniteRays: Array(8).fill(false),
+          canJump: false,
+        },
+      });
+      setEffectTriggers([]);
+      setCanPromote(false);
+      setPromotionOptions([]);
+      setCaptureBlock(undefined);
     }
-  }, [isEditMode, piece]);
+  }, [pieceId, piece]);
 
   // Save handler
   const handleSave = useCallback(async () => {
@@ -958,7 +959,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           isEditMode ? (
             <CaptureRestrictionsSection
               captureBlock={captureBlock}
-              onCaptureBlockChange={setCaptureBlock}
+              onCaptureBlockChange={newCaptureBlock => {
+                console.log(
+                  '🔍 [PIECE DETAILS] Capture block changed:',
+                  newCaptureBlock
+                );
+                setCaptureBlock(newCaptureBlock);
+              }}
               availablePieceTypes={allPieces?.map(p => p.name) || []}
             />
           ) : (
