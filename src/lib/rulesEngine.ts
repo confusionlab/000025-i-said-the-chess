@@ -396,6 +396,7 @@ function checkPromotion(
 
   const { pieceTypeId } = decodePiece(move.piece);
   const pieceRule = rules.pieceRules.get(pieceTypeId);
+
   if (!pieceRule?.canPromote) {
     return false;
   }
@@ -406,11 +407,12 @@ function checkPromotion(
   const isWhitePiece = pieceColor === 'white' && move.color === 'white';
   const isBlackPiece = pieceColor === 'black' && move.color === 'black';
 
-  if (isWhitePiece && toCoords.row === 0) {
+  // White pieces promote on the 8th rank (row 7), black pieces promote on the 1st rank (row 0)
+  if (isWhitePiece && toCoords.row === rules.boardSize.rows - 1) {
     return true;
   }
 
-  if (isBlackPiece && toCoords.row === rules.boardSize.rows - 1) {
+  if (isBlackPiece && toCoords.row === 0) {
     return true;
   }
 

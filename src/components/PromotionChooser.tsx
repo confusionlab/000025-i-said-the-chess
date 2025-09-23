@@ -6,6 +6,8 @@
 'use client';
 
 import React from 'react';
+import { useQuery } from 'convex/react';
+import { api } from '@/convex/_generated/api';
 import PieceImage from './PieceImage';
 import { Id } from '@/convex/_generated/dataModel';
 
@@ -26,18 +28,12 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
   onCancel,
   pieceNames = {},
 }) => {
-  const defaultPieceNames: Record<string, string> = {
-    Q: 'Queen',
-    R: 'Rook',
-    B: 'Bishop',
-    N: 'Knight',
-  };
+  // Get all pieces to look up promotion options
+  const allPieces = useQuery(api.pieces.list);
 
-  const pieceSymbols: Record<string, string> = {
-    Q: '♕',
-    R: '♖',
-    B: '♗',
-    N: '♘',
+  // Helper function to get piece by ID
+  const getPieceById = (pieceId: string) => {
+    return allPieces?.find(p => p._id === pieceId);
   };
 
   return (
@@ -64,15 +60,13 @@ const PromotionChooser: React.FC<PromotionChooserProps> = ({
                 <PieceImage
                   pieceTypeId={option as Id<'piece_types'>}
                   color="white"
-                  size="small"
-                  fallbackSymbol={pieceSymbols[option] || option}
                 />
               </div>
 
               {/* Piece name */}
               <div className="flex-1 text-left">
                 <div className="text-sm font-medium text-gray-800">
-                  {pieceNames[option] || defaultPieceNames[option] || option}
+                  {getPieceById(option)?.name || pieceNames[option] || option}
                 </div>
               </div>
 

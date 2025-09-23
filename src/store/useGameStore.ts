@@ -219,6 +219,7 @@ export const useGameStore = create<GameState>((set, get) => ({
               symbol => !gameCore.rules.pieceRules.get(symbol)?.isKing
             )
           : []);
+
       set({
         pendingPromotion: {
           square: to,
