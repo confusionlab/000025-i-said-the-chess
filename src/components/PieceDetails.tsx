@@ -88,6 +88,76 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     return [];
   }, []);
 
+  // Normalized movement for view mode (reads directly from piece)
+  const viewMovement = React.useMemo<PieceMovement>(() => {
+    const defaultPattern = Array(5)
+      .fill(null)
+      .map(() => Array(5).fill(0));
+    const toEightBools = (value: boolean | boolean[] | undefined): boolean[] =>
+      Array.isArray(value) ? value : Array(8).fill(!!value);
+
+    if (!piece || !piece.movement) {
+      return {
+        baseMovement: {
+          pattern: defaultPattern,
+          infiniteRays: Array(8).fill(false),
+          canJump: false,
+        },
+      };
+    }
+
+    const m: any = piece.movement;
+    const baseSrc: any = m.baseMovement
+      ? m.baseMovement
+      : m.pattern
+        ? {
+            pattern: m.pattern,
+            infiniteRays: m.infiniteRays,
+            canJump: m.canJump,
+          }
+        : undefined;
+    const firstSrc: any = m.specialFirstMovement
+      ? m.specialFirstMovement
+      : m.firstMove
+        ? { pattern: m.firstMove, infiniteRays: false, canJump: false }
+        : undefined;
+    const captureSrc: any = m.specialCaptureMovement
+      ? m.specialCaptureMovement
+      : m.captureMove
+        ? { pattern: m.captureMove, infiniteRays: false, canJump: false }
+        : undefined;
+
+    const movementNormalized: PieceMovement = {
+      baseMovement: baseSrc?.pattern
+        ? {
+            pattern: baseSrc.pattern,
+            infiniteRays: toEightBools(baseSrc.infiniteRays),
+            canJump: !!baseSrc.canJump,
+          }
+        : {
+            pattern: defaultPattern,
+            infiniteRays: Array(8).fill(false),
+            canJump: false,
+          },
+      specialFirstMovement: firstSrc?.pattern
+        ? {
+            pattern: firstSrc.pattern,
+            infiniteRays: toEightBools(firstSrc.infiniteRays),
+            canJump: !!firstSrc.canJump,
+          }
+        : undefined,
+      specialCaptureMovement: captureSrc?.pattern
+        ? {
+            pattern: captureSrc.pattern,
+            infiniteRays: toEightBools(captureSrc.infiniteRays),
+            canJump: !!captureSrc.canJump,
+          }
+        : undefined,
+    };
+
+    return movementNormalized;
+  }, [piece]);
+
   // Load existing piece data when entering edit mode, or initialize for creation
   useEffect(() => {
     if (isEditMode) {
@@ -486,7 +556,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           <div key="is-king" className="flex items-center gap-2">
             <Checkbox
               id="is-king"
-              checked={isKing}
+              checked={isEditMode ? isKing : (piece?.is_king ?? false)}
               onCheckedChange={checked => setIsKing(checked === true)}
               disabled={!isEditMode}
             />
@@ -495,7 +565,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           <div key="is-object-piece" className="flex items-center gap-2">
             <Checkbox
               id="is-object-piece"
-              checked={isObjectPiece}
+              checked={
+                isEditMode ? isObjectPiece : (piece?.is_object_piece ?? false)
+              }
               onCheckedChange={checked => setIsObjectPiece(checked === true)}
               disabled={!isEditMode}
             />
@@ -642,9 +714,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              {tags.length > 0 ? (
+              {piece?.tags && piece.tags.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
-                  {tags.map((tag, index) => (
+                  {piece!.tags!.map((tag, index) => (
                     <span
                       key={index}
                       className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
@@ -670,7 +742,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             {/* Normal Movement - Always visible */}
             <div>
               <MovementPattern
-                data={movement.baseMovement}
+                data={
+                  isEditMode ? movement.baseMovement : viewMovement.baseMovement
+                }
                 onChange={
                   isEditMode
                     ? data =>
@@ -686,7 +760,15 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
             </div>
 
             {/* First Move - Always visible, conditionally enabled */}
-            <div className={!movement.specialFirstMovement ? 'opacity-50' : ''}>
+            <div
+              className={
+                !(isEditMode
+                  ? movement.specialFirstMovement
+                  : viewMovement.specialFirstMovement)
+                  ? 'opacity-50'
+                  : ''
+              }
+            >
               {isEditMode && (
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Checkbox
@@ -715,13 +797,21 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               )}
               <MovementPattern
                 data={
-                  movement.specialFirstMovement || {
-                    pattern: Array(5)
-                      .fill(null)
-                      .map(() => Array(5).fill(0)),
-                    infiniteRays: Array(8).fill(false),
-                    canJump: false,
-                  }
+                  isEditMode
+                    ? movement.specialFirstMovement || {
+                        pattern: Array(5)
+                          .fill(null)
+                          .map(() => Array(5).fill(0)),
+                        infiniteRays: Array(8).fill(false),
+                        canJump: false,
+                      }
+                    : viewMovement.specialFirstMovement || {
+                        pattern: Array(5)
+                          .fill(null)
+                          .map(() => Array(5).fill(0)),
+                        infiniteRays: Array(8).fill(false),
+                        canJump: false,
+                      }
                 }
                 onChange={
                   isEditMode
@@ -739,7 +829,13 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
             {/* Capture Move - Always visible, conditionally enabled */}
             <div
-              className={!movement.specialCaptureMovement ? 'opacity-50' : ''}
+              className={
+                !(isEditMode
+                  ? movement.specialCaptureMovement
+                  : viewMovement.specialCaptureMovement)
+                  ? 'opacity-50'
+                  : ''
+              }
             >
               {isEditMode && (
                 <div className="flex items-center justify-center gap-2 mb-2">
@@ -769,13 +865,21 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               )}
               <MovementPattern
                 data={
-                  movement.specialCaptureMovement || {
-                    pattern: Array(5)
-                      .fill(null)
-                      .map(() => Array(5).fill(0)),
-                    infiniteRays: Array(8).fill(false),
-                    canJump: false,
-                  }
+                  isEditMode
+                    ? movement.specialCaptureMovement || {
+                        pattern: Array(5)
+                          .fill(null)
+                          .map(() => Array(5).fill(0)),
+                        infiniteRays: Array(8).fill(false),
+                        canJump: false,
+                      }
+                    : viewMovement.specialCaptureMovement || {
+                        pattern: Array(5)
+                          .fill(null)
+                          .map(() => Array(5).fill(0)),
+                        infiniteRays: Array(8).fill(false),
+                        canJump: false,
+                      }
                 }
                 onChange={
                   isEditMode
