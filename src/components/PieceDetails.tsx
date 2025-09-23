@@ -34,37 +34,40 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   const deletePiece = useMutation(api.pieces.remove);
 
   // Handle save from builder
-  const handleSave = useCallback(async (pieceData: any) => {
-    try {
-      console.log('🔍 [PIECE DETAILS] Saving piece with data:', pieceData);
+  const handleSave = useCallback(
+    async (pieceData: any) => {
+      try {
+        console.log('🔍 [PIECE DETAILS] Saving piece with data:', pieceData);
 
-      if (pieceId) {
-        // Editing existing piece
-        await updatePiece({
-          id: pieceId,
-          ...pieceData,
-        });
-        setIsEditMode(false);
-      } else {
-        // Creating new piece
-        const newId = await createPiece(pieceData);
-
-        // If parent wants to continue editing/viewing the created piece, notify with ID
-        if (onCreated && newId) {
-          onCreated(newId as Id<'piece_types'>);
-          // Switch to view mode for newly created piece
+        if (pieceId) {
+          // Editing existing piece
+          await updatePiece({
+            id: pieceId,
+            ...pieceData,
+          });
           setIsEditMode(false);
-          return;
-        }
+        } else {
+          // Creating new piece
+          const newId = await createPiece(pieceData);
 
-        // For new piece creation, return to library
-        onClose();
+          // If parent wants to continue editing/viewing the created piece, notify with ID
+          if (onCreated && newId) {
+            onCreated(newId as Id<'piece_types'>);
+            // Switch to view mode for newly created piece
+            setIsEditMode(false);
+            return;
+          }
+
+          // For new piece creation, return to library
+          onClose();
+        }
+      } catch (error) {
+        console.error('Failed to save piece:', error);
+        alert('Failed to save piece. Please try again.');
       }
-    } catch (error) {
-      console.error('Failed to save piece:', error);
-      alert('Failed to save piece. Please try again.');
-    }
-  }, [pieceId, updatePiece, createPiece, onCreated, onClose]);
+    },
+    [pieceId, updatePiece, createPiece, onCreated, onClose]
+  );
 
   // Handle duplicate
   const handleDuplicate = useCallback(async () => {
