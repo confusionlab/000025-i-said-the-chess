@@ -881,6 +881,155 @@ export class ChessGameEngine extends GameEngine {
         );
       }
     );
+
+    // TransferCarriedObjects command
+    this.registerCommand(
+      'TransferCarriedObjects',
+      async (params: any, context: GameContext) => {
+        const fromPiece = this.getPieceFromContext(
+          params.fromPiece || 'target_piece',
+          context
+        );
+        const toPiece = this.getPieceFromContext(
+          params.toPiece || 'source_piece',
+          context
+        );
+
+        if (!fromPiece) {
+          console.warn(
+            `Source piece not found for transferring carried objects: ${params.fromPiece}`
+          );
+          return;
+        }
+
+        if (!toPiece) {
+          console.warn(
+            `Target piece not found for transferring carried objects: ${params.toPiece}`
+          );
+          return;
+        }
+
+        // Get piece instance IDs - use the same logic as context mapper
+        const fromPieceInstanceId = fromPiece.metadata?.['instanceId'] || `${fromPiece.type}-${fromPiece.metadata?.['square'] || 'unknown'}`;
+        const toPieceInstanceId = toPiece.metadata?.['instanceId'] || `${toPiece.type}-${toPiece.metadata?.['square'] || 'unknown'}`;
+
+        // Debug: Log the piece metadata structure (only if no carried objects found)
+        if (!context.gameState.metadata?.['pieceMetadata']?.[fromPieceInstanceId]?.carriedObjects) {
+          console.log('TransferCarriedObjects Debug - No carried objects found:', {
+            fromPieceInstanceId,
+            toPieceInstanceId,
+            pieceMetadataKeys: Object.keys(context.gameState.metadata?.['pieceMetadata'] || {}),
+            fromPiece: fromPiece.name,
+            toPiece: toPiece.name,
+          });
+        }
+
+        // Check if source piece has carried objects
+        if (
+          !context.gameState.metadata?.['pieceMetadata']?.[fromPieceInstanceId]
+            ?.carriedObjects
+        ) {
+          console.log(
+            `Source piece '${fromPiece.name}' (${fromPieceInstanceId}) has no carried objects to transfer`
+          );
+          return;
+        }
+
+        const carriedObjectsToTransfer = [
+          ...context.gameState.metadata['pieceMetadata'][fromPieceInstanceId]
+            .carriedObjects,
+        ];
+
+        if (carriedObjectsToTransfer.length === 0) {
+          console.log(
+            `Source piece '${fromPiece.name}' (${fromPieceInstanceId}) has no carried objects to transfer`
+          );
+          return;
+        }
+
+        // Initialize target piece metadata if it doesn't exist
+        if (!context.gameState.metadata) {
+          context.gameState.metadata = {};
+        }
+        if (!context.gameState.metadata['pieceMetadata']) {
+          context.gameState.metadata['pieceMetadata'] = {};
+        }
+        if (!context.gameState.metadata['pieceMetadata'][toPieceInstanceId]) {
+          context.gameState.metadata['pieceMetadata'][toPieceInstanceId] = {};
+        }
+        if (
+          !context.gameState.metadata['pieceMetadata'][toPieceInstanceId]
+            .carriedObjects
+        ) {
+          context.gameState.metadata['pieceMetadata'][
+            toPieceInstanceId
+          ].carriedObjects = [];
+        }
+
+        // Transfer all carried objects from source to target
+        context.gameState.metadata['pieceMetadata'][
+          toPieceInstanceId
+        ].carriedObjects.push(...carriedObjectsToTransfer);
+
+        // Clear carried objects from source piece
+        context.gameState.metadata['pieceMetadata'][
+          fromPieceInstanceId
+        ].carriedObjects = [];
+
+        // Update the actual game store
+        const gameStore = useGameStore.getState();
+        if (gameStore.gameCoreState) {
+          // Initialize metadata if it doesn't exist
+          if (!gameStore.gameCoreState.metadata) {
+            gameStore.gameCoreState.metadata = {};
+          }
+          if (!(gameStore.gameCoreState.metadata as any)['pieceMetadata']) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'] = {};
+          }
+          if (
+            !(gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              toPieceInstanceId
+            ]
+          ) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              toPieceInstanceId
+            ] = {};
+          }
+          if (
+            !(gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              toPieceInstanceId
+            ].carriedObjects
+          ) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              toPieceInstanceId
+            ].carriedObjects = [];
+          }
+
+          // Transfer carried objects in the store
+          (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+            toPieceInstanceId
+          ].carriedObjects.push(...carriedObjectsToTransfer);
+
+          // Clear carried objects from source piece in the store
+          if (
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              fromPieceInstanceId
+            ]?.carriedObjects
+          ) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              fromPieceInstanceId
+            ].carriedObjects = [];
+          }
+
+          // Force a re-render by updating the store
+          useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+        }
+
+        console.log(
+          `[Chess] Transferred ${carriedObjectsToTransfer.length} carried objects from '${fromPiece.name}' to '${toPiece.name}': [${carriedObjectsToTransfer.join(', ')}]`
+        );
+      }
+    );
   }
 
   /**

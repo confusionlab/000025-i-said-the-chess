@@ -1,11 +1,12 @@
 # Carrying System Implementation
 
-The carrying system allows pieces to carry objects (represented by pieceTypeIds) in their metadata. This system provides two main commands: `AddCarriedObject` and `RemoveCarriedObject`.
+The carrying system allows pieces to carry objects (represented by pieceTypeIds) in their metadata. This system provides three main commands: `AddCarriedObject`, `RemoveCarriedObject`, and `TransferCarriedObjects`.
 
 ## Features
 
 - **AddCarriedObject**: Adds a pieceTypeId to a piece's carried objects array
 - **RemoveCarriedObject**: Removes the first occurrence of a pieceTypeId from a piece's carried objects array
+- **TransferCarriedObjects**: Transfers all carried objects from one piece to another (automatically used during captures)
 - **Metadata Integration**: Carried objects are stored in the piece's metadata field
 - **Error Handling**: Graceful handling of missing pieces, missing parameters, and invalid operations
 
@@ -80,6 +81,29 @@ The carrying system allows pieces to carry objects (represented by pieceTypeIds)
 }
 ```
 
+### Transfer Carried Objects Effect
+
+```json
+{
+  "id": "transfer_objects",
+  "name": "Transfer Objects",
+  "trigger": {
+    "event": "OnCapture"
+  },
+  "commands": [
+    {
+      "command": "TransferCarriedObjects",
+      "params": {
+        "fromPiece": "target_piece",
+        "toPiece": "source_piece"
+      }
+    }
+  ]
+}
+```
+
+**Note**: The TransferCarriedObjects command is automatically executed during captures, so this effect is optional but can be used for additional logic or custom transfer behavior.
+
 ## Command Parameters
 
 ### AddCarriedObject
@@ -91,6 +115,13 @@ The carrying system allows pieces to carry objects (represented by pieceTypeIds)
 
 - `piece` (optional): The piece to remove the object from. Defaults to "source_piece"
 - `pieceType` (required): The pieceTypeId of the object to remove
+
+### TransferCarriedObjects
+
+- `fromPiece` (optional): The piece to transfer objects from. Defaults to "target_piece"
+- `toPiece` (optional): The piece to transfer objects to. Defaults to "source_piece"
+
+**Note**: This command is automatically executed during captures to transfer all carried objects from the captured piece to the capturing piece.
 
 ## Data Structure
 
@@ -123,6 +154,8 @@ The implementation includes comprehensive tests covering:
 
 - Adding single and multiple objects
 - Removing objects (first occurrence)
+- Transferring all carried objects between pieces
+- Automatic transfer during captures
 - Error handling for all edge cases
 - Integration scenarios with multiple objects of the same type
 

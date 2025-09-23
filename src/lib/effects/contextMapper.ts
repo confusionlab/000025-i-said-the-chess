@@ -132,6 +132,7 @@ export function mapGameState(
       gameStatus: gameState.gameStatus,
       capturedPieces: gameState.capturedPieces,
       carriedObjects: (gameState as any).metadata?.carriedObjects || {},
+      pieceMetadata: (gameState as any).metadata?.pieceMetadata || {},
     },
   };
 }
@@ -232,7 +233,7 @@ export function mapCapturedPieceToPiece(
         moveNumber: capturedPiece.moveNumber,
         carriedObjects:
           (gameState?.metadata?.['pieceMetadata'] as any)?.[
-            instanceId || `${pieceTypeId}-captured`
+            instanceId || `${pieceTypeId}-${capturedPiece.square}`
           ]?.carriedObjects || [],
       },
     };

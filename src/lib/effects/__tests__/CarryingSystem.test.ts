@@ -375,4 +375,180 @@ describe('Carrying System', () => {
       ).toHaveLength(0);
     });
   });
+
+  describe('TransferCarriedObjects command', () => {
+    let sourcePiece: Piece;
+    let targetPiece: Piece;
+    let transferContext: GameContext;
+
+    beforeEach(() => {
+      sourcePiece = {
+        id: 'source-piece',
+        name: 'Source Knight',
+        type: 'knight',
+        color: 'white',
+        metadata: {
+          instanceId: 'source-instance',
+          carriedObjects: ['sword', 'shield', 'potion'],
+        },
+      };
+
+      targetPiece = {
+        id: 'target-piece',
+        name: 'Target Rook',
+        type: 'rook',
+        color: 'black',
+        metadata: {
+          instanceId: 'target-instance',
+          carriedObjects: ['bow'],
+        },
+      };
+
+      transferContext = {
+        gameState: {
+          pieces: [sourcePiece, targetPiece],
+          metadata: {
+            pieceMetadata: {
+              'source-instance': {
+                carriedObjects: ['sword', 'shield', 'potion'],
+              },
+              'target-instance': {
+                carriedObjects: ['bow'],
+              },
+            },
+          },
+        },
+        event: 'OnCapture',
+        sourcePiece: targetPiece, // The capturing piece
+        targetPiece: sourcePiece, // The captured piece
+        sourceSquare: 'e4',
+        targetSquare: 'e4',
+      };
+    });
+
+    it('should transfer all carried objects from source to target piece', async () => {
+      await gameEngine.executeCommand(
+        'TransferCarriedObjects',
+        {
+          fromPiece: 'target_piece', // The captured piece
+          toPiece: 'source_piece', // The capturing piece
+        },
+        transferContext
+      );
+
+      // Check that target piece (capturing piece) now has all objects
+      const targetCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['target-instance']
+          ?.carriedObjects;
+      expect(targetCarriedObjects).toContain('sword');
+      expect(targetCarriedObjects).toContain('shield');
+      expect(targetCarriedObjects).toContain('potion');
+      expect(targetCarriedObjects).toContain('bow'); // Original object should still be there
+      expect(targetCarriedObjects).toHaveLength(4);
+
+      // Check that source piece (captured piece) has no carried objects
+      const sourceCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['source-instance']
+          ?.carriedObjects;
+      expect(sourceCarriedObjects).toHaveLength(0);
+    });
+
+    it('should handle transfer when source piece has no carried objects', async () => {
+      // Clear source piece's carried objects
+      transferContext.gameState.metadata!.pieceMetadata![
+        'source-instance'
+      ].carriedObjects = [];
+
+      await gameEngine.executeCommand(
+        'TransferCarriedObjects',
+        {
+          fromPiece: 'target_piece',
+          toPiece: 'source_piece',
+        },
+        transferContext
+      );
+
+      // Target piece should still have its original objects
+      const targetCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['target-instance']
+          ?.carriedObjects;
+      expect(targetCarriedObjects).toContain('bow');
+      expect(targetCarriedObjects).toHaveLength(1);
+
+      // Source piece should still be empty
+      const sourceCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['source-instance']
+          ?.carriedObjects;
+      expect(sourceCarriedObjects).toHaveLength(0);
+    });
+
+    it('should handle transfer when target piece has no existing carried objects', async () => {
+      // Clear target piece's carried objects
+      transferContext.gameState.metadata!.pieceMetadata![
+        'target-instance'
+      ].carriedObjects = [];
+
+      await gameEngine.executeCommand(
+        'TransferCarriedObjects',
+        {
+          fromPiece: 'target_piece',
+          toPiece: 'source_piece',
+        },
+        transferContext
+      );
+
+      // Target piece should now have all source objects
+      const targetCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['target-instance']
+          ?.carriedObjects;
+      expect(targetCarriedObjects).toContain('sword');
+      expect(targetCarriedObjects).toContain('shield');
+      expect(targetCarriedObjects).toContain('potion');
+      expect(targetCarriedObjects).toHaveLength(3);
+
+      // Source piece should be empty
+      const sourceCarriedObjects =
+        transferContext.gameState.metadata?.pieceMetadata?.['source-instance']
+          ?.carriedObjects;
+      expect(sourceCarriedObjects).toHaveLength(0);
+    });
+
+    it('should warn when source piece is not found', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'TransferCarriedObjects',
+        {
+          fromPiece: 'nonexistent_piece',
+          toPiece: 'source_piece',
+        },
+        transferContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Source piece not found for transferring carried objects: nonexistent_piece'
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should warn when target piece is not found', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'TransferCarriedObjects',
+        {
+          fromPiece: 'target_piece',
+          toPiece: 'nonexistent_piece',
+        },
+        transferContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Target piece not found for transferring carried objects: nonexistent_piece'
+      );
+
+      consoleSpy.mockRestore();
+    });
+  });
 });

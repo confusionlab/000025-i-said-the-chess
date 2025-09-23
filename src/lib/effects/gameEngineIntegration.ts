@@ -452,6 +452,25 @@ export function setupChessGameEngine(): ChessGameEngine {
       `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
     );
 
+    // Transfer carried objects from captured piece to capturing piece
+    if (context.sourcePiece && context.targetPiece) {
+      try {
+        await gameEngine.executeCommand(
+          'TransferCarriedObjects',
+          {
+            fromPiece: 'target_piece', // The captured piece
+            toPiece: 'source_piece', // The capturing piece
+          },
+          context
+        );
+      } catch (error) {
+        console.warn(
+          'Failed to transfer carried objects during capture:',
+          error
+        );
+      }
+    }
+
     // Execute effects only for the capturing piece
     if (
       context.sourcePiece &&
