@@ -148,16 +148,38 @@ export function isCaptureBlocked(
   attackerSquare?: string,
   defenderSquare?: string
 ): boolean {
+  console.log('🔍 [CAPTURE RESTRICTIONS] Checking capture block:', {
+    attackerPiece,
+    defenderPiece,
+    attackerSquare,
+    defenderSquare,
+    gameStateMetadata: gameState.metadata,
+  });
+
   const attackerInstanceId = getPieceInstanceId(attackerPiece, attackerSquare);
   const defenderInstanceId = getPieceInstanceId(defenderPiece, defenderSquare);
+
+  console.log('🔍 [CAPTURE RESTRICTIONS] Instance IDs:', {
+    attackerInstanceId,
+    defenderInstanceId,
+  });
 
   const attackerMetadata =
     gameState.metadata?.pieceMetadata?.[attackerInstanceId];
   const defenderMetadata =
     gameState.metadata?.pieceMetadata?.[defenderInstanceId];
 
+  console.log('🔍 [CAPTURE RESTRICTIONS] Metadata:', {
+    attackerMetadata,
+    defenderMetadata,
+  });
+
   // Check attacker's capture restrictions
   if (attackerMetadata?.captureBlock) {
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS] Checking attacker restrictions:',
+      attackerMetadata.captureBlock
+    );
     const isBlocked = checkCaptureBlockRules(
       attackerMetadata.captureBlock,
       attackerPiece,
@@ -168,11 +190,19 @@ export function isCaptureBlocked(
       attackerSquare,
       defenderSquare
     );
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS] Attacker restrictions result:',
+      isBlocked
+    );
     if (isBlocked) return true;
   }
 
   // Check defender's capture restrictions
   if (defenderMetadata?.captureBlock) {
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS] Checking defender restrictions:',
+      defenderMetadata.captureBlock
+    );
     const isBlocked = checkCaptureBlockRules(
       defenderMetadata.captureBlock,
       attackerPiece,
@@ -183,9 +213,16 @@ export function isCaptureBlocked(
       attackerSquare,
       defenderSquare
     );
+    console.log(
+      '🔍 [CAPTURE RESTRICTIONS] Defender restrictions result:',
+      isBlocked
+    );
     if (isBlocked) return true;
   }
 
+  console.log(
+    '🔍 [CAPTURE RESTRICTIONS] No restrictions found, capture allowed'
+  );
   return false;
 }
 
@@ -205,14 +242,31 @@ function checkCaptureBlockRules(
   const { pieceTypeId: attackerTypeId } = decodePiece(attackerPiece);
   const { pieceTypeId: defenderTypeId } = decodePiece(defenderPiece);
 
+  console.log('🔍 [CAPTURE RESTRICTIONS] Checking rules for', subject, ':', {
+    attackerTypeId,
+    defenderTypeId,
+    rules: captureBlock.blockRules,
+  });
+
   for (const rule of captureBlock.blockRules) {
+    console.log('🔍 [CAPTURE RESTRICTIONS] Evaluating rule:', rule);
+
     // Check if this rule applies to the opponent piece type
     if (
       rule.opponentPieceType !== 'all' &&
       rule.opponentPieceType !== defenderTypeId
     ) {
+      console.log(
+        '🔍 [CAPTURE RESTRICTIONS] Rule does not apply to opponent type:',
+        {
+          ruleOpponentType: rule.opponentPieceType,
+          defenderTypeId,
+        }
+      );
       continue;
     }
+
+    console.log('🔍 [CAPTURE RESTRICTIONS] Rule applies, evaluating condition');
 
     // Determine which piece to evaluate the condition against
     const subjectPiece = subject === 'attacker' ? attackerPiece : defenderPiece;
@@ -221,11 +275,27 @@ function checkCaptureBlockRules(
     const subjectInstanceId = getPieceInstanceId(subjectPiece, subjectSquare);
     const carriedObjects = getCarriedObjects(subjectInstanceId, gameState);
 
+    console.log('🔍 [CAPTURE RESTRICTIONS] Subject details:', {
+      subjectPiece,
+      subjectSquare,
+      subjectInstanceId,
+      carriedObjects,
+    });
+
     // Evaluate the condition
     const conditionResult = evaluateCondition(rule.condition, carriedObjects);
 
+    console.log('🔍 [CAPTURE RESTRICTIONS] Condition evaluation:', {
+      condition: rule.condition,
+      carriedObjects,
+      result: conditionResult,
+    });
+
     // If condition is true, the capture is blocked
     if (conditionResult) {
+      console.log(
+        '🔍 [CAPTURE RESTRICTIONS] Condition is true, blocking capture!'
+      );
       return true;
     }
   }

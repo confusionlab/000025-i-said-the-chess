@@ -4,6 +4,7 @@
  */
 
 import { validateMove, GameRules, isInCheck } from './rulesEngine';
+import { GameStateWithMetadata } from './captureRestrictions';
 import {
   Position,
   Move,
@@ -204,7 +205,17 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   });
 
   // Validate move
-  const validation = validateMove(state.position, move, state.rules);
+  const gameStateWithMetadata = {
+    position: state.position,
+    metadata: state.metadata,
+  };
+
+  console.log('🔍 [GAME CORE] Game state metadata:', state.metadata);
+
+  const validation = validateMove(state.position, move, state.rules, {
+    evaluateEndState: true,
+    gameState: gameStateWithMetadata,
+  });
   if (!validation.isValid) {
     console.log('Move validation failed:', validation);
     return state; // Invalid move, return unchanged state

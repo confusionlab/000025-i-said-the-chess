@@ -165,23 +165,39 @@ export function validateMove(
 
   // Check capture restrictions if this is a capture and gameState is provided
   if (destinationPiece && options?.gameState) {
+    console.log('🔍 [RULES ENGINE] Checking capture restrictions for move:', {
+      from: move.from,
+      to: move.to,
+      attacker: piece,
+      defender: destinationPiece,
+      gameStateMetadata: options.gameState.metadata,
+    });
+
     const gameState: GameStateWithMetadata = {
       position,
       metadata: options.gameState.metadata,
     };
 
-    if (
-      isCaptureBlocked(
-        piece,
-        destinationPiece,
-        gameState,
-        rules,
-        move.from,
-        move.to
-      )
-    ) {
+    const isBlocked = isCaptureBlocked(
+      piece,
+      destinationPiece,
+      gameState,
+      rules,
+      move.from,
+      move.to
+    );
+
+    console.log('🔍 [RULES ENGINE] Capture restriction result:', isBlocked);
+
+    if (isBlocked) {
+      console.log('🔍 [RULES ENGINE] Move blocked by capture restrictions');
       return { isValid: false, reason: 'Capture blocked by restrictions' };
     }
+  } else {
+    console.log('🔍 [RULES ENGINE] Skipping capture restrictions:', {
+      hasDestinationPiece: !!destinationPiece,
+      hasGameState: !!options?.gameState,
+    });
   }
 
   // Validate piece movement pattern
