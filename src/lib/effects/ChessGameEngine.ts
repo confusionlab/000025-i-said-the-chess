@@ -6,6 +6,7 @@
 import { GameEngine } from './GameEngine';
 import { GameContext, Piece, GameState } from './types';
 import { GameCoreState, CapturedPiece } from '../gameCore';
+import { useGameStore } from '../../store/useGameStore';
 import {
   squareToCoords,
   decodePiece,
@@ -744,6 +745,44 @@ export class ChessGameEngine extends GameEngine {
           pieceInstanceId
         ].carriedObjects.push(pieceType);
 
+        // Update the actual game store
+        const gameStore = useGameStore.getState();
+        if (gameStore.gameCoreState) {
+          // Initialize metadata if it doesn't exist
+          if (!gameStore.gameCoreState.metadata) {
+            gameStore.gameCoreState.metadata = {};
+          }
+          if (!(gameStore.gameCoreState.metadata as any)['pieceMetadata']) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'] = {};
+          }
+          if (
+            !(gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              pieceInstanceId
+            ]
+          ) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              pieceInstanceId
+            ] = {};
+          }
+          if (
+            !(gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              pieceInstanceId
+            ].carriedObjects
+          ) {
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              pieceInstanceId
+            ].carriedObjects = [];
+          }
+
+          // Add the carried object to the store
+          (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+            pieceInstanceId
+          ].carriedObjects.push(pieceType);
+
+          // Force a re-render by updating the store
+          useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+        }
+
         console.log(
           `[Chess] Added carried object '${pieceType}' to piece '${piece.name}' (${pieceInstanceId})`
         );
@@ -817,6 +856,25 @@ export class ChessGameEngine extends GameEngine {
 
         // Remove the first occurrence
         carriedObjects.splice(index, 1);
+
+        // Update the actual game store
+        const gameStore = useGameStore.getState();
+        if (
+          gameStore.gameCoreState &&
+          (gameStore.gameCoreState.metadata as any)?.['pieceMetadata']?.[
+            pieceInstanceId
+          ]?.carriedObjects
+        ) {
+          const storeCarriedObjects = (gameStore.gameCoreState.metadata as any)[
+            'pieceMetadata'
+          ][pieceInstanceId].carriedObjects;
+          const storeIndex = storeCarriedObjects.indexOf(pieceType);
+          if (storeIndex !== -1) {
+            storeCarriedObjects.splice(storeIndex, 1);
+            // Force a re-render by updating the store
+            useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+          }
+        }
 
         console.log(
           `[Chess] Removed carried object '${pieceType}' from piece '${piece.name}' (${pieceInstanceId})`

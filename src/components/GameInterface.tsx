@@ -101,10 +101,11 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           ) {
             for (
               let col = 0;
-              col < state.gameCoreState.position.board[row].length;
+              col < (state.gameCoreState.position.board[row]?.length || 0);
               col++
             ) {
-              const pieceString = state.gameCoreState.position.board[row][col];
+              const pieceString =
+                state.gameCoreState.position.board[row]?.[col];
               if (pieceString) {
                 const square = coordsToSquare(row, col);
                 const [color, type] = pieceString.split(':');
@@ -118,15 +119,57 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
                 // Try to get metadata from gameCoreState metadata
                 if (state.gameCoreState.metadata) {
+                  console.log(
+                    '🔍 Game state metadata:',
+                    state.gameCoreState.metadata
+                  );
+
+                  // First try the new pieceMetadata structure
                   const pieceMetadata = (state.gameCoreState.metadata as any)
-                    .pieces?.[pieceString];
+                    .pieceMetadata;
                   if (pieceMetadata) {
-                    metadata = pieceMetadata;
-                    carriedObjects = pieceMetadata.carriedObjects || [];
+                    // Extract instance ID from piece string (format: "color:type:instanceId")
+                    const parts = pieceString.split(':');
+                    const instanceId =
+                      parts.length > 2 ? parts[2] : `${type}-${square}`;
+
+                    console.log('🔍 Debug piece metadata lookup:', {
+                      pieceString,
+                      parts,
+                      instanceId,
+                      pieceMetadataKeys: Object.keys(pieceMetadata),
+                      hasInstanceData: !!pieceMetadata[instanceId || ''],
+                    });
+
+                    const pieceInstanceData = pieceMetadata[instanceId || ''];
+                    if (pieceInstanceData) {
+                      metadata = pieceInstanceData;
+                      carriedObjects = pieceInstanceData.carriedObjects || [];
+                      console.log('✅ Found piece metadata:', {
+                        instanceId,
+                        carriedObjects,
+                      });
+                    } else {
+                      console.log(
+                        '❌ No piece metadata found for instanceId:',
+                        instanceId
+                      );
+                    }
+                  }
+
+                  // Fallback to old structure for backward compatibility
+                  if (!metadata) {
+                    const oldPieceMetadata = (
+                      state.gameCoreState.metadata as any
+                    ).pieces?.[pieceString];
+                    if (oldPieceMetadata) {
+                      metadata = oldPieceMetadata;
+                      carriedObjects = oldPieceMetadata.carriedObjects || [];
+                    }
                   }
                 }
 
-                // Try to get carried objects from effects system metadata
+                // Try to get carried objects from effects system metadata (legacy)
                 if (
                   !metadata &&
                   (state.gameCoreState as any).metadata?.carriedObjects
@@ -147,7 +190,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                   carriedObjects,
                   pieceTypeData: pieceTypeData
                     ? {
-                        id: pieceTypeData.id || pieceTypeData._id,
+                        id: pieceTypeData.id || (pieceTypeData as any)._id,
                         name: pieceTypeData.name,
                         isKing: pieceTypeData.is_king,
                         canPromote: pieceTypeData.can_promote,
