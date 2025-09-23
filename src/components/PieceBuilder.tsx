@@ -1,0 +1,418 @@
+'use client';
+
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
+import PiecePropertySection from './PiecePropertySection';
+import PieceNameDisplay from './shared/PieceNameDisplay';
+import PieceImagesDisplay from './shared/PieceImagesDisplay';
+import PieceCheckbox from './shared/PieceCheckbox';
+import PieceTagsDisplay from './shared/PieceTagsDisplay';
+import PieceMovementDisplay from './shared/PieceMovementDisplay';
+import PiecePromotionDisplay from './shared/PiecePromotionDisplay';
+import EffectsSection from './EffectsSection';
+import CaptureRestrictionsSection from './CaptureRestrictionsSection';
+import AssetDrawer from './AssetDrawer';
+import PiecesLibraryDrawer from './PiecesLibraryDrawer';
+
+interface MovementPattern {
+  pattern: number[][];
+  infiniteRays: boolean[];
+  canJump: boolean;
+}
+
+interface PieceMovement {
+  baseMovement: MovementPattern;
+  specialFirstMovement?: MovementPattern;
+  specialCaptureMovement?: MovementPattern;
+}
+
+interface PieceType {
+  _id: Id<'piece_types'>;
+  name: string;
+  is_king: boolean;
+  is_object_piece: boolean;
+  movement: any;
+  effects?: Array<{ name: string }>;
+  can_promote?: boolean;
+  promotion_options?: Id<'piece_types'>[];
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+  art_asset_id?: Id<'assets'>;
+}
+
+interface PieceBuilderProps {
+  piece?: PieceType; // If provided, we're editing; if not, we're creating
+  availablePieces?: PieceType[];
+  availableTags?: string[];
+  onSave?: (pieceData: any) => Promise<void>;
+  onCancel?: () => void;
+  className?: string;
+}
+
+const PieceBuilder: React.FC<PieceBuilderProps> = ({
+  piece,
+  availablePieces = [],
+  availableTags = [],
+  onSave,
+  onCancel,
+  className = ""
+}) => {
+  // State for editing
+  const [name, setName] = useState('');
+  const [isKing, setIsKing] = useState(false);
+  const [isObjectPiece, setIsObjectPiece] = useState(false);
+  const [movement, setMovement] = useState<PieceMovement>({
+    baseMovement: {
+      pattern: Array(5)
+        .fill(null)
+        .map(() => Array(5).fill(0)),
+      infiniteRays: Array(8).fill(false),
+      canJump: false,
+    },
+  });
+  const [effectTriggers, setEffectTriggers] = useState<string[]>([]);
+  const [canPromote, setCanPromote] = useState(false);
+  const [promotionOptions, setPromotionOptions] = useState<Id<'piece_types'>[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
+  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+  const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
+  const [captureBlock, setCaptureBlock] = useState<any>(undefined);
+  const [showAssetDrawer, setShowAssetDrawer] = useState(false);
+  const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
+
+  // Initialize form state from piece data or defaults
+  const formState = useMemo(() => {
+    if (piece) {
+      // Load from existing piece
+      const movementData = piece.movement;
+      let normalizedMovement;
+
+      if (movementData.baseMovement) {
+        // New schema format
+        normalizedMovement = {
+          baseMovement: {
+            pattern: movementData.baseMovement.pattern,
+            infiniteRays: Array.isArray(movementData.baseMovement.infiniteRays)
+              ? movementData.baseMovement.infiniteRays
+              : Array(8).fill(movementData.baseMovement.infiniteRays),
+            canJump: movementData.baseMovement.canJump,
+          },
+          specialFirstMovement: movementData.specialFirstMovement
+            ? {
+                pattern: movementData.specialFirstMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialFirstMovement.infiniteRays
+                )
+                  ? movementData.specialFirstMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialFirstMovement.infiniteRays
+                    ),
+                canJump: movementData.specialFirstMovement.canJump,
+              }
+            : undefined,
+          specialCaptureMovement: movementData.specialCaptureMovement
+            ? {
+                pattern: movementData.specialCaptureMovement.pattern,
+                infiniteRays: Array.isArray(
+                  movementData.specialCaptureMovement.infiniteRays
+                )
+                  ? movementData.specialCaptureMovement.infiniteRays
+                  : Array(8).fill(
+                      movementData.specialCaptureMovement.infiniteRays
+                    ),
+                canJump: movementData.specialCaptureMovement.canJump,
+              }
+            : undefined,
+        };
+      } else {
+        // Old schema format - migrate to new format
+        const infiniteRaysArray = Array.isArray(
+          (movementData as any).infiniteRays
+        )
+          ? (movementData as any).infiniteRays
+          : Array(8).fill((movementData as any).infiniteRays);
+
+        normalizedMovement = {
+          baseMovement: {
+            pattern: (movementData as any).pattern,
+            infiniteRays: infiniteRaysArray,
+            canJump: (movementData as any).canJump,
+          },
+          specialFirstMovement: (movementData as any).firstMove
+            ? {
+                pattern: (movementData as any).firstMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+          specialCaptureMovement: (movementData as any).captureMove
+            ? {
+                pattern: (movementData as any).captureMove,
+                infiniteRays: Array(8).fill(false),
+                canJump: false,
+              }
+            : undefined,
+        };
+      }
+
+      return {
+        name: piece.name,
+        isKing: piece.is_king,
+        isObjectPiece: piece.is_object_piece,
+        movement: normalizedMovement,
+        effectTriggers: piece.effects?.map(e => e.name) || [],
+        canPromote: piece.can_promote || false,
+        promotionOptions: piece.promotion_options || [],
+        tags: piece.tags || [],
+        captureBlock: piece.metadata?.['captureBlock'] || undefined,
+      };
+    } else {
+      // Default values for new piece
+      return {
+        name: '',
+        isKing: false,
+        isObjectPiece: false,
+        movement: {
+          baseMovement: {
+            pattern: Array(5)
+              .fill(null)
+              .map(() => Array(5).fill(0)),
+            infiniteRays: Array(8).fill(false),
+            canJump: false,
+          },
+        },
+        effectTriggers: [],
+        canPromote: false,
+        promotionOptions: [],
+        tags: [],
+        captureBlock: undefined,
+      };
+    }
+  }, [piece]);
+
+  // Initialize state from computed form state
+  useEffect(() => {
+    setName(formState.name);
+    setIsKing(formState.isKing);
+    setIsObjectPiece(formState.isObjectPiece);
+    setMovement(formState.movement);
+    setEffectTriggers(formState.effectTriggers);
+    setCanPromote(formState.canPromote);
+    setPromotionOptions(formState.promotionOptions);
+    setTags(formState.tags);
+    setCaptureBlock(formState.captureBlock);
+  }, [formState]);
+
+  // Filter available tags based on current input and existing tags
+  const availableTagsFiltered =
+    availableTags?.filter(tag => {
+      const matchesInput =
+        newTag.length === 0 || tag.toLowerCase().includes(newTag.toLowerCase());
+      const notAlreadyAdded = !tags.includes(tag);
+      return matchesInput && notAlreadyAdded;
+    }) || [];
+
+  // Helper function to convert effect names to effect objects
+  const convertEffectNamesToObjects = useCallback((_effectNames: string[]) => {
+    // Effects functionality has been removed - return empty array
+    return [];
+  }, []);
+
+  // Save handler
+  const handleSave = useCallback(async () => {
+    try {
+      const metadataToSave = {
+        ...(captureBlock && { captureBlock }),
+      };
+
+      const pieceData = {
+        name,
+        is_king: isKing,
+        is_object_piece: isObjectPiece,
+        movement,
+        effects: convertEffectNamesToObjects(effectTriggers),
+        can_promote: canPromote,
+        promotion_options: promotionOptions,
+        ...(tags.length > 0 && { tags: tags }),
+        ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
+        metadata: metadataToSave,
+      };
+
+      if (onSave) {
+        await onSave(pieceData);
+      }
+    } catch (error) {
+      console.error('Failed to save piece:', error);
+      alert('Failed to save piece. Please try again.');
+    }
+  }, [
+    name,
+    isKing,
+    isObjectPiece,
+    movement,
+    effectTriggers,
+    canPromote,
+    promotionOptions,
+    tags,
+    tempAssetId,
+    captureBlock,
+    convertEffectNamesToObjects,
+    onSave,
+  ]);
+
+  return (
+    <div className={className}>
+      {/* Title and Images */}
+      <div className="flex flex-col items-center justify-center gap-8 pt-16">
+        <PieceNameDisplay 
+          name={name} 
+          onChange={setName}
+          isEditing={true}
+        />
+        <PieceImagesDisplay 
+          pieceTypeId={piece?._id || null}
+          tempAssetId={tempAssetId}
+          isEditing={true}
+          onEditClick={() => setShowAssetDrawer(true)}
+        />
+      </div>
+
+      {/* Settings Section */}
+      <PiecePropertySection
+        sectionTitle="Settings"
+        sectionCheckboxes={[
+          <PieceCheckbox
+            key="is-king"
+            id="is-king"
+            checked={isKing}
+            label="Is King"
+            onChange={setIsKing}
+          />,
+          <PieceCheckbox
+            key="is-object-piece"
+            id="is-object-piece"
+            checked={isObjectPiece}
+            label="Is Object Piece"
+            onChange={setIsObjectPiece}
+          />,
+        ]}
+        sectionContent={
+          <PieceTagsDisplay
+            tags={tags}
+            isEditing={true}
+            newTag={newTag}
+            availableTags={availableTagsFiltered}
+            showSuggestions={showTagSuggestions}
+            onTagAdd={(tag) => setTags([...tags, tag])}
+            onTagRemove={(index) => setTags(tags.filter((_, i) => i !== index))}
+            onNewTagChange={setNewTag}
+            onShowSuggestionsChange={setShowTagSuggestions}
+          />
+        }
+      />
+
+      {/* Movement Section */}
+      <PiecePropertySection
+        sectionTitle="Movement"
+        sectionCheckboxes={[]}
+        sectionContent={
+          <PieceMovementDisplay
+            movement={movement}
+            isEditing={true}
+            onMovementChange={setMovement}
+          />
+        }
+      />
+
+      {/* Effects Section */}
+      <PiecePropertySection
+        sectionTitle="Effects"
+        sectionCheckboxes={[]}
+        sectionContent={
+          <EffectsSection
+            selectedEffects={effectTriggers}
+            onEffectsChange={setEffectTriggers}
+          />
+        }
+      />
+
+      {/* Capture Restrictions Section */}
+      <PiecePropertySection
+        sectionTitle="Capture Restrictions"
+        sectionCheckboxes={[]}
+        sectionContent={
+          <CaptureRestrictionsSection
+            captureBlock={captureBlock}
+            onCaptureBlockChange={setCaptureBlock}
+            availablePieceTypes={availablePieces?.map(p => p.name) || []}
+          />
+        }
+      />
+
+      {/* Promotion Section */}
+      <PiecePropertySection
+        sectionTitle="Promotion"
+        sectionCheckboxes={[
+          <PieceCheckbox
+            key="can-promote"
+            id="can-promote"
+            checked={canPromote}
+            label="Can Promote"
+            onChange={setCanPromote}
+          />,
+        ]}
+        sectionContent={
+          <PiecePromotionDisplay
+            canPromote={canPromote}
+            promotionOptions={promotionOptions}
+            isEditing={true}
+            onCanPromoteChange={setCanPromote}
+            onPromotionOptionsChange={setPromotionOptions}
+            onShowPromotionDrawer={() => setShowPromotionDrawer(true)}
+            availablePieces={availablePieces}
+          />
+        }
+      />
+
+      {/* Action Buttons */}
+      <div className="flex justify-center gap-4 p-8">
+        <button
+          onClick={onCancel}
+          className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+        >
+          {piece ? 'Save Changes' : 'Create Piece'}
+        </button>
+      </div>
+
+      {/* Drawers */}
+      <AssetDrawer
+        open={showAssetDrawer}
+        onClose={() => setShowAssetDrawer(false)}
+        onAssetSelect={async assetId => {
+          console.log('Asset selected:', assetId);
+          setTempAssetId(assetId);
+          setShowAssetDrawer(false);
+        }}
+        selectedAssetId={piece?.art_asset_id ?? tempAssetId}
+      />
+
+      <PiecesLibraryDrawer
+        isOpen={showPromotionDrawer}
+        onClose={() => setShowPromotionDrawer(false)}
+        selectedPieces={promotionOptions}
+        onSelectionChange={setPromotionOptions}
+        title="Select Promotion Options"
+        description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
+      />
+    </div>
+  );
+};
+
+export default PieceBuilder;
