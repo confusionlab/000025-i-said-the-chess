@@ -75,6 +75,7 @@ interface GameState {
   legalMoves: string[];
   gameMessage: string;
   isGameActive: boolean;
+  isEditMode: boolean;
   pendingPromotion: {
     square: string;
     piece: string;
@@ -97,6 +98,7 @@ interface GameState {
   setGameMessage: (message: string) => void;
   setPendingPromotion: (promotion: GameState['pendingPromotion']) => void;
   promotePiece: (pieceType: string) => void;
+  setEditMode: (editMode: boolean) => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -107,6 +109,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   legalMoves: [],
   gameMessage: '',
   isGameActive: false,
+  isEditMode: false,
   pendingPromotion: null,
   originalMove: null,
 
@@ -189,11 +192,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const { pieceTypeId, color: pieceColor } = decodePiece(piece);
 
+    // Only allow moves for white or black pieces
+    if (pieceColor !== 'white' && pieceColor !== 'black') {
+      console.log('Cannot make move with neutral piece');
+      return;
+    }
+
     const move: Move = {
       from,
       to,
       piece: piece, // Use the full piece identifier with instance ID
-      color: pieceColor,
+      color: pieceColor as 'white' | 'black',
       moveNumber: gameCore.position.moveNumber,
       notation: `${pieceTypeId}${from}-${to}`,
     };
@@ -382,6 +391,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       originalMove: null,
     });
   },
+
+  setEditMode: editMode => {
+    set({ isEditMode: editMode });
+  },
 }));
 
 // Helper functions
@@ -463,84 +476,97 @@ function buildRulesFromBoard(
     // Debug: log the piece structure to understand what we're working with
     console.log(`Processing piece ${piece.name} (${key}):`, {
       movement: piece.movement,
-      hasBaseMovement: !!piece.movement?.baseMovement,
       hasPattern: !!piece.movement?.pattern,
       movementKeys: Object.keys(piece.movement || {}),
     });
 
-    // Handle both old and new piece data structures
-    let movementData;
+    // Build movement data with compatibility for both old and new schemas
+    const movement: any = (piece as any).movement || {};
 
-    if (piece.movement?.baseMovement) {
-      // New structure with baseMovement
+    // Helper to normalize infiniteRays to a boolean[8]
+    const toEightBools = (
+      value: boolean | boolean[] | undefined
+    ): boolean[] => {
+      if (Array.isArray(value)) return value as boolean[];
+      return new Array(8).fill(!!value);
+    };
+
+    // Determine base movement source
+    const baseSrc: any = movement.baseMovement
+      ? movement.baseMovement
+      : movement.pattern
+        ? {
+            pattern: movement.pattern,
+            infiniteRays: movement.infiniteRays,
+            canJump: movement.canJump,
+          }
+        : undefined;
+
+    // Determine first move source
+    const firstSrc: any = movement.specialFirstMovement
+      ? movement.specialFirstMovement
+      : movement.firstMove
+        ? {
+            pattern: movement.firstMove,
+            // If legacy firstMove exists without metadata, default to non-ray, non-jump
+            infiniteRays: false,
+            canJump: false,
+          }
+        : undefined;
+
+    // Determine capture movement source
+    const captureSrc: any = movement.specialCaptureMovement
+      ? movement.specialCaptureMovement
+      : movement.captureMove
+        ? {
+            pattern: movement.captureMove,
+            infiniteRays: false,
+            canJump: false,
+          }
+        : undefined;
+
+    let movementData;
+    if (baseSrc?.pattern) {
       movementData = {
         baseMovement: {
-          pattern: piece.movement.baseMovement.pattern,
-          infiniteRays: Array.isArray(piece.movement.baseMovement.infiniteRays)
-            ? piece.movement.baseMovement.infiniteRays
-            : new Array(8).fill(
-                piece.movement.baseMovement.infiniteRays || false
-              ),
-          canJump: piece.movement.baseMovement.canJump,
+          pattern: baseSrc.pattern,
+          infiniteRays: toEightBools(baseSrc.infiniteRays),
+          canJump: !!baseSrc.canJump,
         },
-        specialFirstMovement: piece.movement.specialFirstMovement
+        specialFirstMovement: firstSrc?.pattern
           ? {
-              pattern: piece.movement.specialFirstMovement.pattern,
-              infiniteRays: Array.isArray(
-                piece.movement.specialFirstMovement.infiniteRays
-              )
-                ? piece.movement.specialFirstMovement.infiniteRays
-                : new Array(8).fill(
-                    piece.movement.specialFirstMovement.infiniteRays || false
-                  ),
-              canJump: piece.movement.specialFirstMovement.canJump,
+              pattern: firstSrc.pattern,
+              infiniteRays: toEightBools(firstSrc.infiniteRays),
+              canJump: !!firstSrc.canJump,
             }
           : undefined,
-        specialCaptureMovement: piece.movement.specialCaptureMovement
+        specialCaptureMovement: captureSrc?.pattern
           ? {
-              pattern: piece.movement.specialCaptureMovement.pattern,
-              infiniteRays: Array.isArray(
-                piece.movement.specialCaptureMovement.infiniteRays
-              )
-                ? piece.movement.specialCaptureMovement.infiniteRays
-                : new Array(8).fill(
-                    piece.movement.specialCaptureMovement.infiniteRays || false
-                  ),
-              canJump: piece.movement.specialCaptureMovement.canJump,
+              pattern: captureSrc.pattern,
+              infiniteRays: toEightBools(captureSrc.infiniteRays),
+              canJump: !!captureSrc.canJump,
             }
           : undefined,
       };
     } else {
-      // Old structure - convert to new structure
+      // Fallback default (immobile piece) to avoid crashes
       console.warn(
-        `Piece ${piece.name} has old movement structure, converting...`
+        `Piece ${piece.name} (${key}) has no recognizable movement; using fallback.`
       );
       movementData = {
         baseMovement: {
-          pattern: piece.movement.pattern,
-          infiniteRays: Array.isArray(piece.movement.infiniteRays)
-            ? piece.movement.infiniteRays
-            : new Array(8).fill(piece.movement.infiniteRays || false),
-          canJump: piece.movement.canJump,
+          pattern: [
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+          ],
+          infiniteRays: new Array(8).fill(false),
+          canJump: false,
         },
-        specialFirstMovement: piece.movement.firstMove
-          ? {
-              pattern: piece.movement.firstMove,
-              infiniteRays: Array.isArray(piece.movement.infiniteRays)
-                ? piece.movement.infiniteRays
-                : new Array(8).fill(piece.movement.infiniteRays || false),
-              canJump: piece.movement.canJump,
-            }
-          : undefined,
-        specialCaptureMovement: piece.movement.captureMove
-          ? {
-              pattern: piece.movement.captureMove,
-              infiniteRays: Array.isArray(piece.movement.infiniteRays)
-                ? piece.movement.infiniteRays
-                : new Array(8).fill(piece.movement.infiniteRays || false),
-              canJump: piece.movement.canJump,
-            }
-          : undefined,
+        specialFirstMovement: undefined,
+        specialCaptureMovement: undefined,
       };
     }
 

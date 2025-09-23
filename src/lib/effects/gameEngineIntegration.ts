@@ -333,6 +333,30 @@ export async function gameReducerWithEffects(
 }
 
 /**
+ * Handle promotion piece selection for edit mode
+ */
+export function handlePromotionSelection(
+  pieceType: string,
+  pieceDefinitions?: Map<string, any>
+): void {
+  console.log('Promotion piece selected:', pieceType);
+
+  const gameEngine = getGameEngine();
+
+  // Trigger promotion selection event
+  const promotionContext = createEventContext(
+    'OnPromotionSelection',
+    {} as any,
+    {
+      selectedPiece: pieceType,
+      pieceDefinitions,
+    }
+  );
+
+  gameEngine.triggerEvent('OnPromotionSelection', promotionContext);
+}
+
+/**
  * Setup GameEngine with chess-specific configuration
  */
 export function setupChessGameEngine(): ChessGameEngine {

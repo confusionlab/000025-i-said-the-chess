@@ -16,8 +16,10 @@ import BoardRenderer from './BoardRenderer';
 import { coordsToSquare } from '@/lib/serialization';
 import PromotionChooser from './PromotionChooser';
 import GameStateDisplay from './GameStateDisplay';
+import PieceImage from './PieceImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 
 interface GameInterfaceProps {
   boardId: Id<'boards'>;
@@ -42,6 +44,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     selectedSquare,
     legalMoves,
     isGameActive,
+    isEditMode,
     pendingPromotion,
     initializeGame,
     makeMove,
@@ -51,6 +54,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     // setGameMessage,
     setPendingPromotion,
     promotePiece,
+    setEditMode,
   } = useGameStore();
 
   // Initialize game when board and all referenced piece types are loaded
@@ -316,6 +320,15 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                   Undo
                 </Button>
 
+                {/* Edit Mode Toggle */}
+                <Button
+                  variant={isEditMode ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setEditMode(!isEditMode)}
+                >
+                  {isEditMode ? 'Exit Edit' : 'Edit Mode'}
+                </Button>
+
                 {/* TEMPORARY DEBUG BUTTONS */}
                 <Button
                   variant="outline"
@@ -388,6 +401,75 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Promotion Section - Only visible in edit mode */}
+      {isEditMode && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Promotion Settings</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Configure promotion piece selection for pawns reaching the end
+                rank.
+              </p>
+
+              {/* Promotion Piece Selector */}
+              <div className="space-y-2">
+                <Label htmlFor="promotion-piece">Default Promotion Piece</Label>
+                <div className="flex gap-2">
+                  {pieces
+                    ?.filter(
+                      piece => piece.name !== 'Pawn' && piece.name !== 'King'
+                    )
+                    .map(piece => (
+                      <Button
+                        key={piece._id}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-2"
+                        onClick={() => {
+                          // Handle promotion piece selection
+                          console.log('Selected promotion piece:', piece.name);
+                        }}
+                      >
+                        <PieceImage pieceTypeId={piece._id} color="white" />
+                        {piece.name}
+                      </Button>
+                    ))}
+                </div>
+              </div>
+
+              {/* Promotion Options */}
+              <div className="space-y-2">
+                <Label>Available Promotion Options</Label>
+                <div className="text-sm text-muted-foreground">
+                  Configure which pieces can be chosen during promotion
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {['Queen', 'Rook', 'Bishop', 'Knight'].map(pieceName => (
+                    <div key={pieceName} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id={`promotion-${pieceName}`}
+                        defaultChecked={true}
+                        className="rounded"
+                      />
+                      <label
+                        htmlFor={`promotion-${pieceName}`}
+                        className="text-sm cursor-pointer"
+                      >
+                        {pieceName}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Promotion Chooser Modal */}
       {pendingPromotion && (
