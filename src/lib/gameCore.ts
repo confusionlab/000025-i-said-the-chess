@@ -243,10 +243,12 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   const newCapturedPieces = { ...state.capturedPieces };
   if (capturedPiece) {
     const { color: capturedColor } = decodePiece(capturedPiece.piece);
-    newCapturedPieces[capturedColor] = [
-      ...newCapturedPieces[capturedColor],
-      capturedPiece,
-    ];
+    if (capturedColor === 'white' || capturedColor === 'black') {
+      newCapturedPieces[capturedColor] = [
+        ...newCapturedPieces[capturedColor],
+        capturedPiece,
+      ];
+    }
   }
 
   // Generate legal moves for new position
@@ -546,6 +548,9 @@ export function applyMoveToPosition(position: Position, move: Move): Position {
   // Handle promotion - spawn new piece instead of just changing encoding
   if (move.promotion && originalPiece) {
     const { color } = decodePiece(originalPiece);
+    if (color !== 'white' && color !== 'black') {
+      return position; // unsupported color for promotion
+    }
 
     // Remove the original piece from the board
     const fromRow = newBoard[fromCoords.row];
@@ -760,48 +765,96 @@ export function determineGameStatus(
     legalMovesCount: legalMoves.length,
   });
 
-  // Check for checkmate or stalemate - if current player has no legal moves
+  // Evaluate check status for side to move first
+  const currentTurn = position.currentTurn;
+  const checkResult = isInCheck(position, currentTurn, rules);
+  console.log('Check status (currentTurn):', checkResult);
+
+  // If no pseudo-legal moves exist
   if (legalMoves.length === 0) {
-    // Determine if current player's king is in check
-    const currentPlayerKingSquare = findKing(
-      position,
-      position.currentTurn,
-      rules
-    );
-    console.log('No legal moves, checking for checkmate/stalemate:', {
-      currentPlayerKingSquare,
-      currentTurn: position.currentTurn,
-    });
+    if (checkResult.isInCheck) {
+      // Extra safety: try direct captures on checking pieces before declaring mate
+      try {
+        let captureResolves = false;
+        // Attempt to capture any checking piece
+        for (const checkingSquare of checkResult.checkingPieces) {
+          if (captureResolves) break;
+          for (let row = 0; row < rules.boardSize.rows; row++) {
+            if (captureResolves) break;
+            const boardRow = position.board[row];
+            if (!boardRow) continue;
+            for (let col = 0; col < rules.boardSize.cols; col++) {
+              const piece = boardRow[col];
+              if (!piece) continue;
+              const { color } = decodePiece(piece);
+              if (color !== currentTurn) continue;
+              const fromSquare = coordsToSquare(row, col);
+              const hypothetical: Move = {
+                from: fromSquare,
+                to: checkingSquare,
+                piece,
+                color: currentTurn,
+                moveNumber: position.moveNumber,
+                notation: `${fromSquare}-${checkingSquare}`,
+              };
+              // Use full validation (including end-state safety)
+              const validation = validateMove(position, hypothetical, rules, {
+                evaluateEndState: true,
+              });
+              if (validation.isValid) {
+                // Simulate and verify king safety
+                const newPos = applyMoveToPosition(position, hypothetical);
+                const stillInCheck = isInCheck(
+                  newPos,
+                  currentTurn,
+                  rules
+                ).isInCheck;
+                if (!stillInCheck) {
+                  captureResolves = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+        if (captureResolves) {
+          console.log('Check can be resolved by capturing the checking piece.');
+          return 'check';
+        }
+      } catch (e) {
+        // Non-fatal; fall through
+      }
 
-    const currentPlayerCheckResult = isInCheck(
-      position,
-      position.currentTurn,
-      rules
-    );
-    console.log('Current player check result:', currentPlayerCheckResult);
-
-    if (currentPlayerCheckResult.isInCheck) {
       console.log('CHECKMATE detected!');
       return 'checkmate';
+    }
+
+    console.log('STALEMATE detected!');
+    return 'stalemate';
+  }
+
+  // There are pseudo-legal moves. If in check, see if any move resolves it.
+  if (checkResult.isInCheck) {
+    let escapeExists = false;
+    for (const move of legalMoves) {
+      const newPos = applyMoveToPosition(position, move);
+      const stillInCheck = isInCheck(newPos, currentTurn, rules).isInCheck;
+      if (!stillInCheck) {
+        escapeExists = true;
+        break;
+      }
+    }
+
+    if (escapeExists) {
+      console.log('CHECK detected! (escapes available)');
+      return 'check';
     } else {
-      console.log('STALEMATE detected!');
-      return 'stalemate';
+      console.log('CHECKMATE detected! (no escapes)');
+      return 'checkmate';
     }
   }
 
-  // Check for check - after a move, check if the side to move is in check
-  console.log('Checking for check (side to move):', {
-    currentTurn: position.currentTurn,
-  });
-
-  const checkResult = isInCheck(position, position.currentTurn, rules);
-  console.log('Check result (currentTurn):', checkResult);
-
-  if (checkResult.isInCheck) {
-    console.log('CHECK detected!');
-    return 'check';
-  }
-
+  // Not in check and moves exist -> active
   console.log('Game status: ACTIVE');
 
   // Check for draw conditions
@@ -1013,7 +1066,9 @@ function rebuildCapturedPieces(
     if (snapshot?.capturedPiece) {
       const piece = snapshot.capturedPiece.piece;
       const { color: capturedColor } = decodePiece(piece);
-      capturedPieces[capturedColor].push(snapshot.capturedPiece);
+      if (capturedColor === 'white' || capturedColor === 'black') {
+        capturedPieces[capturedColor].push(snapshot.capturedPiece);
+      }
     }
   }
 
