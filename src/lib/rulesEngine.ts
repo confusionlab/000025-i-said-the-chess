@@ -274,8 +274,8 @@ function isValidPieceMovement(
   // Jumpers: allow any explicit pattern cell regardless of adjacency or direction gating
   if (patternCanJump) {
     // Patterns are authored with "up" meaning forward for white.
-    // Flip row for black to interpret pattern from black's perspective.
-    const adjustedDeltaRow = isBlack ? -originalDeltaRow : originalDeltaRow;
+    // Match generation logic: flip row for white, unflip for black
+    const adjustedDeltaRow = isBlack ? originalDeltaRow : -originalDeltaRow;
     const targetPatternRow = adjustedDeltaRow + 2;
     const targetPatternCol = originalDeltaCol + 2;
 
