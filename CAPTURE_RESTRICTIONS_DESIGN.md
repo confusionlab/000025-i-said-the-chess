@@ -29,6 +29,7 @@ Reusable condition objects that can be used in both capture restrictions and eff
 - When condition is FALSE → Allow the capture
 
 The condition directly represents the state that triggers the blocking action.
+**Condition is in the perspective of the owner that the condition is being called from**
 
 ## Data Structure
 
