@@ -252,9 +252,9 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         sectionCheckboxes={[]}
         sectionContent={
           <div className="text-sm text-gray-600">
-            {piece.metadata?.captureBlock?.blockRules &&
-            piece.metadata.captureBlock.blockRules.length > 0
-              ? `${piece.metadata.captureBlock.blockRules.length} restriction(s) configured`
+            {(piece.metadata as any)?.['captureBlock']?.['blockRules'] &&
+            (piece.metadata as any)['captureBlock']['blockRules'].length > 0
+              ? `${(piece.metadata as any)['captureBlock']['blockRules'].length} restriction(s) configured`
               : 'No capture restrictions configured'}
           </div>
         }

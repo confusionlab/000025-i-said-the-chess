@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { Id } from '@/convex/_generated/dataModel';
+import { NavHeader } from './NavHeader';
+import { Button } from './ui/button';
 import BoardNameDisplay from './shared/BoardNameDisplay';
 import BoardSizeDisplay from './shared/BoardSizeDisplay';
 import BoardRendererDisplay from './shared/BoardRendererDisplay';
@@ -27,12 +29,107 @@ interface BoardType {
 
 interface BoardViewerProps {
   board: BoardType;
+  availablePieces?: any[];
+  onPlay?: (boardId: Id<'boards'>) => void;
+  onEdit?: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
+  onClose?: () => void;
   className?: string;
 }
 
-const BoardViewer: React.FC<BoardViewerProps> = ({ board, className = '' }) => {
+const BoardViewer: React.FC<BoardViewerProps> = ({
+  board,
+  availablePieces = [],
+  onPlay,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  onClose,
+  className = '',
+}) => {
   return (
     <div className={className}>
+      <NavHeader
+        leftButton={
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg transition-colors"
+            title="Back to boards library"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+          </button>
+        }
+        rightButton={
+          <div className="flex items-center gap-3">
+            {onPlay && board._id && (
+              <Button
+                onClick={() => onPlay(board._id)}
+                variant="link"
+                className="text-green-600 hover:text-green-700"
+              >
+                Play
+              </Button>
+            )}
+            <Button
+              onClick={onDuplicate}
+              variant="link"
+              className="text-blue-600 hover:text-blue-700"
+              title="Duplicate board"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                />
+              </svg>
+            </Button>
+            <Button
+              onClick={onDelete}
+              variant="link"
+              className="text-red-600 hover:text-red-700"
+              title="Delete board"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
+            </Button>
+            <Button onClick={onEdit} variant="link">
+              Edit Board
+            </Button>
+          </div>
+        }
+      />
+
       {/* Title and Size */}
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         <BoardNameDisplay name={board.name} />

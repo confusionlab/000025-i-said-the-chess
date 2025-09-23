@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
+import { NavHeader } from './NavHeader';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import BoardNameDisplay from './shared/BoardNameDisplay';
@@ -33,12 +34,14 @@ interface PieceType {
   _id: Id<'piece_types'>;
   name: string;
   is_object_piece: boolean;
+  is_king: boolean;
 }
 
 interface BoardBuilderProps {
   board?: BoardType; // If provided, we're editing; if not, we're creating
   availablePieces?: PieceType[];
   onCancel?: () => void;
+  onSave?: () => void;
   onDataChange?: (data: any) => void; // Callback to notify parent of data changes
   className?: string;
 }
@@ -47,6 +50,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   board,
   availablePieces = [],
   onCancel,
+  onSave,
   onDataChange,
   className = '',
 }) => {
@@ -58,7 +62,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black' | 'neutral';
   } | null>(null);
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   // Use refs to maintain state across re-renders
   const draggedPieceRef = useRef<{
@@ -90,7 +93,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   }, [board]);
 
   // Validate board layout
-  const validateBoard = useCallback(() => {
+  const validationErrors = (() => {
     const errors: string[] = [];
 
     if (!name.trim()) {
@@ -128,9 +131,8 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       }
     }
 
-    setValidationErrors(errors);
-    return errors.length === 0;
-  }, [name, boardSize, layout, availablePieces]);
+    return errors;
+  })();
 
   // Handle square click - use functional state update to get current state
   const handleSquareClick = useCallback((square: string) => {
@@ -188,6 +190,19 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
   return (
     <div className={className}>
+      <NavHeader
+        leftButton={
+          <Button onClick={onCancel} variant="link">
+            Cancel
+          </Button>
+        }
+        rightButton={
+          <Button onClick={onSave} variant="link">
+            {board ? 'Save Changes' : 'Create Board'}
+          </Button>
+        }
+      />
+
       {/* Title */}
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         <BoardNameDisplay name={name} onChange={setName} isEditing={true} />
@@ -258,7 +273,6 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
           </div>
         </div>
       </div>
-
     </div>
   );
 };
