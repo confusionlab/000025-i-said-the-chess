@@ -786,6 +786,35 @@ function generateMovesFromPattern(
             const destinationPiece = position.board[toRow]?.[toCol];
             const hasPiece = !!destinationPiece;
 
+            // For non-jumping pieces, ensure line-of-sight is clear when the pattern
+            // reaches beyond one square and is not using infinite rays.
+            // This prevents attacks/moves from "teleporting" through blockers.
+            let blockedByIntermediatePiece = false;
+            const absDeltaRow = Math.abs(deltaRow);
+            const absDeltaCol = Math.abs(deltaCol);
+            const maxDistance = Math.max(absDeltaRow, absDeltaCol);
+
+            if (!patternCanJump && maxDistance > 1) {
+              const stepRow = deltaRow === 0 ? 0 : deltaRow > 0 ? 1 : -1;
+              const stepCol = deltaCol === 0 ? 0 : deltaCol > 0 ? 1 : -1;
+
+              let currentRow = fromCoords.row + stepRow;
+              let currentCol = fromCoords.col + stepCol;
+
+              while (currentRow !== toRow || currentCol !== toCol) {
+                if (position.board[currentRow]?.[currentCol] !== null) {
+                  blockedByIntermediatePiece = true;
+                  break;
+                }
+                currentRow += stepRow;
+                currentCol += stepCol;
+              }
+            }
+
+            if (blockedByIntermediatePiece) {
+              continue;
+            }
+
             // Apply capture pattern logic
             if (isCapturePattern && !hasPiece) {
               // Capture pattern but no piece to capture - skip this move
