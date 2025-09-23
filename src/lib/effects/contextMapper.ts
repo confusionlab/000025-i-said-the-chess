@@ -53,7 +53,11 @@ export function mapCaptureToContext(
     gameState: mapGameState(gameState, pieceDefinitions),
     event,
     sourcePiece: capturingPiece,
-    targetPiece: mapCapturedPieceToPiece(capturedPiece, pieceDefinitions),
+    targetPiece: mapCapturedPieceToPiece(
+      capturedPiece,
+      pieceDefinitions,
+      gameState
+    ),
     sourceSquare: capturedPiece.square,
     targetSquare: capturedPiece.square,
     metadata: {
@@ -183,6 +187,10 @@ export function mapPieceStringToPiece(
         square,
         instanceId,
         pieceTypeId: pieceTypeId,
+        carriedObjects:
+          (gameState.metadata?.['pieceMetadata'] as any)?.[
+            instanceId || `${pieceTypeId}-${square}`
+          ]?.carriedObjects || [],
       },
     };
   } catch (error) {
@@ -196,7 +204,8 @@ export function mapPieceStringToPiece(
  */
 export function mapCapturedPieceToPiece(
   capturedPiece: CapturedPiece,
-  pieceDefinitions?: Map<string, any>
+  pieceDefinitions?: Map<string, any>,
+  gameState?: GameCoreState
 ): Piece | null {
   try {
     const { color, pieceTypeId, instanceId } = decodePiece(capturedPiece.piece);
@@ -221,6 +230,10 @@ export function mapCapturedPieceToPiece(
         pieceTypeId: pieceTypeId,
         capturedAt: capturedPiece.timestamp,
         moveNumber: capturedPiece.moveNumber,
+        carriedObjects:
+          (gameState?.metadata?.['pieceMetadata'] as any)?.[
+            instanceId || `${pieceTypeId}-captured`
+          ]?.carriedObjects || [],
       },
     };
   } catch (error) {

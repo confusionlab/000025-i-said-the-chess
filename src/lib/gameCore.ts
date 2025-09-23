@@ -78,6 +78,9 @@ export interface GameCoreState {
   // Statistics
   moveCount: number;
   totalTime: number;
+
+  // Metadata for storing piece instance data
+  metadata?: Record<string, unknown>;
 }
 
 export interface GameStateSnapshot {

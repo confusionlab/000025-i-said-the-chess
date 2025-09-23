@@ -711,21 +711,41 @@ export class ChessGameEngine extends GameEngine {
           return;
         }
 
-        // Initialize metadata if it doesn't exist
-        if (!piece.metadata) {
-          piece.metadata = {};
+        // Get piece instance ID for storing metadata
+        const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+
+        // Initialize game state metadata if it doesn't exist
+        if (!context.gameState.metadata) {
+          context.gameState.metadata = {};
+        }
+
+        // Initialize piece metadata storage if it doesn't exist
+        if (!context.gameState.metadata['pieceMetadata']) {
+          context.gameState.metadata['pieceMetadata'] = {};
+        }
+
+        // Initialize this piece's metadata if it doesn't exist
+        if (!context.gameState.metadata['pieceMetadata'][pieceInstanceId]) {
+          context.gameState.metadata['pieceMetadata'][pieceInstanceId] = {};
         }
 
         // Initialize carriedObjects array if it doesn't exist
-        if (!piece.metadata.carriedObjects) {
-          piece.metadata.carriedObjects = [];
+        if (
+          !context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+            .carriedObjects
+        ) {
+          context.gameState.metadata['pieceMetadata'][
+            pieceInstanceId
+          ].carriedObjects = [];
         }
 
         // Add the pieceType to the carried objects array
-        piece.metadata.carriedObjects.push(pieceType);
+        context.gameState.metadata['pieceMetadata'][
+          pieceInstanceId
+        ].carriedObjects.push(pieceType);
 
         console.log(
-          `[Chess] Added carried object '${pieceType}' to piece '${piece.name}'`
+          `[Chess] Added carried object '${pieceType}' to piece '${piece.name}' (${pieceInstanceId})`
         );
       }
     );
@@ -768,28 +788,38 @@ export class ChessGameEngine extends GameEngine {
           return;
         }
 
-        // Check if piece has metadata and carriedObjects
-        if (!piece.metadata || !piece.metadata.carriedObjects) {
+        // Get piece instance ID for accessing metadata
+        const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+
+        // Check if game state has piece metadata
+        if (
+          !context.gameState.metadata?.['pieceMetadata']?.[pieceInstanceId]
+            ?.carriedObjects
+        ) {
           console.warn(
-            `Piece '${piece.name}' has no carried objects to remove from`
+            `Piece '${piece.name}' (${pieceInstanceId}) has no carried objects to remove from`
           );
           return;
         }
 
+        const carriedObjects =
+          context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+            .carriedObjects;
+
         // Find the first occurrence of the pieceType and remove it
-        const index = piece.metadata.carriedObjects.indexOf(pieceType);
+        const index = carriedObjects.indexOf(pieceType);
         if (index === -1) {
           console.warn(
-            `Piece '${piece.name}' is not carrying object '${pieceType}'`
+            `Piece '${piece.name}' (${pieceInstanceId}) is not carrying object '${pieceType}'`
           );
           return;
         }
 
         // Remove the first occurrence
-        piece.metadata.carriedObjects.splice(index, 1);
+        carriedObjects.splice(index, 1);
 
         console.log(
-          `[Chess] Removed carried object '${pieceType}' from piece '${piece.name}'`
+          `[Chess] Removed carried object '${pieceType}' from piece '${piece.name}' (${pieceInstanceId})`
         );
       }
     );
