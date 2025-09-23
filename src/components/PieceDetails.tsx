@@ -697,9 +697,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                         ...(checked
                           ? {
                               specialFirstMovement: {
-                                pattern: Array(7)
+                                pattern: Array(5)
                                   .fill(null)
-                                  .map(() => Array(7).fill(0)),
+                                  .map(() => Array(5).fill(0)),
                                 infiniteRays: Array(8).fill(false),
                                 canJump: false,
                               },
@@ -716,9 +716,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               <MovementPattern
                 data={
                   movement.specialFirstMovement || {
-                    pattern: Array(7)
+                    pattern: Array(5)
                       .fill(null)
-                      .map(() => Array(7).fill(0)),
+                      .map(() => Array(5).fill(0)),
                     infiniteRays: Array(8).fill(false),
                     canJump: false,
                   }
@@ -751,9 +751,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
                         ...(checked
                           ? {
                               specialCaptureMovement: {
-                                pattern: Array(7)
+                                pattern: Array(5)
                                   .fill(null)
-                                  .map(() => Array(7).fill(0)),
+                                  .map(() => Array(5).fill(0)),
                                 infiniteRays: Array(8).fill(false),
                                 canJump: false,
                               },
@@ -770,9 +770,9 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
               <MovementPattern
                 data={
                   movement.specialCaptureMovement || {
-                    pattern: Array(7)
+                    pattern: Array(5)
                       .fill(null)
-                      .map(() => Array(7).fill(0)),
+                      .map(() => Array(5).fill(0)),
                     infiniteRays: Array(8).fill(false),
                     canJump: false,
                   }
