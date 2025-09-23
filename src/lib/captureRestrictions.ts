@@ -5,7 +5,12 @@
  * Integrates with the existing piece editor and effects system.
  */
 
-import { Position, decodePiece, squareToCoords } from './serialization';
+import {
+  Position,
+  decodePiece,
+  squareToCoords,
+  coordsToSquare,
+} from './serialization';
 
 /**
  * Condition types for capture restrictions
@@ -156,22 +161,26 @@ export function isCaptureBlocked(
     gameStateMetadata: gameState.metadata,
   });
 
-  const attackerInstanceId = getPieceInstanceId(attackerPiece, attackerSquare);
-  const defenderInstanceId = getPieceInstanceId(defenderPiece, defenderSquare);
+  const { pieceTypeId: attackerTypeId } = decodePiece(attackerPiece);
+  const { pieceTypeId: defenderTypeId } = decodePiece(defenderPiece);
 
-  console.log('🔍 [CAPTURE RESTRICTIONS] Instance IDs:', {
-    attackerInstanceId,
-    defenderInstanceId,
+  console.log('🔍 [CAPTURE RESTRICTIONS] Piece type IDs:', {
+    attackerTypeId,
+    defenderTypeId,
   });
 
-  const attackerMetadata =
-    gameState.metadata?.pieceMetadata?.[attackerInstanceId];
-  const defenderMetadata =
-    gameState.metadata?.pieceMetadata?.[defenderInstanceId];
+  // Get piece metadata from the piece definitions
+  const attackerPieceRule = rules.pieceRules.get(attackerTypeId);
+  const defenderPieceRule = rules.pieceRules.get(defenderTypeId);
 
-  console.log('🔍 [CAPTURE RESTRICTIONS] Metadata:', {
-    attackerMetadata,
-    defenderMetadata,
+  const attackerMetadata = attackerPieceRule?.metadata;
+  const defenderMetadata = defenderPieceRule?.metadata;
+
+  console.log('🔍 [CAPTURE RESTRICTIONS] Piece metadata from rules:', {
+    attackerMetadata: JSON.stringify(attackerMetadata, null, 2),
+    defenderMetadata: JSON.stringify(defenderMetadata, null, 2),
+    attackerPieceRule: JSON.stringify(attackerPieceRule, null, 2),
+    defenderPieceRule: JSON.stringify(defenderPieceRule, null, 2),
   });
 
   // Check attacker's capture restrictions
@@ -273,7 +282,10 @@ function checkCaptureBlockRules(
     const subjectSquare =
       subject === 'attacker' ? attackerSquare : defenderSquare;
     const subjectInstanceId = getPieceInstanceId(subjectPiece, subjectSquare);
-    const carriedObjects = getCarriedObjects(subjectInstanceId, gameState);
+
+    // For now, assume no carried objects since the carrying system isn't fully implemented
+    // TODO: Implement proper carried objects system
+    const carriedObjects: string[] = [];
 
     console.log('🔍 [CAPTURE RESTRICTIONS] Subject details:', {
       subjectPiece,
@@ -426,4 +438,45 @@ export function removeCarriedObject(
   const currentObjects = getCarriedObjects(pieceInstanceId, gameState);
   const newObjects = currentObjects.filter(id => id !== objectTypeId);
   return updateCarriedObjects(pieceInstanceId, newObjects, gameState);
+}
+
+/**
+ * Initialize game state metadata from piece metadata
+ * This should be called when starting a new game or loading a position
+ */
+export function initializeGameStateMetadata(
+  position: Position,
+  pieceMetadata: Record<string, any> // Map of pieceTypeId to piece metadata
+): GameStateWithMetadata {
+  const gameStateMetadata: Record<string, PieceMetadata> = {};
+
+  // Iterate through all pieces on the board
+  for (let row = 0; row < position.board.length; row++) {
+    const boardRow = position.board[row];
+    if (!boardRow) continue;
+
+    for (let col = 0; col < boardRow.length; col++) {
+      const piece = boardRow[col];
+      if (!piece) continue;
+
+      const { pieceTypeId } = decodePiece(piece);
+      const square = coordsToSquare(row, col);
+      const instanceId = getPieceInstanceId(piece, square);
+
+      // Copy piece metadata to game state metadata
+      if (pieceMetadata[pieceTypeId]) {
+        gameStateMetadata[instanceId] = {
+          ...pieceMetadata[pieceTypeId],
+          carriedObjects: pieceMetadata[pieceTypeId].carriedObjects || [],
+        };
+      }
+    }
+  }
+
+  return {
+    position,
+    metadata: {
+      pieceMetadata: gameStateMetadata,
+    },
+  };
 }

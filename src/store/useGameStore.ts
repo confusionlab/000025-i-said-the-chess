@@ -11,6 +11,7 @@ import {
   setupChessGameEngine,
 } from '@/lib/effects/gameEngineIntegration';
 import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
+import { GameStateWithMetadata } from '@/lib/captureRestrictions';
 import {
   Position,
   Move,
@@ -62,6 +63,7 @@ export interface GamePiece {
   is_king: boolean;
   can_promote?: boolean;
   promotion_options?: Id<'piece_types'>[];
+  metadata?: any; // Include piece metadata (including captureBlock)
 }
 
 interface GameState {
@@ -205,7 +207,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     };
 
     // Validate move using rules engine
-    const validation = validateMove(gameCore.position, move, gameCore.rules);
+    const gameStateWithMetadata = {
+      position: gameCore.position,
+      metadata: gameCore.metadata,
+    };
+
+    console.log('🔍 [GAME STORE] Game core metadata:', gameCore.metadata);
+
+    const validation = validateMove(gameCore.position, move, gameCore.rules, {
+      evaluateEndState: true,
+      gameState: gameStateWithMetadata,
+    });
     console.log('GameStore: move validation result:', validation);
 
     // Check for promotion first (even if move is valid)
@@ -468,10 +480,12 @@ function buildRulesFromBoard(
     const key = ((piece as any)._id as string) || ((piece as any).id as string);
 
     // Debug: log the piece structure to understand what we're working with
-    console.log(`Processing piece ${piece.name} (${key}):`, {
+    console.log(`🔍 [GAME STORE] Processing piece ${piece.name} (${key}):`, {
       movement: piece.movement,
       hasPattern: !!piece.movement?.pattern,
       movementKeys: Object.keys(piece.movement || {}),
+      metadata: JSON.stringify(piece.metadata, null, 2),
+      hasCaptureBlock: !!(piece.metadata as any)?.captureBlock,
     });
 
     // Build movement data with compatibility for both old and new schemas
@@ -571,6 +585,7 @@ function buildRulesFromBoard(
       isKing: piece.is_king,
       canPromote: piece.can_promote || false,
       promotionOptions: piece.promotion_options || undefined,
+      metadata: piece.metadata || {}, // Include piece metadata (including captureBlock)
     });
   });
 

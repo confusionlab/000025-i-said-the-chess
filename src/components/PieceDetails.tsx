@@ -257,6 +257,12 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         setCanPromote(piece.can_promote || false);
         setPromotionOptions(piece.promotion_options || []);
         setTags(piece.tags || []);
+
+        console.log('🔍 [PIECE DETAILS] Loading piece metadata:', {
+          pieceMetadata: piece.metadata,
+          captureBlock: piece.metadata?.captureBlock,
+        });
+
         setCaptureBlock(piece.metadata?.captureBlock || undefined);
       } else {
         // Creating new piece - reset to defaults
@@ -283,6 +289,15 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   // Save handler
   const handleSave = useCallback(async () => {
     try {
+      const metadataToSave = {
+        ...(captureBlock && { captureBlock }),
+      };
+
+      console.log('🔍 [PIECE DETAILS] Saving piece with metadata:', {
+        captureBlock,
+        metadataToSave,
+      });
+
       if (pieceId) {
         // Editing existing piece
         await updatePiece({
@@ -296,9 +311,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
           ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
-          metadata: {
-            ...(captureBlock && { captureBlock }),
-          },
+          metadata: metadataToSave,
         });
       } else {
         // Creating new piece
@@ -312,9 +325,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           promotion_options: promotionOptions,
           ...(tags.length > 0 && { tags: tags }),
           ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
-          metadata: {
-            ...(captureBlock && { captureBlock }),
-          },
+          metadata: metadataToSave,
         });
 
         // If parent wants to continue editing/viewing the created piece, notify with ID

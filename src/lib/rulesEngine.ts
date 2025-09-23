@@ -78,6 +78,7 @@ export interface PieceRule {
   isKing: boolean;
   canPromote: boolean;
   promotionOptions?: string[];
+  metadata?: any; // Include piece metadata (including captureBlock)
 }
 
 export interface MoveValidationResult {

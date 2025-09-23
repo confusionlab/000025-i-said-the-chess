@@ -12,7 +12,10 @@ export const list = query({
 export const get = query({
   args: { id: v.id('piece_types') },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const piece = await ctx.db.get(args.id);
+    console.log('🔍 [CONVEX API] Retrieved piece:', piece);
+    console.log('🔍 [CONVEX API] Piece metadata:', piece?.metadata);
+    return piece;
   },
 });
 
@@ -77,6 +80,8 @@ export const create = mutation({
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
+    console.log('🔍 [CONVEX API] Creating piece with args:', args);
+    console.log('🔍 [CONVEX API] Metadata being saved:', args.metadata);
     return await ctx.db.insert('piece_types', args);
   },
 });
@@ -137,6 +142,8 @@ export const update = mutation({
   },
   handler: async (ctx, args) => {
     const { id, ...updates } = args;
+    console.log('🔍 [CONVEX API] Updating piece with args:', args);
+    console.log('🔍 [CONVEX API] Metadata being saved:', updates.metadata);
     return await ctx.db.patch(id, updates);
   },
 });
