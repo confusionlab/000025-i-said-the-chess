@@ -158,29 +158,37 @@ export async function handleMakeMoveWithEffects(
       }
     }
 
-    // 8. Generate legal moves and determine game status
+    // 8. Apply any queued mutations from commands (e.g., TransformPiece)
+    const stateAfterMutations = gameEngine.applyQueuedMutations({
+      ...state,
+      position: newPosition,
+      capturedPieces: newCapturedPieces,
+    });
+
+    // 9. Generate legal moves and determine game status
     console.log('About to determine game status...');
-    const newLegalMoves = generateAllLegalMoves(newPosition, state.rules);
+    const newLegalMoves = generateAllLegalMoves(
+      stateAfterMutations.position,
+      state.rules
+    );
     console.log('Generated legal moves:', newLegalMoves.length);
     const newGameStatus = determineGameStatus(
-      newPosition,
+      stateAfterMutations.position,
       newLegalMoves,
       state.rules
     );
     console.log('New game status determined:', newGameStatus);
 
-    // 9. Create new game state
+    // 10. Create new game state
     const newState: GameCoreState = {
-      ...state,
-      position: newPosition,
-      capturedPieces: newCapturedPieces,
+      ...stateAfterMutations,
       moveCount: state.moveCount + 1,
       gameStatus: newGameStatus,
       legalMoves: newLegalMoves,
       history: [
         ...state.history,
         {
-          position: newPosition,
+          position: stateAfterMutations.position,
           timestamp: new Date(),
           gameStatus: newGameStatus,
           legalMoves: newLegalMoves,
@@ -189,7 +197,7 @@ export async function handleMakeMoveWithEffects(
       currentHistoryIndex: state.history.length,
     };
 
-    // 9. Trigger OnMoveApplied event
+    // 11. Trigger OnMoveApplied event
     const appliedContext = mapMoveToContext(
       move,
       newState,
@@ -198,11 +206,11 @@ export async function handleMakeMoveWithEffects(
     );
     await gameEngine.triggerEvent('OnMoveApplied', appliedContext);
 
-    // 10. Check for game end conditions and trigger appropriate events
+    // 12. Check for game end conditions and trigger appropriate events
     const gameEndContext = createEventContext('OnGameEndCheck', newState);
     await gameEngine.triggerEvent('OnGameEndCheck', gameEndContext);
 
-    // 11. Trigger OnMoveComplete event
+    // 13. Trigger OnMoveComplete event
     const completeContext = mapMoveToContext(
       move,
       newState,

@@ -6,7 +6,11 @@
 import { GameEngine } from './GameEngine';
 import { GameContext, Piece, GameState } from './types';
 import { GameCoreState, CapturedPiece } from '../gameCore';
-import { squareToCoords, decodePiece } from '../serialization';
+import {
+  squareToCoords,
+  decodePiece,
+  encodePieceWithInstanceId,
+} from '../serialization';
 
 // Define Move interface locally since it's not exported from gameCore
 interface Move {
@@ -22,6 +26,13 @@ interface Move {
 export class ChessGameEngine extends GameEngine {
   private pieceTypeCache: Map<string, any> = new Map();
   private gameStateCache: Map<string, GameCoreState> = new Map();
+  // Queue of pending board mutations requested by commands
+  private pendingMutations: Array<{
+    kind: 'transform';
+    square: string;
+    newType: string;
+    preserveInstance: boolean;
+  }> = [];
 
   constructor() {
     super();
@@ -467,7 +478,7 @@ export class ChessGameEngine extends GameEngine {
           params.piece || 'source_piece',
           context
         );
-        const newType = params.newType;
+        const newType: string | undefined = params.newType;
 
         if (!piece || !newType) {
           console.warn(
@@ -476,8 +487,36 @@ export class ChessGameEngine extends GameEngine {
           return;
         }
 
-        console.log(`[Chess] Transforming ${piece.name} to ${newType}`);
-        // TODO: Implement actual piece transformation logic
+        // Determine square to transform. Prefer explicit param, then event squares, then piece metadata
+        const targetSquare: string | undefined =
+          params.square ||
+          context.targetSquare ||
+          context.sourceSquare ||
+          piece.metadata?.square;
+
+        if (!targetSquare) {
+          console.warn(
+            `TransformPiece: could not determine target square for piece '${piece.name}'. Skipping.`
+          );
+          return;
+        }
+
+        const preserveInstance =
+          params.preserveInstance === undefined
+            ? true
+            : !!params.preserveInstance;
+
+        // Queue mutation to be applied to the core board by the integration layer
+        this.pendingMutations.push({
+          kind: 'transform',
+          square: targetSquare,
+          newType,
+          preserveInstance,
+        });
+
+        console.log(
+          `[Chess] Queued transform at ${targetSquare}: ${piece.name} -> ${newType}`
+        );
       }
     );
 
@@ -696,5 +735,46 @@ export class ChessGameEngine extends GameEngine {
   clearCaches(): void {
     this.pieceTypeCache.clear();
     this.gameStateCache.clear();
+  }
+
+  /**
+   * Apply and clear any queued board mutations, returning a new GameCoreState
+   */
+  applyQueuedMutations(gameState: GameCoreState): GameCoreState {
+    if (!this.pendingMutations.length) return gameState;
+
+    const newBoard = gameState.position.board.map(row =>
+      row ? [...row] : row
+    );
+
+    for (const mutation of this.pendingMutations) {
+      if (mutation.kind === 'transform') {
+        try {
+          const { row, col } = squareToCoords(mutation.square);
+          const current = newBoard[row]?.[col];
+          if (!current) continue;
+          const { color, instanceId } = decodePiece(current);
+          const newEncoded = encodePieceWithInstanceId(
+            color,
+            mutation.newType,
+            mutation.preserveInstance ? instanceId : undefined
+          );
+          if (newBoard[row]) newBoard[row][col] = newEncoded;
+        } catch (e) {
+          console.warn('Failed to apply transform mutation:', mutation, e);
+        }
+      }
+    }
+
+    // Clear mutations after applying
+    this.pendingMutations = [];
+
+    return {
+      ...gameState,
+      position: {
+        ...gameState.position,
+        board: newBoard,
+      },
+    };
   }
 }

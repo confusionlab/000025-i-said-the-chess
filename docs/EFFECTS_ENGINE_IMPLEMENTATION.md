@@ -1,5 +1,17 @@
 # Effects Engine Implementation Guide
 
+## Currently Verified Triggers and Commands
+
+### Triggers
+
+- `OnCapture` - Triggered when a piece captures another piece
+- `OnCaptured` - Triggered when a piece is captured
+
+### Commands
+
+- `TransformPiece` - Transforms a piece to a new type (preserves instance ID by default)
+- `SendMessage` - Sends a message to console (use `toConsole: true`)
+
 ## Overview
 
 This document outlines the implementation of the **Effects Engine** - a pure piece-based system where pieces contain effect configurations and the game engine provides execution capabilities.
