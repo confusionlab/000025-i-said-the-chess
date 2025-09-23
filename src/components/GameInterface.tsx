@@ -623,28 +623,68 @@ function createSquareToPieceTypeMap(
 
 // Helper function to create piece metadata map for carried objects
 function createPieceMetadataMap(
-  _gameCoreState: any
+  gameCoreState: any
 ): Map<string, { carriedObjects?: string[] }> {
   const metadataMap = new Map<string, { carriedObjects?: string[] }>();
 
-  // TODO: This is a placeholder implementation
-  // In a real implementation, this would access the effects system's piece metadata
-  // For now, we'll return an empty map, but the structure is ready for integration
+  console.log('🔍 createPieceMetadataMap called with:', {
+    hasGameCoreState: !!gameCoreState,
+    hasMetadata: !!gameCoreState?.metadata,
+    hasPieceMetadata: !!gameCoreState?.metadata?.pieceMetadata,
+    pieceMetadataKeys: gameCoreState?.metadata?.pieceMetadata
+      ? Object.keys(gameCoreState.metadata.pieceMetadata)
+      : [],
+  });
 
-  // Example of how this could work with the effects system:
-  // const effectsGameState = getEffectsGameState(gameCoreState);
-  // if (effectsGameState?.pieces) {
-  //   Object.entries(effectsGameState.pieces).forEach(([pieceId, piece]) => {
-  //     if (piece.metadata?.carriedObjects) {
-  //       // Find the square this piece is on
-  //       const square = findSquareForPiece(pieceId, gameCoreState.position);
-  //       if (square) {
-  //         metadataMap.set(square, { carriedObjects: piece.metadata.carriedObjects });
-  //       }
-  //     }
-  //   });
-  // }
+  // Extract carried objects from game state metadata
+  if (gameCoreState?.metadata?.pieceMetadata) {
+    const pieceMetadata = gameCoreState.metadata.pieceMetadata;
 
+    // Iterate through all pieces on the board to find their metadata
+    for (let row = 0; row < gameCoreState.position.board.length; row++) {
+      for (let col = 0; col < gameCoreState.position.board[row].length; col++) {
+        const pieceString = gameCoreState.position.board[row][col];
+        if (pieceString) {
+          // Extract instance ID from piece string (format: "color:type:instanceId")
+          const parts = pieceString.split(':');
+          const instanceId = parts.length > 2 ? parts[2] : null;
+
+          console.log('🔍 Processing piece:', {
+            pieceString,
+            parts,
+            instanceId,
+            row,
+            col,
+          });
+
+          // Check if this piece has metadata with carried objects
+          if (instanceId) {
+            const pieceInstanceData = pieceMetadata[instanceId];
+            console.log('🔍 Piece instance data:', {
+              instanceId,
+              pieceInstanceData,
+              hasCarriedObjects: !!pieceInstanceData?.carriedObjects,
+              carriedObjects: pieceInstanceData?.carriedObjects,
+            });
+
+            if (pieceInstanceData?.carriedObjects) {
+              const square = coordsToSquare(row, col);
+              metadataMap.set(square, {
+                carriedObjects: pieceInstanceData.carriedObjects,
+              });
+              console.log(
+                '✅ Added carried objects for square:',
+                square,
+                pieceInstanceData.carriedObjects
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  console.log('🔍 Final metadata map:', Array.from(metadataMap.entries()));
   return metadataMap;
 }
 
