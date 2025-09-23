@@ -9,13 +9,13 @@ A configurable system for blocking or allowing piece captures based on condition
 ### Blocking System
 
 - **`condition`**: The condition that must be true for the block to be enforced
-- **`blockCapturingType`**: Whether the condition checks the capturing piece or the piece being captured
-- **`blockPieceType`**: The piece type that is blocked from being captured (use `"all"` for any piece)
+- **`subject`**: Which piece to evaluate the condition against (`"attacker"` or `"defender"`)
+- **`opponentPieceType`**: The piece type of the opponent that triggers the block (use `"all"` for any piece type)
 
-### Capturing Types
+### Subject Types
 
-- **`capturing`**: The condition checks the piece doing the capturing
-- **`beingCapturedBy`**: The condition checks the piece being captured
+- **`attacker`**: The condition checks the piece doing the capturing
+- **`defender`**: The condition checks the piece being captured
 
 ### Condition System
 
@@ -29,7 +29,11 @@ Reusable condition objects that can be used in both capture restrictions and eff
 - When condition is FALSE → Allow the capture
 
 The condition directly represents the state that triggers the blocking action.
-**Condition is in the perspective of the owner that the condition is being called from**
+
+**Rule Evaluation:**
+
+- If ANY rule evaluates to TRUE, the capture is blocked
+- Multiple rules are evaluated independently
 
 ## Data Structure
 
@@ -43,11 +47,11 @@ The condition directly represents the state that triggers the blocking action.
         {
           "condition": {
             "lacksCarriedObject": {
-              "pieceTypeID": "sword"
+              "pieceTypeId": "sword"
             }
           },
-          "blockCapturingType": "capturing",
-          "blockPieceType": "queen"
+          "subject": "attacker",
+          "opponentPieceType": "queen"
         }
       ]
     }
@@ -62,23 +66,23 @@ The condition directly represents the state that triggers the blocking action.
 ```typescript
 // Has a specific carried object
 hasCarriedObject: {
-  pieceTypeID: "sword"
+  pieceTypeId: "sword"
 }
 
 // Has multiple of a specific object
 hasNumberOfCarriedObjects: {
-  pieceTypeID: "coin",
+  pieceTypeId: "coin",
   number: 3
 }
 
 // Has any of several objects
 hasAnyOfObjects: {
-  pieceTypeIDs: ["sword", "axe", "mace"]
+  pieceTypeIds: ["sword", "axe", "mace"]
 }
 
 // Lacks a specific object
 lacksCarriedObject: {
-  pieceTypeID: "shield"
+  pieceTypeId: "shield"
 }
 ```
 
@@ -95,11 +99,11 @@ lacksCarriedObject: {
         {
           "condition": {
             "lacksCarriedObject": {
-              "pieceTypeID": "sword"
+              "pieceTypeId": "sword"
             }
           },
-          "blockCapturingType": "capturing",
-          "blockPieceType": "queen"
+          "subject": "attacker",
+          "opponentPieceType": "queen"
         }
       ]
     }
@@ -120,11 +124,11 @@ lacksCarriedObject: {
         {
             "condition": {
                 "hasCarriedObject": {
-                    "pieceTypeID": "Shield"
+                    "pieceTypeId": "Shield"
                 }
             }
-            "blockCapturingType": "beingCapturedBy",
-            "blockPieceType": "knight",
+            "subject": "defender",
+            "opponentPieceType": "knight",
         }
       ]
     }
@@ -145,11 +149,11 @@ lacksCarriedObject: {
         {
           "condition": {
             "hasCarriedObject": {
-              "pieceTypeID": "crown"
+              "pieceTypeId": "crown"
             }
           },
-          "blockCapturingType": "beingCapturedBy",
-          "blockPieceType": "all"
+          "subject": "defender",
+          "opponentPieceType": "all"
         }
       ]
     }
@@ -157,7 +161,28 @@ lacksCarriedObject: {
 }
 ```
 
-## Integration Points
+## Technical Implementation
+
+### Storage Format
+
+Carried objects are stored in the game state as:
+
+```typescript
+gameState.metadata.pieceMetadata[pieceInstanceId].carriedObjects: string[]
+```
+
+Where `pieceInstanceId` is derived from the piece's `metadata.instanceId` or generated as `${pieceTypeId}-${square}`.
+
+### Condition Evaluation
+
+Conditions are evaluated against the `subject` piece's carried objects:
+
+- `hasCarriedObject`: Check if array contains the `pieceTypeId`
+- `lacksCarriedObject`: Check if array does NOT contain the `pieceTypeId`
+- `hasNumberOfCarriedObjects`: Count occurrences of `pieceTypeId` in array
+- `hasAnyOfObjects`: Check if array contains any of the `pieceTypeIds`
+
+### Integration Points
 
 ### 1. Piece Editor
 
@@ -167,9 +192,10 @@ lacksCarriedObject: {
 
 ### 2. Rules Engine
 
-- Validation during move processing
-- Shared condition evaluator
+- Validation during move processing (after own-piece check, before movement validation)
+- Shared condition evaluator with effects system
 - Integration with existing move validation
+- Move generation must filter out blocked captures
 
 ### 3. Effects System
 
@@ -186,6 +212,18 @@ lacksCarriedObject: {
 5. **User-Friendly**: Visual configuration interface
 6. **Performance**: Synchronous validation, no effects overhead
 
+## Edge Cases & Special Considerations
+
+### Neutral Pieces
+
+- Neutral pieces cannot move so cannot be attacker. It can only be defender.
+
+### Multiple Rules
+
+- If ANY rule evaluates to TRUE, capture is blocked
+- Rules are evaluated independently
+- Order of evaluation doesn't matter
+
 ## Implementation Notes
 
 - Uses existing `metadata` field in piece schema
@@ -193,3 +231,5 @@ lacksCarriedObject: {
 - Backward compatible with existing pieces
 - Integrates with current carrying system
 - Leverages existing piece editor patterns
+- Requires shared condition evaluator module
+- Must integrate with both move validation and move generation
