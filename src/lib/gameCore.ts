@@ -3,7 +3,7 @@
  * Handles applyMove, undo, capture, promotion with pure functions
  */
 
-import { validateMove, GameRules } from './rulesEngine';
+import { validateMove, GameRules, isInCheck } from './rulesEngine';
 import {
   Position,
   Move,
@@ -194,11 +194,20 @@ export function gameReducer(
  * Handle making a move
  */
 function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
+  console.log('handleMakeMove called:', {
+    from: move.from,
+    to: move.to,
+    piece: move.piece,
+  });
+
   // Validate move
   const validation = validateMove(state.position, move, state.rules);
   if (!validation.isValid) {
+    console.log('Move validation failed:', validation);
     return state; // Invalid move, return unchanged state
   }
+
+  console.log('Move validation passed');
 
   // Apply move to position
   const newPosition = applyMoveToPosition(state.position, move);
@@ -604,7 +613,10 @@ export function applyMoveToPosition(position: Position, move: Move): Position {
 /**
  * Generate all legal moves for a position
  */
-function generateAllLegalMoves(position: Position, rules: GameRules): Move[] {
+export function generateAllLegalMoves(
+  position: Position,
+  rules: GameRules
+): Move[] {
   const legalMoves: Move[] = [];
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
@@ -738,33 +750,59 @@ function generatePossibleMovesForPiece(
 /**
  * Determine game status based on position and legal moves
  */
-function determineGameStatus(
+export function determineGameStatus(
   position: Position,
   legalMoves: Move[],
   rules: GameRules
 ): GameCoreState['gameStatus'] {
-  // Check for checkmate or stalemate
+  console.log('determineGameStatus called:', {
+    currentTurn: position.currentTurn,
+    legalMovesCount: legalMoves.length,
+  });
+
+  // Check for checkmate or stalemate - if current player has no legal moves
   if (legalMoves.length === 0) {
-    // Determine if king is in check
-    const kingSquare = findKing(position, position.currentTurn, rules);
-    if (
-      kingSquare &&
-      isSquareUnderAttack(position, kingSquare, position.currentTurn, rules)
-    ) {
+    // Determine if current player's king is in check
+    const currentPlayerKingSquare = findKing(
+      position,
+      position.currentTurn,
+      rules
+    );
+    console.log('No legal moves, checking for checkmate/stalemate:', {
+      currentPlayerKingSquare,
+      currentTurn: position.currentTurn,
+    });
+
+    const currentPlayerCheckResult = isInCheck(
+      position,
+      position.currentTurn,
+      rules
+    );
+    console.log('Current player check result:', currentPlayerCheckResult);
+
+    if (currentPlayerCheckResult.isInCheck) {
+      console.log('CHECKMATE detected!');
       return 'checkmate';
     } else {
+      console.log('STALEMATE detected!');
       return 'stalemate';
     }
   }
 
-  // Check for check
-  const kingSquare = findKing(position, position.currentTurn, rules);
-  if (
-    kingSquare &&
-    isSquareUnderAttack(position, kingSquare, position.currentTurn, rules)
-  ) {
+  // Check for check - after a move, check if the side to move is in check
+  console.log('Checking for check (side to move):', {
+    currentTurn: position.currentTurn,
+  });
+
+  const checkResult = isInCheck(position, position.currentTurn, rules);
+  console.log('Check result (currentTurn):', checkResult);
+
+  if (checkResult.isInCheck) {
+    console.log('CHECK detected!');
     return 'check';
   }
+
+  console.log('Game status: ACTIVE');
 
   // Check for draw conditions
   if (position.halfMoveClock >= 100) {
@@ -782,6 +820,8 @@ function findKing(
   color: 'white' | 'black',
   rules: GameRules
 ): string | null {
+  console.log('findKing called for color:', color);
+
   // Find any piece that is marked as a king in the rules
   for (let row = 0; row < position.board.length; row++) {
     const boardRow = position.board[row];
@@ -793,12 +833,15 @@ function findKing(
         const pieceRule = rules.pieceRules.get(pieceTypeId);
 
         if (pieceRule?.isKing && pieceColor === color) {
-          return coordsToSquare(row, col);
+          const kingSquare = coordsToSquare(row, col);
+          console.log('Found king at:', kingSquare);
+          return kingSquare;
         }
       }
     }
   }
 
+  console.log('No king found for color:', color);
   return null;
 }
 
@@ -812,6 +855,11 @@ function isSquareUnderAttack(
   rules: GameRules
 ): boolean {
   const opponentColor = color === 'white' ? 'black' : 'white';
+  console.log('isSquareUnderAttack called:', {
+    square,
+    color,
+    opponentColor,
+  });
 
   for (let row = 0; row < rules.boardSize.rows; row++) {
     const boardRow = position.board[row];
@@ -827,12 +875,14 @@ function isSquareUnderAttack(
           pieceRule &&
           canPieceAttackSquare(position, fromSquare, square, pieceRule)
         ) {
+          console.log('Square is under attack by piece at:', fromSquare);
           return true;
         }
       }
     }
   }
 
+  console.log('Square is NOT under attack');
   return false;
 }
 

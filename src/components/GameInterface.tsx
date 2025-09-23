@@ -15,9 +15,9 @@ import { useGameStore } from '@/store/useGameStore';
 import BoardRenderer from './BoardRenderer';
 import { coordsToSquare } from '@/lib/serialization';
 import PromotionChooser from './PromotionChooser';
+import GameStateDisplay from './GameStateDisplay';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 
 interface GameInterfaceProps {
   boardId: Id<'boards'>;
@@ -41,7 +41,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     // pieces: gamePieces,
     selectedSquare,
     legalMoves,
-    gameMessage,
     isGameActive,
     pendingPromotion,
     initializeGame,
@@ -148,11 +147,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     },
     [isGameActive, pendingPromotion, makeMove, selectSquare]
   );
-
-  // Handle square hover
-  const handleSquareHover = useCallback(() => {
-    // Could add hover effects here
-  }, []);
 
   // Handle double tap (for mobile)
   const handleDoubleTap = useCallback(
@@ -261,7 +255,32 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           </Button>
         </div>
 
-        {/* Game Status */}
+        {/* Game Status Display */}
+        {(() => {
+          console.log('GameInterface: rendering GameStateDisplay with:', {
+            gameStatus: gameCoreState.gameStatus,
+            currentTurn: gameCoreState.position.currentTurn,
+            winner: gameCoreState.winner,
+            processedWinner:
+              gameCoreState.winner === 'draw'
+                ? undefined
+                : gameCoreState.winner,
+          });
+          return (
+            <GameStateDisplay
+              gameStatus={gameCoreState.gameStatus}
+              currentTurn={gameCoreState.position.currentTurn}
+              winner={
+                gameCoreState.winner === 'draw'
+                  ? undefined
+                  : gameCoreState.winner
+              }
+              className="mb-4"
+            />
+          );
+        })()}
+
+        {/* Game Controls */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
@@ -280,11 +299,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                       ? 'White'
                       : 'Black'}
                   </span>
-                </div>
-
-                {/* Game Status */}
-                <div className="text-sm text-muted-foreground">
-                  {gameMessage}
+                  <span className="text-sm text-muted-foreground">to move</span>
                 </div>
               </div>
 
@@ -299,6 +314,25 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                   }
                 >
                   Undo
+                </Button>
+
+                {/* TEMPORARY DEBUG BUTTONS */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    console.log(
+                      'DEBUG: Current game state:',
+                      gameCoreState.gameStatus
+                    );
+                    console.log('DEBUG: Current winner:', gameCoreState.winner);
+                    console.log(
+                      'DEBUG: Current turn:',
+                      gameCoreState.position.currentTurn
+                    );
+                  }}
+                >
+                  Debug State
                 </Button>
               </div>
             </div>
@@ -319,7 +353,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
-          onSquareHover={handleSquareHover}
           onSquareDoubleTap={handleDoubleTap}
           onSquareLongPress={handleLongPress}
           enableAnimations={true}
@@ -412,13 +445,6 @@ function createSquareToPieceTypeMap(
   }
 
   return map;
-}
-
-// Helper function to get piece symbol from piece data
-function getPieceSymbol(piece: any, _color: 'white' | 'black'): string {
-  // Deprecated: symbols are no longer first-letter based; we use IDs in the board.
-  // Keep for compatibility where needed, but prefer PieceImage with pieceTypeId.
-  return String(piece._id || piece.id || '?');
 }
 
 export default GameInterface;

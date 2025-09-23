@@ -169,9 +169,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   makeMove: async (from, to) => {
+    console.log('GameStore makeMove called:', { from, to });
     const state = get();
 
     if (!state.gameCoreState || !state.isGameActive) {
+      console.log(
+        'GameStore makeMove: early return - no gameCoreState or not active'
+      );
       return;
     }
 
@@ -196,6 +200,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Validate move using rules engine
     const validation = validateMove(gameCore.position, move, gameCore.rules);
+    console.log('GameStore: move validation result:', validation);
 
     // Check for promotion first (even if move is valid)
     if (validation.isPromotion) {
@@ -577,6 +582,12 @@ function getLegalMovesForSquare(
 }
 
 function getGameStatusMessage(gameCoreState: GameCoreState): string {
+  console.log('getGameStatusMessage called with:', {
+    gameStatus: gameCoreState.gameStatus,
+    currentTurn: gameCoreState.position.currentTurn,
+    winner: gameCoreState.winner,
+  });
+
   switch (gameCoreState.gameStatus) {
     case 'checkmate':
       return `Checkmate! ${gameCoreState.winner === 'white' ? 'White' : 'Black'} wins!`;

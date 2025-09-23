@@ -5,7 +5,12 @@
 
 import { ChessGameEngine } from './ChessGameEngine';
 
-import { GameCoreState, CapturedPiece } from '../gameCore';
+import {
+  GameCoreState,
+  CapturedPiece,
+  generateAllLegalMoves,
+  determineGameStatus,
+} from '../gameCore';
 import { Move } from '../serialization';
 import {
   mapMoveToContext,
@@ -42,6 +47,12 @@ export async function handleMakeMoveWithEffects(
   move: Move,
   pieceDefinitions?: Map<string, any>
 ): Promise<GameCoreState> {
+  console.log('handleMakeMoveWithEffects called:', {
+    from: move.from,
+    to: move.to,
+    piece: move.piece,
+  });
+
   const gameEngine = getGameEngine();
 
   try {
@@ -138,25 +149,41 @@ export async function handleMakeMoveWithEffects(
     const newCapturedPieces = { ...state.capturedPieces };
     if (capturedPiece) {
       const { color: capturedColor } = decodePiece(capturedPiece.piece);
-      newCapturedPieces[capturedColor] = [
-        ...newCapturedPieces[capturedColor],
-        capturedPiece,
-      ];
+      // Only add to captured pieces if it's white or black (not neutral)
+      if (capturedColor === 'white' || capturedColor === 'black') {
+        newCapturedPieces[capturedColor] = [
+          ...newCapturedPieces[capturedColor],
+          capturedPiece,
+        ];
+      }
     }
 
-    // 8. Create new game state
+    // 8. Generate legal moves and determine game status
+    console.log('About to determine game status...');
+    const newLegalMoves = generateAllLegalMoves(newPosition, state.rules);
+    console.log('Generated legal moves:', newLegalMoves.length);
+    const newGameStatus = determineGameStatus(
+      newPosition,
+      newLegalMoves,
+      state.rules
+    );
+    console.log('New game status determined:', newGameStatus);
+
+    // 9. Create new game state
     const newState: GameCoreState = {
       ...state,
       position: newPosition,
       capturedPieces: newCapturedPieces,
       moveCount: state.moveCount + 1,
+      gameStatus: newGameStatus,
+      legalMoves: newLegalMoves,
       history: [
         ...state.history,
         {
           position: newPosition,
           timestamp: new Date(),
-          gameStatus: state.gameStatus,
-          legalMoves: state.legalMoves,
+          gameStatus: newGameStatus,
+          legalMoves: newLegalMoves,
         },
       ],
       currentHistoryIndex: state.history.length,
@@ -195,7 +222,10 @@ export async function handleMakeMoveWithEffects(
       'OnMoveError',
       pieceDefinitions
     );
-    errorContext.metadata = { ...errorContext.metadata, error: error.message };
+    errorContext.metadata = {
+      ...errorContext.metadata,
+      error: error instanceof Error ? error.message : String(error),
+    };
     await gameEngine.triggerEvent('OnMoveError', errorContext);
 
     // Return original state on error
@@ -294,7 +324,7 @@ export async function gameReducerWithEffects(
     const errorContext = createEventContext(
       `OnActionError_${action.type}`,
       state,
-      { action, error: error.message }
+      { action, error: error instanceof Error ? error.message : String(error) }
     );
     await gameEngine.triggerEvent(`OnActionError_${action.type}`, errorContext);
 
