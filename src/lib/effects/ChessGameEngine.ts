@@ -680,6 +680,20 @@ export class ChessGameEngine extends GameEngine {
     this.registerCommand(
       'AddCarriedObject',
       async (params: any, context: GameContext) => {
+        console.log('[DEDUP] AddCarriedObject called with params:', params);
+        console.log('[DEDUP] Context event:', context.event);
+        console.log(
+          '[DEDUP] Context sourcePiece:',
+          context.sourcePiece?.name,
+          context.sourcePiece?.id
+        );
+        console.log(
+          '[DEDUP] Context targetPiece:',
+          context.targetPiece?.name,
+          context.targetPiece?.id
+        );
+        console.log('[DEDUP] Stack trace:', new Error().stack);
+
         const piece = this.getPieceFromContext(
           params.piece || 'source_piece',
           context
@@ -702,18 +716,29 @@ export class ChessGameEngine extends GameEngine {
 
         if (!piece) {
           console.warn(
-            `Piece not found for adding carried object: ${params.piece}`
+            `[DEDUP] Piece not found for adding carried object: ${params.piece}`
           );
           return;
         }
 
         if (!pieceType) {
-          console.warn('No pieceType specified for AddCarriedObject command');
+          console.warn(
+            '[DEDUP] No pieceType specified for AddCarriedObject command'
+          );
           return;
         }
 
+        console.log(
+          '[DEDUP] Adding carried object:',
+          pieceType,
+          'to piece:',
+          piece.name,
+          piece.id
+        );
+
         // Get piece instance ID for storing metadata
         const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+        console.log('[DEDUP] Piece instance ID:', pieceInstanceId);
 
         // Initialize game state metadata if it doesn't exist
         if (!context.gameState.metadata) {
@@ -740,14 +765,36 @@ export class ChessGameEngine extends GameEngine {
           ].carriedObjects = [];
         }
 
+        // Log current carried objects before adding
+        const currentCarriedObjects =
+          context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+            .carriedObjects;
+        console.log('[DEDUP] Current carried objects before adding:', [
+          ...currentCarriedObjects,
+        ]);
+        console.log('[DEDUP] About to add:', pieceType);
+
         // Add the pieceType to the carried objects array
         context.gameState.metadata['pieceMetadata'][
           pieceInstanceId
         ].carriedObjects.push(pieceType);
 
+        // Log carried objects after adding
+        const newCarriedObjects =
+          context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+            .carriedObjects;
+        console.log('[DEDUP] Carried objects after adding:', [
+          ...newCarriedObjects,
+        ]);
+
         // Update the actual game store
         const gameStore = useGameStore.getState();
         if (gameStore.gameCoreState) {
+          console.log(
+            '[DEDUP] Updating game store for piece:',
+            pieceInstanceId
+          );
+
           // Initialize metadata if it doesn't exist
           if (!gameStore.gameCoreState.metadata) {
             gameStore.gameCoreState.metadata = {};
@@ -774,10 +821,42 @@ export class ChessGameEngine extends GameEngine {
             ].carriedObjects = [];
           }
 
-          // Add the carried object to the store
-          (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
-            pieceInstanceId
-          ].carriedObjects.push(pieceType);
+          // Log store carried objects before adding
+          const storeCarriedObjects = (gameStore.gameCoreState.metadata as any)[
+            'pieceMetadata'
+          ][pieceInstanceId].carriedObjects;
+          console.log('[DEDUP] Store carried objects before adding:', [
+            ...storeCarriedObjects,
+          ]);
+
+          // Check if the store and context are sharing the same array reference
+          const contextCarriedObjects =
+            context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+              .carriedObjects;
+          console.log(
+            '[DEDUP] Are store and context the same reference?',
+            storeCarriedObjects === contextCarriedObjects
+          );
+
+          // Only add to store if it's not the same reference as context
+          if (storeCarriedObjects !== contextCarriedObjects) {
+            console.log('[DEDUP] Adding to store (different reference)');
+            (gameStore.gameCoreState.metadata as any)['pieceMetadata'][
+              pieceInstanceId
+            ].carriedObjects.push(pieceType);
+          } else {
+            console.log(
+              '[DEDUP] Skipping store update (same reference as context)'
+            );
+          }
+
+          // Log store carried objects after adding
+          const storeCarriedObjectsAfter = (
+            gameStore.gameCoreState.metadata as any
+          )['pieceMetadata'][pieceInstanceId].carriedObjects;
+          console.log('[DEDUP] Store carried objects after adding:', [
+            ...storeCarriedObjectsAfter,
+          ]);
 
           // Force a re-render by updating the store
           useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
@@ -868,11 +947,18 @@ export class ChessGameEngine extends GameEngine {
           const storeCarriedObjects = (gameStore.gameCoreState.metadata as any)[
             'pieceMetadata'
           ][pieceInstanceId].carriedObjects;
-          const storeIndex = storeCarriedObjects.indexOf(pieceType);
-          if (storeIndex !== -1) {
-            storeCarriedObjects.splice(storeIndex, 1);
-            // Force a re-render by updating the store
-            useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+          const contextCarriedObjects =
+            context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+              .carriedObjects;
+
+          // Only update store if it's not the same reference as context
+          if (storeCarriedObjects !== contextCarriedObjects) {
+            const storeIndex = storeCarriedObjects.indexOf(pieceType);
+            if (storeIndex !== -1) {
+              storeCarriedObjects.splice(storeIndex, 1);
+              // Force a re-render by updating the store
+              useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+            }
           }
         }
 
@@ -886,6 +972,19 @@ export class ChessGameEngine extends GameEngine {
     this.registerCommand(
       'TransferCarriedObjects',
       async (params: any, context: GameContext) => {
+        console.log(
+          '[DEDUP] TransferCarriedObjects called with params:',
+          params
+        );
+        console.log(
+          '[DEDUP] TransferCarriedObjects context event:',
+          context.event
+        );
+        console.log(
+          '[DEDUP] TransferCarriedObjects stack trace:',
+          new Error().stack
+        );
+
         const fromPiece = this.getPieceFromContext(
           params.fromPiece || 'target_piece',
           context
@@ -897,17 +996,28 @@ export class ChessGameEngine extends GameEngine {
 
         if (!fromPiece) {
           console.warn(
-            `Source piece not found for transferring carried objects: ${params.fromPiece}`
+            `[DEDUP] Source piece not found for transferring carried objects: ${params.fromPiece}`
           );
           return;
         }
 
         if (!toPiece) {
           console.warn(
-            `Target piece not found for transferring carried objects: ${params.toPiece}`
+            `[DEDUP] Target piece not found for transferring carried objects: ${params.toPiece}`
           );
           return;
         }
+
+        console.log(
+          '[DEDUP] TransferCarriedObjects: from piece:',
+          fromPiece.name,
+          fromPiece.id
+        );
+        console.log(
+          '[DEDUP] TransferCarriedObjects: to piece:',
+          toPiece.name,
+          toPiece.id
+        );
 
         // Get piece instance IDs - use the same logic as context mapper
         const fromPieceInstanceId =

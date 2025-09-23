@@ -407,7 +407,7 @@ export function setupChessGameEngine(): ChessGameEngine {
   // Register event listeners for common chess events
   gameEngine.addEventListener('OnMoveStart', async context => {
     console.log(
-      `Move starting: ${context.sourceSquare} to ${context.targetSquare}`
+      `[DEDUP] Move starting: ${context.sourceSquare} to ${context.targetSquare}`
     );
 
     // Execute effects for all pieces when move starts
@@ -416,8 +416,14 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
+      console.log(
+        `[DEDUP] OnMoveStart: Executing effects for ${pieces.length} pieces`
+      );
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEDUP] OnMoveStart: Executing ${piece.effects.length} effects for piece ${piece.name}`
+          );
           await gameEngine.executePieceEffects(piece, 'OnMoveStart', context);
         }
       }
@@ -426,7 +432,7 @@ export function setupChessGameEngine(): ChessGameEngine {
 
   gameEngine.addEventListener('OnMoveComplete', async context => {
     console.log(
-      `Move completed: ${context.sourceSquare} to ${context.targetSquare}`
+      `[DEDUP] Move completed: ${context.sourceSquare} to ${context.targetSquare}`
     );
 
     // Execute effects for all pieces when move completes
@@ -435,8 +441,14 @@ export function setupChessGameEngine(): ChessGameEngine {
         ? context.gameState.pieces
         : Object.values(context.gameState.pieces);
 
+      console.log(
+        `[DEDUP] OnMoveComplete: Executing effects for ${pieces.length} pieces`
+      );
       for (const piece of pieces) {
         if (piece.effects && Array.isArray(piece.effects)) {
+          console.log(
+            `[DEDUP] OnMoveComplete: Executing ${piece.effects.length} effects for piece ${piece.name}`
+          );
           await gameEngine.executePieceEffects(
             piece,
             'OnMoveComplete',
@@ -449,12 +461,13 @@ export function setupChessGameEngine(): ChessGameEngine {
 
   gameEngine.addEventListener('OnCapture', async context => {
     console.log(
-      `Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
+      `[DEDUP] Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
     );
 
     // Transfer carried objects from captured piece to capturing piece
     if (context.sourcePiece && context.targetPiece) {
       try {
+        console.log('[DEDUP] OnCapture: Transferring carried objects');
         await gameEngine.executeCommand(
           'TransferCarriedObjects',
           {
@@ -465,7 +478,7 @@ export function setupChessGameEngine(): ChessGameEngine {
         );
       } catch (error) {
         console.warn(
-          'Failed to transfer carried objects during capture:',
+          '[DEDUP] Failed to transfer carried objects during capture:',
           error
         );
       }
@@ -477,6 +490,9 @@ export function setupChessGameEngine(): ChessGameEngine {
       context.sourcePiece.effects &&
       Array.isArray(context.sourcePiece.effects)
     ) {
+      console.log(
+        `[DEDUP] OnCapture: Executing ${context.sourcePiece.effects.length} effects for capturing piece ${context.sourcePiece.name}`
+      );
       await gameEngine.executePieceEffects(
         context.sourcePiece,
         'OnCapture',

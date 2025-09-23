@@ -172,7 +172,9 @@ export class EffectExecutor {
         return result;
       }
 
-      console.log(`Executing effect: ${effect.name || effect.id || 'unnamed'}`);
+      console.log(
+        `[DEDUP] Executing effect: ${effect.name || effect.id || 'unnamed'}`
+      );
 
       // Execute each command in the effect
       for (const command of effect.commands) {
@@ -181,6 +183,11 @@ export class EffectExecutor {
           continue;
         }
 
+        console.log(
+          `[DEDUP] Executing command: ${command.command} with params:`,
+          command.params
+        );
+
         try {
           await this.commandExecutor(
             command.command,
@@ -188,6 +195,9 @@ export class EffectExecutor {
             context
           );
           result.commandsExecuted++;
+          console.log(
+            `[DEDUP] Command ${command.command} executed successfully`
+          );
         } catch (error) {
           const errorMessage = `Command '${command.command}' failed: ${(error as Error).message}`;
           result.errors.push(errorMessage);
