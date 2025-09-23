@@ -75,7 +75,6 @@ interface GameState {
   legalMoves: string[];
   gameMessage: string;
   isGameActive: boolean;
-  isEditMode: boolean;
   pendingPromotion: {
     square: string;
     piece: string;
@@ -98,7 +97,6 @@ interface GameState {
   setGameMessage: (message: string) => void;
   setPendingPromotion: (promotion: GameState['pendingPromotion']) => void;
   promotePiece: (pieceType: string) => void;
-  setEditMode: (editMode: boolean) => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -109,7 +107,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   legalMoves: [],
   gameMessage: '',
   isGameActive: false,
-  isEditMode: false,
   pendingPromotion: null,
   originalMove: null,
 
@@ -390,10 +387,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       pendingPromotion: null,
       originalMove: null,
     });
-  },
-
-  setEditMode: editMode => {
-    set({ isEditMode: editMode });
   },
 }));
 

@@ -9,6 +9,7 @@ import AssetDrawer from './AssetDrawer';
 import EffectsSection from './EffectsSection';
 import MovementPattern from './MovementPattern';
 import PieceImage from './PieceImage';
+import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 import { NavHeader } from './NavHeader';
 import { Button } from './ui/button';
 import PiecePropertySection from './PiecePropertySection';
@@ -41,6 +42,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
   // Edit mode state - automatically enter edit mode for creation
   const [isEditMode, setIsEditMode] = useState(!pieceId);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
+  const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
 
   // Builder state (only used in edit mode)
   const [name, setName] = useState('');
@@ -67,6 +69,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
+  const allPieces = useQuery(api.pieces.list);
   const allTags = useQuery(api.pieces.getAllTags, {});
   const updatePiece = useMutation(api.pieces.update);
   const createPiece = useMutation(api.pieces.create);
@@ -87,6 +90,14 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
     // Effects functionality has been removed - return empty array
     return [];
   }, []);
+
+  // Helper function to get promotion piece by ID
+  const getPromotionPiece = useCallback(
+    (pieceId: Id<'piece_types'>) => {
+      return allPieces?.find(p => p._id === pieceId);
+    },
+    [allPieces]
+  );
 
   // Normalized movement for view mode (reads directly from piece)
   const viewMovement = React.useMemo<PieceMovement>(() => {
@@ -918,6 +929,150 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
         }
       />
 
+      {/* Promotion Section */}
+      <PiecePropertySection
+        sectionTitle="Promotion"
+        sectionCheckboxes={[
+          <div key="can-promote" className="flex items-center gap-2">
+            <Checkbox
+              id="can-promote"
+              checked={isEditMode ? canPromote : (piece?.can_promote ?? false)}
+              onCheckedChange={checked => setCanPromote(checked === true)}
+              disabled={!isEditMode}
+            />
+            <Label htmlFor="can-promote">Can Promote</Label>
+          </div>,
+        ]}
+        sectionContent={
+          isEditMode ? (
+            <div className="space-y-4">
+              <div>
+                <h4 className="text-lg font-medium text-gray-900 mb-2">
+                  Promotion Options
+                </h4>
+                <p className="text-sm text-gray-600 mb-4">
+                  Select which pieces this piece can promote to when reaching
+                  the opposite side of the board.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <Button
+                  onClick={() => setShowPromotionDrawer(true)}
+                  variant="outline"
+                  disabled={!canPromote}
+                >
+                  {promotionOptions.length > 0
+                    ? `Edit Promotion Options (${promotionOptions.length})`
+                    : 'Select Promotion Options'}
+                </Button>
+                {promotionOptions.length > 0 && (
+                  <Button
+                    onClick={() => setPromotionOptions([])}
+                    variant="outline"
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    Clear All
+                  </Button>
+                )}
+              </div>
+
+              {promotionOptions.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Selected Promotion Options ({promotionOptions.length})
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {promotionOptions.map(pieceId => {
+                      const promotionPiece = getPromotionPiece(pieceId);
+                      return (
+                        <div
+                          key={pieceId}
+                          className="flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-2 rounded-lg text-sm"
+                        >
+                          {promotionPiece && (
+                            <>
+                              <PieceImage pieceTypeId={pieceId} color="white" />
+                              <span>{promotionPiece.name}</span>
+                              <button
+                                onClick={() => {
+                                  setPromotionOptions(prev =>
+                                    prev.filter(id => id !== pieceId)
+                                  );
+                                }}
+                                className="ml-1 text-blue-600 hover:text-blue-800 font-bold"
+                                type="button"
+                              >
+                                ×
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {promotionOptions.length === 0 && canPromote && (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <p className="text-sm text-gray-500 text-center">
+                    No promotion options selected. Click the button above to
+                    choose which pieces this piece can promote to.
+                  </p>
+                </div>
+              )}
+
+              {!canPromote && (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <p className="text-sm text-gray-500 text-center">
+                    Enable "Can Promote" to configure promotion options.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {piece?.can_promote &&
+              piece.promotion_options &&
+              piece.promotion_options.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-gray-700">
+                      Can promote to:
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {piece.promotion_options.map(pieceId => {
+                      const promotionPiece = getPromotionPiece(pieceId);
+                      return (
+                        <div
+                          key={pieceId}
+                          className="flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-2 rounded-lg text-sm"
+                        >
+                          {promotionPiece && (
+                            <>
+                              <PieceImage pieceTypeId={pieceId} color="white" />
+                              <span>{promotionPiece.name}</span>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : piece?.can_promote ? (
+                <p className="text-sm text-gray-500">
+                  No promotion options configured
+                </p>
+              ) : (
+                <p className="text-sm text-gray-500">Cannot promote</p>
+              )}
+            </div>
+          )
+        }
+      />
+
       <AssetDrawer
         open={showAssetDrawer}
         onClose={() => setShowAssetDrawer(false)}
@@ -941,6 +1096,15 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
           setShowAssetDrawer(false);
         }}
         selectedAssetId={piece?.art_asset_id ?? tempAssetId}
+      />
+
+      <PiecesLibraryDrawer
+        isOpen={showPromotionDrawer}
+        onClose={() => setShowPromotionDrawer(false)}
+        selectedPieces={promotionOptions}
+        onSelectionChange={setPromotionOptions}
+        title="Select Promotion Options"
+        description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
       />
     </div>
   );
