@@ -492,7 +492,7 @@ export class ChessGameEngine extends GameEngine {
           params.square ||
           context.targetSquare ||
           context.sourceSquare ||
-          piece.metadata?.square;
+          piece.metadata?.['square'];
 
         if (!targetSquare) {
           console.warn(
@@ -674,6 +674,97 @@ export class ChessGameEngine extends GameEngine {
         // TODO: Implement actual animation playing logic
       }
     );
+
+    // AddCarriedObject command
+    this.registerCommand(
+      'AddCarriedObject',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const pieceType = params.pieceType;
+
+        if (!piece) {
+          console.warn(
+            `Piece not found for adding carried object: ${params.piece}`
+          );
+          return;
+        }
+
+        if (!pieceType) {
+          console.warn('No pieceType specified for AddCarriedObject command');
+          return;
+        }
+
+        // Initialize metadata if it doesn't exist
+        if (!piece.metadata) {
+          piece.metadata = {};
+        }
+
+        // Initialize carriedObjects array if it doesn't exist
+        if (!piece.metadata.carriedObjects) {
+          piece.metadata.carriedObjects = [];
+        }
+
+        // Add the pieceType to the carried objects array
+        piece.metadata.carriedObjects.push(pieceType);
+
+        console.log(
+          `[Chess] Added carried object '${pieceType}' to piece '${piece.name}'`
+        );
+      }
+    );
+
+    // RemoveCarriedObject command
+    this.registerCommand(
+      'RemoveCarriedObject',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+        const pieceType = params.pieceType;
+
+        if (!piece) {
+          console.warn(
+            `Piece not found for removing carried object: ${params.piece}`
+          );
+          return;
+        }
+
+        if (!pieceType) {
+          console.warn(
+            'No pieceType specified for RemoveCarriedObject command'
+          );
+          return;
+        }
+
+        // Check if piece has metadata and carriedObjects
+        if (!piece.metadata || !piece.metadata.carriedObjects) {
+          console.warn(
+            `Piece '${piece.name}' has no carried objects to remove from`
+          );
+          return;
+        }
+
+        // Find the first occurrence of the pieceType and remove it
+        const index = piece.metadata.carriedObjects.indexOf(pieceType);
+        if (index === -1) {
+          console.warn(
+            `Piece '${piece.name}' is not carrying object '${pieceType}'`
+          );
+          return;
+        }
+
+        // Remove the first occurrence
+        piece.metadata.carriedObjects.splice(index, 1);
+
+        console.log(
+          `[Chess] Removed carried object '${pieceType}' from piece '${piece.name}'`
+        );
+      }
+    );
   }
 
   /**
@@ -691,7 +782,7 @@ export class ChessGameEngine extends GameEngine {
       );
     });
 
-    this.addEventListener('OnCaptured', async (context: GameContext) => {
+    this.addEventListener('OnCaptured', async (_context: GameContext) => {
       // OnCaptured event handler
     });
   }

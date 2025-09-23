@@ -39,7 +39,10 @@ export interface Piece {
   is_object_piece?: boolean;
   effects?: Effect[];
   statuses?: PieceStatus[];
-  metadata?: any;
+  metadata?: {
+    carriedObjects?: string[]; // Array of pieceTypeIds being carried
+    [key: string]: any;
+  };
   [key: string]: any;
 }
 

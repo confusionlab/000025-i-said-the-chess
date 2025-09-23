@@ -1,0 +1,378 @@
+/**
+ * Tests for the carrying system implementation
+ */
+
+import { ChessGameEngine } from '../ChessGameEngine';
+import { GameContext, Piece } from '../types';
+
+describe('Carrying System', () => {
+  let gameEngine: ChessGameEngine;
+  let mockContext: GameContext;
+  let mockPiece: Piece;
+
+  beforeEach(() => {
+    gameEngine = new ChessGameEngine();
+
+    mockPiece = {
+      id: 'test-piece-1',
+      name: 'Test Knight',
+      type: 'knight',
+      color: 'white',
+      metadata: {},
+    };
+
+    mockContext = {
+      gameState: {
+        pieces: [mockPiece],
+        metadata: {
+          gameStatus: 'active',
+          currentTurn: 'white',
+        },
+      },
+      event: 'OnMove',
+      sourcePiece: mockPiece,
+      targetPiece: null,
+      sourceSquare: 'e2',
+      targetSquare: 'e4',
+    };
+  });
+
+  describe('AddCarriedObject command', () => {
+    it('should add a carried object to a piece', async () => {
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(mockPiece.metadata?.carriedObjects).toContain('sword');
+    });
+
+    it('should initialize metadata and carriedObjects array if they do not exist', async () => {
+      const pieceWithoutMetadata: Piece = {
+        id: 'test-piece-2',
+        name: 'Test Pawn',
+        type: 'pawn',
+        color: 'white',
+      };
+
+      const contextWithPieceWithoutMetadata: GameContext = {
+        ...mockContext,
+        sourcePiece: pieceWithoutMetadata,
+      };
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'shield',
+        },
+        contextWithPieceWithoutMetadata
+      );
+
+      expect(pieceWithoutMetadata.metadata).toBeDefined();
+      expect(pieceWithoutMetadata.metadata?.carriedObjects).toBeDefined();
+      expect(pieceWithoutMetadata.metadata?.carriedObjects).toContain('shield');
+    });
+
+    it('should handle multiple carried objects', async () => {
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'shield',
+        },
+        mockContext
+      );
+
+      expect(mockPiece.metadata?.carriedObjects).toContain('sword');
+      expect(mockPiece.metadata?.carriedObjects).toContain('shield');
+      expect(mockPiece.metadata?.carriedObjects).toHaveLength(2);
+    });
+
+    it('should handle missing piece gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'nonexistent_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Piece not found for adding carried object')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should handle missing pieceType parameter gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'No pieceType specified for AddCarriedObject command'
+        )
+      );
+
+      consoleSpy.mockRestore();
+    });
+  });
+
+  describe('RemoveCarriedObject command', () => {
+    beforeEach(async () => {
+      // Add some carried objects first
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'shield',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword', // Add sword again to test removing first occurrence
+        },
+        mockContext
+      );
+    });
+
+    it('should remove the first occurrence of a carried object', async () => {
+      const initialLength = mockPiece.metadata?.carriedObjects?.length || 0;
+
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(mockPiece.metadata?.carriedObjects).toHaveLength(
+        initialLength - 1
+      );
+      expect(
+        mockPiece.metadata?.carriedObjects?.filter(obj => obj === 'sword')
+      ).toHaveLength(1); // Should have one sword left
+    });
+
+    it('should remove the correct object type', async () => {
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'shield',
+        },
+        mockContext
+      );
+
+      expect(mockPiece.metadata?.carriedObjects).not.toContain('shield');
+      expect(mockPiece.metadata?.carriedObjects).toContain('sword');
+    });
+
+    it('should handle piece with no carried objects gracefully', async () => {
+      const pieceWithoutCarriedObjects: Piece = {
+        id: 'test-piece-3',
+        name: 'Test Rook',
+        type: 'rook',
+        color: 'white',
+        metadata: {},
+      };
+
+      const contextWithPieceWithoutCarriedObjects: GameContext = {
+        ...mockContext,
+        sourcePiece: pieceWithoutCarriedObjects,
+      };
+
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        contextWithPieceWithoutCarriedObjects
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('has no carried objects to remove from')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should handle removing non-existent carried object gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'nonexistent',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('is not carrying object')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should handle missing piece gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'nonexistent_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Piece not found for removing carried object')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should handle missing pieceType parameter gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'No pieceType specified for RemoveCarriedObject command'
+        )
+      );
+
+      consoleSpy.mockRestore();
+    });
+  });
+
+  describe('Integration tests', () => {
+    it('should allow adding and removing multiple objects of the same type', async () => {
+      // Add multiple swords
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(
+        mockPiece.metadata?.carriedObjects?.filter(obj => obj === 'sword')
+      ).toHaveLength(3);
+
+      // Remove one sword
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(
+        mockPiece.metadata?.carriedObjects?.filter(obj => obj === 'sword')
+      ).toHaveLength(2);
+
+      // Remove another sword
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(
+        mockPiece.metadata?.carriedObjects?.filter(obj => obj === 'sword')
+      ).toHaveLength(1);
+
+      // Remove the last sword
+      await gameEngine.executeCommand(
+        'RemoveCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      expect(
+        mockPiece.metadata?.carriedObjects?.filter(obj => obj === 'sword')
+      ).toHaveLength(0);
+    });
+  });
+});
