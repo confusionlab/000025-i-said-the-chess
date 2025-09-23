@@ -6,15 +6,16 @@ A configurable system for blocking or allowing piece captures based on condition
 
 ## Core Concepts
 
-### Restriction Types
+### Blocking System
 
-- **`block`**: Prevents a piece from capturing another piece type under certain conditions
-- **`onlyAllow`**: Only allows a piece to capture another piece type under certain conditions
+- **`condition`**: The condition that must be true for the block to be enforced
+- **`blockCapturingType`**: Whether the condition checks the capturing piece or the piece being captured
+- **`blockPieceType`**: The piece type that is blocked from being captured (use `"all"` for any piece)
 
 ### Capturing Types
 
-- **`capturing`**: The restriction applies to the piece doing the capturing
-- **`beingCaptured`**: The restriction applies to the piece being captured
+- **`capturing`**: The condition checks the piece doing the capturing
+- **`beingCapturedBy`**: The condition checks the piece being captured
 
 ### Condition System
 
@@ -22,12 +23,12 @@ Reusable condition objects that can be used in both capture restrictions and eff
 
 ### Restriction Logic
 
-**Both restriction types are enforced when the condition is TRUE:**
+**The block is enforced when the condition is TRUE:**
 
-- **`"block"`**: Block the action when condition is TRUE
-- **`"onlyAllow"`**: Only allow the action when condition is TRUE
+- When condition is TRUE → Block the capture
+- When condition is FALSE → Allow the capture
 
-The condition directly represents the state that triggers the restriction action.
+The condition directly represents the state that triggers the blocking action.
 
 ## Data Structure
 
@@ -36,17 +37,16 @@ The condition directly represents the state that triggers the restriction action
 ```json
 {
   "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
+    "captureBlock": {
+      "blockRules": [
         {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "queen",
-          "capturingType": "capturing",
           "condition": {
-            "hasCarriedObject": {
+            "lacksCarriedObject": {
               "pieceTypeID": "sword"
             }
-          }
+          },
+          "blockCapturingType": "capturing",
+          "blockPieceType": "queen"
         }
       ]
     }
@@ -81,49 +81,6 @@ lacksCarriedObject: {
 }
 ```
 
-#### Position-Based Conditions
-
-```typescript
-// On specific board position
-onPosition: {
-  square: 'e4';
-}
-
-// On back rank
-onBackRank: {
-  color: 'white';
-}
-
-// Adjacent to specific piece type
-adjacentToPiece: {
-  pieceTypeID: 'king';
-}
-```
-
-#### Complex Conditions
-
-```typescript
-// Multiple conditions (AND logic)
-allOf: [
-  {
-    hasCarriedObject: { pieceTypeID: 'sword' },
-  },
-  {
-    onPosition: { square: 'e4' },
-  },
-];
-
-// Either condition (OR logic)
-anyOf: [
-  {
-    hasCarriedObject: { pieceTypeID: 'sword' },
-  },
-  {
-    hasCarriedObject: { pieceTypeID: 'axe' },
-  },
-];
-```
-
 ## Examples
 
 ### Example 1: Knight with Sword Requirement
@@ -132,17 +89,16 @@ anyOf: [
 {
   "name": "Knight",
   "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
+    "captureBlock": {
+      "blockRules": [
         {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "queen",
-          "capturingType": "capturing",
           "condition": {
-            "hasCarriedObject": {
+            "lacksCarriedObject": {
               "pieceTypeID": "sword"
             }
-          }
+          },
+          "blockCapturingType": "capturing",
+          "blockPieceType": "queen"
         }
       ]
     }
@@ -150,7 +106,7 @@ anyOf: [
 }
 ```
 
-**Result**: Knight can only capture Queen when Knight is carrying a sword.
+**Result**: Knight cannot capture Queen when Knight lacks a sword.
 
 ### Example 2: Defensive Piece
 
@@ -158,17 +114,16 @@ anyOf: [
 {
   "name": "ShieldedWarrior",
   "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
+    "captureBlock": {
+      "blockRules": [
         {
-          "restrictionType": "block",
-          "restrictionPieceType": "knight",
-          "capturingType": "capturing",
-          "condition": {
-            "hasCarriedObject": {
-              "pieceTypeID": "sword"
+            "condition": {
+                "hasCarriedObject": {
+                    "pieceTypeID": "Shield"
+                }
             }
-          }
+            "blockCapturingType": "beingCapturedBy",
+            "blockPieceType": "knight",
         }
       ]
     }
@@ -176,7 +131,7 @@ anyOf: [
 }
 ```
 
-**Result**: ShieldedWarrior cannot be captured by Knights that have a sword.
+**Result**: ShieldedWarrior cannot be captured by Knights when ShieldedWarrior has a shield.
 
 ### Example 3: Protected Piece
 
@@ -184,99 +139,22 @@ anyOf: [
 {
   "name": "RoyalGuard",
   "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
+    "captureBlock": {
+      "blockRules": [
         {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "any",
-          "capturingType": "beingCaptured",
           "condition": {
             "hasCarriedObject": {
               "pieceTypeID": "crown"
             }
-          }
+          },
+          "blockCapturingType": "beingCapturedBy",
+          "blockPieceType": "all"
         }
       ]
     }
   }
 }
 ```
-
-**Result**: RoyalGuard can only be captured by any piece when RoyalGuard is carrying a crown.
-
-### Example 4: Complex Condition
-
-```json
-{
-  "name": "Guardian",
-  "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
-        {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "any",
-          "capturingType": "capturing",
-          "condition": {
-            "allOf": [
-              {
-                "hasCarriedObject": {
-                  "pieceTypeID": "key"
-                }
-              },
-              {
-                "onPosition": {
-                  "square": "e4"
-                }
-              }
-            ]
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-**Result**: Guardian can only be captured by any piece when the attacker has a key AND is on square e4.
-
-### Example 5: Mixed Restrictions
-
-```json
-{
-  "name": "EliteWarrior",
-  "metadata": {
-    "captureRestrictions": {
-      "conditionalRules": [
-        {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "pawn",
-          "capturingType": "capturing",
-          "condition": {
-            "hasCarriedObject": {
-              "pieceTypeID": "armor"
-            }
-          }
-        },
-        {
-          "restrictionType": "onlyAllow",
-          "restrictionPieceType": "knight",
-          "capturingType": "beingCaptured",
-          "condition": {
-            "hasCarriedObject": {
-              "pieceTypeID": "shield"
-            }
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-**Result**:
-
-- EliteWarrior can only capture Pawns when EliteWarrior has armor
-- EliteWarrior can only be captured by Knights when EliteWarrior has a shield
 
 ## Integration Points
 
