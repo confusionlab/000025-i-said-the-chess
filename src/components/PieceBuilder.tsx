@@ -31,15 +31,43 @@ interface PieceMovement {
 interface PieceType {
   _id: Id<'piece_types'>;
   name: string;
+  movement: {
+    baseMovement: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+    specialFirstMovement?: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+    specialCaptureMovement?: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+  };
+  art_asset_id?: Id<'assets'>;
+  effects?: Array<{
+    id: string;
+    name: string;
+    trigger: {
+      event: string;
+      when?: any;
+    };
+    commands: Array<{
+      command: string;
+      params?: any;
+    }>;
+    priority?: number;
+  }>;
   is_king: boolean;
   is_object_piece: boolean;
-  movement: any;
-  effects?: Array<{ name: string }>;
   can_promote?: boolean;
   promotion_options?: Id<'piece_types'>[];
   tags?: string[];
   metadata?: Record<string, unknown>;
-  art_asset_id?: Id<'assets'>;
 }
 
 interface PieceBuilderProps {
@@ -355,7 +383,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           <CaptureRestrictionsSection
             captureBlock={captureBlock}
             onCaptureBlockChange={setCaptureBlock}
-            availablePieceTypes={availablePieces?.map(p => p.name) || []}
+            availablePieceTypes={availablePieces || []}
           />
         }
       />

@@ -46,7 +46,6 @@ export interface GamePiece {
     captureMove?: number[][];
   };
   art_asset_id?: Id<'assets'>;
-  effect_triggers: string[];
   effects?: Array<{
     id: string;
     name: string;

@@ -57,7 +57,19 @@ export interface PersistedPieceType {
     firstMove?: number[][];
   };
   art_asset_id?: Id<'assets'>;
-  effect_triggers: string[];
+  effects?: Array<{
+    id: string;
+    name: string;
+    trigger: {
+      event: string;
+      when?: any;
+    };
+    commands: Array<{
+      command: string;
+      params?: any;
+    }>;
+    priority?: number;
+  }>;
   is_king: boolean;
   metadata?: Record<string, unknown>;
   _creationTime: number;

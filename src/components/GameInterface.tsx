@@ -195,7 +195,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                         isKing: pieceTypeData.is_king,
                         canPromote: pieceTypeData.can_promote,
                         effects: pieceTypeData.effects || [],
-                        effectTriggers: pieceTypeData.effect_triggers || [],
                       }
                     : undefined,
                 });

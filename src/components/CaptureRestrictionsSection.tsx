@@ -11,11 +11,54 @@ import {
   CaptureRestrictionCondition,
   CaptureBlock,
 } from '@/lib/captureRestrictions';
+import { Id } from '@/convex/_generated/dataModel';
+
+interface PieceType {
+  _id: Id<'piece_types'>;
+  name: string;
+  movement: {
+    baseMovement: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+    specialFirstMovement?: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+    specialCaptureMovement?: {
+      pattern: number[][];
+      infiniteRays: boolean[];
+      canJump: boolean;
+    };
+  };
+  art_asset_id?: Id<'assets'>;
+  effects?: Array<{
+    id: string;
+    name: string;
+    trigger: {
+      event: string;
+      when?: any;
+    };
+    commands: Array<{
+      command: string;
+      params?: any;
+    }>;
+    priority?: number;
+  }>;
+  is_king: boolean;
+  is_object_piece: boolean;
+  can_promote?: boolean;
+  promotion_options?: Id<'piece_types'>[];
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+}
 
 interface CaptureRestrictionsSectionProps {
   captureBlock?: CaptureBlock;
   onCaptureBlockChange: (captureBlock: CaptureBlock | undefined) => void;
-  availablePieceTypes: string[];
+  availablePieceTypes: PieceType[];
 }
 
 const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
@@ -89,7 +132,10 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     if (!captureBlock) return;
 
     const updatedBlockRules = [...captureBlock.blockRules];
-    updatedBlockRules[index] = { ...updatedBlockRules[index], condition };
+    updatedBlockRules[index] = {
+      ...updatedBlockRules[index],
+      condition,
+    } as CaptureRestrictionRule;
 
     onCaptureBlockChange({ blockRules: updatedBlockRules });
   };
@@ -101,7 +147,10 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     if (!captureBlock) return;
 
     const updatedBlockRules = [...captureBlock.blockRules];
-    updatedBlockRules[index] = { ...updatedBlockRules[index], subject };
+    updatedBlockRules[index] = {
+      ...updatedBlockRules[index],
+      subject,
+    } as CaptureRestrictionRule;
 
     onCaptureBlockChange({ blockRules: updatedBlockRules });
   };
@@ -113,25 +162,30 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     updatedBlockRules[index] = {
       ...updatedBlockRules[index],
       opponentPieceType,
-    };
+    } as CaptureRestrictionRule;
 
     onCaptureBlockChange({ blockRules: updatedBlockRules });
+  };
+
+  const getPieceName = (pieceTypeId: string): string => {
+    const piece = availablePieceTypes.find(p => p._id === pieceTypeId);
+    return piece ? piece.name : pieceTypeId;
   };
 
   const getConditionDescription = (
     condition: CaptureRestrictionCondition
   ): string => {
     if ('hasCarriedObject' in condition) {
-      return `Has ${condition.hasCarriedObject.pieceTypeId}`;
+      return `Has ${getPieceName(condition.hasCarriedObject.pieceTypeId)}`;
     }
     if ('hasNumberOfCarriedObjects' in condition) {
-      return `Has ${condition.hasNumberOfCarriedObjects.number} ${condition.hasNumberOfCarriedObjects.pieceTypeId}`;
+      return `Has ${condition.hasNumberOfCarriedObjects.number} ${getPieceName(condition.hasNumberOfCarriedObjects.pieceTypeId)}`;
     }
     if ('hasAnyOfObjects' in condition) {
-      return `Has any of: ${condition.hasAnyOfObjects.pieceTypeIds.join(', ')}`;
+      return `Has any of: ${condition.hasAnyOfObjects.pieceTypeIds.map(id => getPieceName(id)).join(', ')}`;
     }
     if ('lacksCarriedObject' in condition) {
-      return `Lacks ${condition.lacksCarriedObject.pieceTypeId}`;
+      return `Lacks ${getPieceName(condition.lacksCarriedObject.pieceTypeId)}`;
     }
     return 'Unknown condition';
   };
@@ -141,7 +195,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
   };
 
   const getOpponentTypeDescription = (opponentPieceType: string): string => {
-    return opponentPieceType === 'all' ? 'Any piece' : opponentPieceType;
+    return opponentPieceType === 'all'
+      ? 'Any piece'
+      : getPieceName(opponentPieceType);
   };
 
   return (
@@ -210,9 +266,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="all">Any piece</option>
-                {availablePieceTypes.map(type => (
-                  <option key={type} value={type}>
-                    {type}
+                {availablePieceTypes.map(piece => (
+                  <option key={piece._id} value={piece._id}>
+                    {piece.name}
                   </option>
                 ))}
               </select>
@@ -315,9 +371,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                       className="w-full p-1 border rounded text-sm"
                     >
                       <option value="">Select object type</option>
-                      {availablePieceTypes.map(type => (
-                        <option key={type} value={type}>
-                          {type}
+                      {availablePieceTypes.map(piece => (
+                        <option key={piece._id} value={piece._id}>
+                          {piece.name}
                         </option>
                       ))}
                     </select>
@@ -348,9 +404,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         className="w-full p-1 border rounded text-sm"
                       >
                         <option value="">Select object type</option>
-                        {availablePieceTypes.map(type => (
-                          <option key={type} value={type}>
-                            {type}
+                        {availablePieceTypes.map(piece => (
+                          <option key={piece._id} value={piece._id}>
+                            {piece.name}
                           </option>
                         ))}
                       </select>
@@ -418,9 +474,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                       className="w-full p-1 border rounded text-sm"
                     >
                       <option value="">Select object type</option>
-                      {availablePieceTypes.map(type => (
-                        <option key={type} value={type}>
-                          {type}
+                      {availablePieceTypes.map(piece => (
+                        <option key={piece._id} value={piece._id}>
+                          {piece.name}
                         </option>
                       ))}
                     </select>
@@ -469,9 +525,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="all">Any piece</option>
-                {availablePieceTypes.map(type => (
-                  <option key={type} value={type}>
-                    {type}
+                {availablePieceTypes.map(piece => (
+                  <option key={piece._id} value={piece._id}>
+                    {piece.name}
                   </option>
                 ))}
               </select>
