@@ -124,11 +124,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       | 'all_player_pieces'
       | 'all_object_pieces'
       | 'specific';
-    exceptSelectionType:
-      | 'all'
-      | 'all_player_pieces'
-      | 'all_object_pieces'
-      | 'specific';
   }>({
     condition: 'always',
     conditionPieces: [],
@@ -137,7 +132,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     blockPieces: [],
     exceptPieces: [],
     blockSelectionType: 'specific',
-    exceptSelectionType: 'specific',
   });
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
@@ -154,7 +148,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           blockPieces: [] as Id<'piece_types'>[],
           exceptPieces: [] as Id<'piece_types'>[],
           blockSelectionType: 'specific' as const,
-          exceptSelectionType: 'specific' as const,
         };
       }
 
@@ -215,16 +208,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         | 'all_player_pieces'
         | 'all_object_pieces'
         | 'specific' = 'specific';
-      let exceptSelectionType:
-        | 'all'
-        | 'all_player_pieces'
-        | 'all_object_pieces'
-        | 'specific' = 'specific';
 
       if (rule.opponentPieceType) {
         const opponentType = rule.opponentPieceType;
         blockSelectionType = opponentType.type;
-        exceptSelectionType = opponentType.type; // For now, use same type for except
 
         if (
           opponentType.type === 'specific' &&
@@ -243,11 +230,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         blockPieces,
         exceptPieces,
         blockSelectionType: (blockSelectionType || 'specific') as
-          | 'all'
-          | 'all_player_pieces'
-          | 'all_object_pieces'
-          | 'specific',
-        exceptSelectionType: (exceptSelectionType || 'specific') as
           | 'all'
           | 'all_player_pieces'
           | 'all_object_pieces'
@@ -374,7 +356,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           blockPieces: [] as Id<'piece_types'>[],
           exceptPieces: [] as Id<'piece_types'>[],
           blockSelectionType: 'specific',
-          exceptSelectionType: 'specific',
+          exceptSelectionType: 'specific' as const,
         },
       };
     }
@@ -400,11 +382,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         blockPieces: Id<'piece_types'>[];
         exceptPieces: Id<'piece_types'>[];
         blockSelectionType:
-          | 'all'
-          | 'all_player_pieces'
-          | 'all_object_pieces'
-          | 'specific';
-        exceptSelectionType:
           | 'all'
           | 'all_player_pieces'
           | 'all_object_pieces'
@@ -676,11 +653,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               }))
             }
             selectedExceptPieces={blockRuleConfig.exceptPieces}
-            onSelectedExceptPiecesChange={(pieces, selectionType) =>
+            onSelectedExceptPiecesChange={pieces =>
               setBlockRuleConfig(prev => ({
                 ...prev,
                 exceptPieces: pieces,
-                exceptSelectionType: selectionType || 'specific',
               }))
             }
           />

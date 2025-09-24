@@ -29,14 +29,7 @@ interface BlockRuleConfiguratorProps {
       | 'specific'
   ) => void;
   selectedExceptPieces?: Id<'piece_types'>[];
-  onSelectedExceptPiecesChange?: (
-    pieces: Id<'piece_types'>[],
-    selectionType?:
-      | 'all'
-      | 'all_player_pieces'
-      | 'all_object_pieces'
-      | 'specific'
-  ) => void;
+  onSelectedExceptPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
 }
 
 const conditionOptions = [
@@ -154,16 +147,9 @@ export function BlockRuleConfigurator({
   };
   const selectedExceptPieces =
     externalSelectedExceptPieces ?? internalSelectedExceptPieces;
-  const setSelectedExceptPieces = (
-    pieces: Id<'piece_types'>[],
-    selectionType?:
-      | 'all'
-      | 'all_player_pieces'
-      | 'all_object_pieces'
-      | 'specific'
-  ) => {
+  const setSelectedExceptPieces = (pieces: Id<'piece_types'>[]) => {
     if (onSelectedExceptPiecesChange) {
-      onSelectedExceptPiecesChange(pieces, selectionType);
+      onSelectedExceptPiecesChange(pieces);
     } else {
       setInternalSelectedExceptPieces(pieces);
     }
@@ -277,6 +263,7 @@ export function BlockRuleConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose multiple pieces for exceptions to this block rule."
+            disableBulkSelections={true}
           />
         </div>
       </div>

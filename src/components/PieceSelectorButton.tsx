@@ -30,6 +30,7 @@ interface PieceSelectorButtonProps {
   // Filter options
   filterByKings?: boolean | null; // null = show all, true = kings only, false = non-kings only
   filterByObjects?: boolean | null; // null = show all, true = objects only, false = non-objects only
+  disableBulkSelections?: boolean; // If true, only allow specific piece selections
 }
 
 const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
@@ -45,6 +46,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   disabled = false,
   filterByKings = null,
   filterByObjects = null,
+  disableBulkSelections = false,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -67,6 +69,11 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
     pieceIds: Id<'piece_types'>[]
   ): 'all' | 'all_player_pieces' | 'all_object_pieces' | 'specific' => {
     if (!pieces || pieceIds.length === 0) return 'specific';
+
+    // If bulk selections are disabled, always return specific
+    if (disableBulkSelections) {
+      return 'specific';
+    }
 
     // Check if all pieces are selected
     if (pieceIds.length === pieces.length) {
@@ -256,6 +263,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         description={description}
         initialShowKings={filterByKings}
         initialShowObjects={filterByObjects}
+        disableBulkSelections={disableBulkSelections}
       />
     </>
   );

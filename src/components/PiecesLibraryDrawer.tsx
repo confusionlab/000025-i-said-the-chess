@@ -19,6 +19,7 @@ interface PiecesLibraryDrawerProps {
   // Initial filter values
   initialShowKings?: boolean | null;
   initialShowObjects?: boolean | null;
+  disableBulkSelections?: boolean;
 }
 
 const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
@@ -30,6 +31,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   description = 'Choose which pieces this piece can promote to when reaching the opposite side of the board.',
   initialShowKings = null,
   initialShowObjects = null,
+  disableBulkSelections = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -258,39 +260,43 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           <div className="border-b border-gray-200 p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <button
-                  onClick={handleSelectAll}
-                  className="text-sm font-medium text-stone-600"
-                >
-                  {filteredPieces &&
-                  selectedPieces.length === filteredPieces.length
-                    ? 'Deselect all'
-                    : 'All pieces'}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!pieces) return;
-                    const playerPieces = pieces.filter(
-                      piece => !piece.is_object_piece
-                    );
-                    onSelectionChange(playerPieces.map(piece => piece._id));
-                  }}
-                  className="text-sm font-medium text-blue-600 hover:text-blue-800"
-                >
-                  All player pieces
-                </button>
-                <button
-                  onClick={() => {
-                    if (!pieces) return;
-                    const objectPieces = pieces.filter(
-                      piece => piece.is_object_piece
-                    );
-                    onSelectionChange(objectPieces.map(piece => piece._id));
-                  }}
-                  className="text-sm font-medium text-orange-600 hover:text-orange-800"
-                >
-                  All object pieces
-                </button>
+                {!disableBulkSelections && (
+                  <>
+                    <button
+                      onClick={handleSelectAll}
+                      className="text-sm font-medium text-stone-600"
+                    >
+                      {filteredPieces &&
+                      selectedPieces.length === filteredPieces.length
+                        ? 'Deselect all'
+                        : 'All pieces'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (!pieces) return;
+                        const playerPieces = pieces.filter(
+                          piece => !piece.is_object_piece
+                        );
+                        onSelectionChange(playerPieces.map(piece => piece._id));
+                      }}
+                      className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                    >
+                      All player pieces
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (!pieces) return;
+                        const objectPieces = pieces.filter(
+                          piece => piece.is_object_piece
+                        );
+                        onSelectionChange(objectPieces.map(piece => piece._id));
+                      }}
+                      className="text-sm font-medium text-orange-600 hover:text-orange-800"
+                    >
+                      All object pieces
+                    </button>
+                  </>
+                )}
                 <span className="text-sm text-gray-500">
                   {selectedPieces.length} of {filteredPieces?.length || 0}{' '}
                   pieces selected
