@@ -1,7 +1,10 @@
 'use client';
 
+import { useState } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
 import { SelectWithVariable } from '@/components/SelectWithVariable';
 import { Input } from '@/components/ui/input';
+import PieceSelectorButton from '@/components/PieceSelectorButton';
 
 interface BlockRuleConfiguratorProps {
   value: string;
@@ -29,6 +32,68 @@ export function BlockRuleConfigurator({
   onValueChange,
   className = '',
 }: BlockRuleConfiguratorProps) {
+  // State for piece selections
+  const [selectedPiece, setSelectedPiece] = useState<Id<'piece_types'>[]>([]);
+  const [selectedPiecesMultiple, setSelectedPiecesMultiple] = useState<
+    Id<'piece_types'>[]
+  >([]);
+  const [numberValue, setNumberValue] = useState<string>('');
+
+  // Function to render appropriate children based on selection
+  const renderConditionChildren = () => {
+    switch (value) {
+      case 'hasCarriedObject':
+      case 'lacksCarriedObject':
+        return (
+          <PieceSelectorButton
+            selectedPieces={selectedPiece}
+            onSelectionChange={setSelectedPiece}
+            allowMultiple={false}
+            placeholder="Select piece"
+            title="Select Piece"
+            description="Choose a single piece for this condition."
+          />
+        );
+
+      case 'hasMoreThanNumberOfCarriedObjects':
+      case 'doesntHaveMoreThanNumberOfObjects':
+        return (
+          <>
+            <Input
+              type="number"
+              variant="prop"
+              value={numberValue}
+              onChange={e => setNumberValue(e.target.value)}
+              placeholder="Number"
+            />
+            <PieceSelectorButton
+              selectedPieces={selectedPiece}
+              onSelectionChange={setSelectedPiece}
+              allowMultiple={false}
+              placeholder="Select piece"
+              title="Select Piece"
+              description="Choose a single piece for this condition."
+            />
+          </>
+        );
+
+      case 'hasAnyOfObjects':
+      case 'doesntHaveAnyOfObjects':
+        return (
+          <PieceSelectorButton
+            selectedPieces={selectedPiecesMultiple}
+            onSelectionChange={setSelectedPiecesMultiple}
+            allowMultiple={true}
+            placeholder="Select pieces"
+            title="Select Pieces"
+            description="Choose multiple pieces for this condition."
+          />
+        );
+
+      default:
+        return <Input type="number" variant="prop" />;
+    }
+  };
   return (
     <div
       className={`bg-paper flex flex-col gap-4 rounded-4xl p-9 ${className}`}
@@ -41,11 +106,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={conditionOptions[0].label}
+          placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
         >
-          <Input type="text" variant="prop" />
+          {renderConditionChildren()}
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
@@ -53,11 +118,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={conditionOptions[0].label}
+          placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
         >
-          <Input type="text" variant="prop" />
+          <Input type="number" variant="prop" />
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
@@ -65,11 +130,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={conditionOptions[0].label}
+          placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
         >
-          <Input type="text" variant="prop" />
+          <Input type="number" variant="prop" />
         </SelectWithVariable>
       </div>
     </div>
