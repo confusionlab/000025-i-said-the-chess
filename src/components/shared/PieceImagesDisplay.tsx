@@ -11,6 +11,7 @@ interface PieceImagesDisplayProps {
   onEditClick?: () => void;
   className?: string;
   isObjectPiece?: boolean;
+  isKing?: boolean; // Override for preview mode
 }
 
 const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
@@ -20,6 +21,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
   onEditClick,
   className = '',
   isObjectPiece = false,
+  isKing,
 }) => {
   const imageContainer = (
     <div
@@ -32,6 +34,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
             pieceTypeId={pieceTypeId}
             color="neutral"
             tempAssetId={tempAssetId}
+            isKing={isKing}
           />
         </div>
       ) : (
@@ -42,6 +45,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
               pieceTypeId={pieceTypeId}
               color="white"
               tempAssetId={tempAssetId}
+              isKing={isKing}
             />
           </div>
           <div className="flex-1">
@@ -49,6 +53,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
               pieceTypeId={pieceTypeId}
               color="black"
               tempAssetId={tempAssetId}
+              isKing={isKing}
             />
           </div>
         </>

@@ -12,12 +12,14 @@ interface PieceImageProps {
   className?: string;
   fallbackSymbol?: string;
   tempAssetId?: Id<'assets'> | null;
+  isKing?: boolean; // Override for preview mode
 }
 
 const PieceImage: React.FC<PieceImageProps> = ({
   pieceTypeId,
   color,
   tempAssetId,
+  isKing: overrideIsKing,
 }) => {
   const piece = useQuery(
     api.pieces.get,
@@ -32,8 +34,9 @@ const PieceImage: React.FC<PieceImageProps> = ({
         : 'skip'
   );
 
-  // Check if this is a king piece
-  const isKing = piece?.is_king || false;
+  // Check if this is a king piece - use override if provided, otherwise use database value
+  const isKing =
+    overrideIsKing !== undefined ? overrideIsKing : piece?.is_king || false;
 
   const squareFullClass =
     'w-full h-full object-contain aspect-square relative flex items-center justify-center';
