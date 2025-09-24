@@ -1,31 +1,20 @@
 'use client';
 
-import { useMutation } from 'convex/react';
 import React, { useState, useCallback } from 'react';
 
-import { api } from '@/convex/_generated/api';
-
-interface EffectStep {
-  op: string;
-  params?: Record<string, unknown>;
-}
-
-interface EffectPlan {
+interface Effect {
+  id: string;
+  name: string;
   trigger: {
     event: string;
     condition?: Record<string, unknown>;
   };
-  steps: EffectStep[];
-  priority: number;
+  commands: Array<{
+    command: string;
+    params?: Record<string, unknown>;
+  }>;
+  priority?: number;
 }
-
-// interface Effect {
-//   _id: Id<'effects'>;
-//   name: string;
-//   plan: EffectPlan;
-//   version: number;
-//   metadata?: Record<string, unknown>;
-// }
 
 interface EffectsSectionProps {
   selectedEffects: string[];
@@ -74,65 +63,42 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
   selectedEffects,
   onEffectsChange,
 }) => {
-  const [customEffect, setCustomEffect] = useState<EffectPlan>({
+  const [customEffect, setCustomEffect] = useState<Effect>({
+    id: 'custom_effect',
+    name: 'Custom Effect',
     trigger: { event: 'OnMove' },
-    steps: [],
+    commands: [],
     priority: 10,
   });
 
-  const createEffect = useMutation(api.effects.create);
+  // const createEffect = useMutation(api.effects.create); // TODO: Implement effects API
 
   const handleCreateCustomEffect = async () => {
-    if (!customEffect.trigger.event || customEffect.steps.length === 0) {
-      alert('Please specify a trigger event and at least one step');
+    if (!customEffect.trigger.event || customEffect.commands.length === 0) {
+      alert('Please specify a trigger event and at least one command');
       return;
     }
 
-    try {
-      const effectName = `Custom Effect ${Date.now()}`;
-      await createEffect({
-        name: effectName,
-        plan: customEffect,
-        version: 1,
-        metadata: { type: 'custom', createdBy: 'user' },
-      });
-
-      onEffectsChange([...selectedEffects, effectName]);
-      setCustomEffect({
-        trigger: { event: 'OnMove' },
-        steps: [],
-        priority: 10,
-      });
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Failed to create custom effect:', error);
-      alert('Failed to create custom effect');
-    }
+    // TODO: Implement effects creation when API is available
+    alert('Effects creation not yet implemented - API needs to be created');
   };
 
-  const addStep = useCallback((stepType: string) => {
-    const newStep: EffectStep = {
-      op: stepType,
+  const addCommand = useCallback((commandType: string) => {
+    const newCommand = {
+      command: commandType,
       params: {},
     };
 
     setCustomEffect(prev => ({
       ...prev,
-      steps: [...prev.steps, newStep],
+      commands: [...prev.commands, newCommand],
     }));
   }, []);
 
-  // const updateStep = useCallback((index: number, step: EffectStep) => {
-  //   setCustomEffect(prev => ({
-  //     ...prev,
-  //     steps: prev.steps.map((s, i) => i === index ? step : s)
-  //   }));
-  // }, []);
-
-  const removeStep = useCallback((index: number) => {
+  const removeCommand = useCallback((index: number) => {
     setCustomEffect(prev => ({
       ...prev,
-      steps: prev.steps.filter((_, i) => i !== index),
+      commands: prev.commands.filter((_, i) => i !== index),
     }));
   }, []);
 
@@ -171,17 +137,17 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
             </select>
           </div>
 
-          {/* Steps */}
+          {/* Commands */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-sm font-medium text-gray-700">
-                Effect Steps
+                Effect Commands
               </label>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_OPERATIONS.map(operation => (
                   <button
                     key={operation.value}
-                    onClick={() => addStep(operation.value)}
+                    onClick={() => addCommand(operation.value)}
                     className={`text-xs px-2 py-1 rounded hover:opacity-80 ${
                       operation.color === 'red'
                         ? 'bg-red-100 text-red-800 hover:bg-red-200'
@@ -202,16 +168,16 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
               </div>
             </div>
 
-            {customEffect.steps.length === 0 ? (
+            {customEffect.commands.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                <p className="text-sm">No steps added yet</p>
+                <p className="text-sm">No commands added yet</p>
                 <p className="text-xs mt-1">
-                  Add steps to define what happens when the trigger fires
+                  Add commands to define what happens when the trigger fires
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                {customEffect.steps.map((step, index) => (
+                {customEffect.commands.map((command, index) => (
                   <div
                     key={index}
                     className="flex items-center gap-3 bg-white p-3 rounded border border-gray-200"
@@ -220,15 +186,15 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                       {index + 1}.
                     </span>
                     <span className="text-sm font-mono bg-gray-100 px-2 py-1 rounded">
-                      {step.op}
+                      {command.command}
                     </span>
                     <span className="text-xs text-gray-500 flex-1">
-                      {step.params
-                        ? JSON.stringify(step.params)
+                      {command.params
+                        ? JSON.stringify(command.params)
                         : 'No parameters'}
                     </span>
                     <button
-                      onClick={() => removeStep(index)}
+                      onClick={() => removeCommand(index)}
                       className="text-red-500 hover:text-red-700"
                     >
                       <svg
@@ -274,7 +240,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
           {/* Create Button */}
           <button
             onClick={handleCreateCustomEffect}
-            disabled={customEffect.steps.length === 0}
+            disabled={customEffect.commands.length === 0}
             className="w-full bg-stone-600 hover:bg-stone-700 disabled:bg-gray-300  disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors font-medium"
           >
             Create Custom Effect
