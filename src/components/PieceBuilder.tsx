@@ -119,6 +119,16 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     blockType: string;
     blockPieces: Id<'piece_types'>[];
     exceptPieces: Id<'piece_types'>[];
+    blockSelectionType:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific';
+    exceptSelectionType:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific';
   }>({
     condition: 'always',
     conditionPieces: [],
@@ -126,6 +136,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     blockType: 'attacker',
     blockPieces: [],
     exceptPieces: [],
+    blockSelectionType: 'specific',
+    exceptSelectionType: 'specific',
   });
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
@@ -141,6 +153,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           blockType: 'attacker',
           blockPieces: [] as Id<'piece_types'>[],
           exceptPieces: [] as Id<'piece_types'>[],
+          blockSelectionType: 'specific' as const,
+          exceptSelectionType: 'specific' as const,
         };
       }
 
@@ -193,14 +207,51 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           break;
       }
 
+      // Extract blockPieces and selection type from opponentPieceType
+      let blockPieces: Id<'piece_types'>[] = [];
+      let exceptPieces: Id<'piece_types'>[] = [];
+      let blockSelectionType:
+        | 'all'
+        | 'all_player_pieces'
+        | 'all_object_pieces'
+        | 'specific' = 'specific';
+      let exceptSelectionType:
+        | 'all'
+        | 'all_player_pieces'
+        | 'all_object_pieces'
+        | 'specific' = 'specific';
+
+      if (rule.opponentPieceType) {
+        const opponentType = rule.opponentPieceType;
+        blockSelectionType = opponentType.type;
+        exceptSelectionType = opponentType.type; // For now, use same type for except
+
+        if (
+          opponentType.type === 'specific' &&
+          opponentType.specificPieceTypeId
+        ) {
+          blockPieces = [opponentType.specificPieceTypeId];
+        }
+        exceptPieces = (opponentType.except || []) as Id<'piece_types'>[];
+      }
+
       return {
         condition: convertedCondition,
         conditionPieces,
         conditionNumber,
-        blockType: rule.subject || 'attacker',
-        blockPieces: [] as Id<'piece_types'>[], // This would need to be extracted from opponentPieceType if needed
-        exceptPieces: (rule.opponentPieceType?.except ||
-          []) as Id<'piece_types'>[],
+        blockType: (rule.subject || 'attacker') as string,
+        blockPieces,
+        exceptPieces,
+        blockSelectionType: (blockSelectionType || 'specific') as
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific',
+        exceptSelectionType: (exceptSelectionType || 'specific') as
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific',
       };
     },
     []
@@ -322,6 +373,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           blockType: 'attacker',
           blockPieces: [] as Id<'piece_types'>[],
           exceptPieces: [] as Id<'piece_types'>[],
+          blockSelectionType: 'specific',
+          exceptSelectionType: 'specific',
         },
       };
     }
@@ -338,7 +391,26 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setPromotionOptions(formState.promotionOptions);
     setTags(formState.tags);
     setCaptureBlock(formState.captureBlock);
-    setBlockRuleConfig(formState.blockRuleConfig);
+    setBlockRuleConfig(
+      formState.blockRuleConfig as {
+        condition: string;
+        conditionPieces: Id<'piece_types'>[];
+        conditionNumber: number;
+        blockType: string;
+        blockPieces: Id<'piece_types'>[];
+        exceptPieces: Id<'piece_types'>[];
+        blockSelectionType:
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific';
+        exceptSelectionType:
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific';
+      }
+    );
   }, [formState]);
 
   // Filter available tags based on current input and existing tags
@@ -355,6 +427,27 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     // Effects functionality has been removed - return empty array
     return [];
   }, []);
+
+  // Helper function to convert blockPieces to opponentPieceType
+  const convertBlockPiecesToOpponentType = useCallback(
+    (
+      blockPieces: Id<'piece_types'>[],
+      exceptPieces: Id<'piece_types'>[],
+      selectionType:
+        | 'all'
+        | 'all_player_pieces'
+        | 'all_object_pieces'
+        | 'specific'
+    ) => {
+      return {
+        type: selectionType,
+        ...(selectionType === 'specific' &&
+          blockPieces.length > 0 && { specificPieceTypeId: blockPieces[0] }),
+        ...(exceptPieces.length > 0 && { except: exceptPieces }),
+      };
+    },
+    []
+  );
 
   // Helper function to convert blockRuleConfig condition to captureBlock format
   const convertConditionToCaptureRestriction = useCallback(
@@ -413,10 +506,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   blockRuleConfig.conditionNumber
                 ),
                 subject: blockRuleConfig.blockType as 'attacker' | 'defender',
-                opponentPieceType: {
-                  type: 'all' as const,
-                  except: blockRuleConfig.exceptPieces,
-                },
+                opponentPieceType: convertBlockPiecesToOpponentType(
+                  blockRuleConfig.blockPieces,
+                  blockRuleConfig.exceptPieces,
+                  blockRuleConfig.blockSelectionType
+                ),
               },
             ],
           }
@@ -574,12 +668,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               setBlockRuleConfig(prev => ({ ...prev, blockType: value }))
             }
             selectedBlockPieces={blockRuleConfig.blockPieces}
-            onSelectedBlockPiecesChange={pieces =>
-              setBlockRuleConfig(prev => ({ ...prev, blockPieces: pieces }))
+            onSelectedBlockPiecesChange={(pieces, selectionType) =>
+              setBlockRuleConfig(prev => ({
+                ...prev,
+                blockPieces: pieces,
+                blockSelectionType: selectionType || 'specific',
+              }))
             }
             selectedExceptPieces={blockRuleConfig.exceptPieces}
-            onSelectedExceptPiecesChange={pieces =>
-              setBlockRuleConfig(prev => ({ ...prev, exceptPieces: pieces }))
+            onSelectedExceptPiecesChange={(pieces, selectionType) =>
+              setBlockRuleConfig(prev => ({
+                ...prev,
+                exceptPieces: pieces,
+                exceptSelectionType: selectionType || 'specific',
+              }))
             }
           />
         }

@@ -20,9 +20,23 @@ interface BlockRuleConfiguratorProps {
   blockValue?: string;
   onBlockValueChange?: (value: string) => void;
   selectedBlockPieces?: Id<'piece_types'>[];
-  onSelectedBlockPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
+  onSelectedBlockPiecesChange?: (
+    pieces: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => void;
   selectedExceptPieces?: Id<'piece_types'>[];
-  onSelectedExceptPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
+  onSelectedExceptPiecesChange?: (
+    pieces: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => void;
 }
 
 const conditionOptions = [
@@ -124,12 +138,36 @@ export function BlockRuleConfigurator({
   const setBlockValue = onBlockValueChange ?? setInternalBlockValue;
   const selectedBlockPieces =
     externalSelectedBlockPieces ?? internalSelectedBlockPieces;
-  const setSelectedBlockPieces =
-    onSelectedBlockPiecesChange ?? setInternalSelectedBlockPieces;
+  const setSelectedBlockPieces = (
+    pieces: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => {
+    if (onSelectedBlockPiecesChange) {
+      onSelectedBlockPiecesChange(pieces, selectionType);
+    } else {
+      setInternalSelectedBlockPieces(pieces);
+    }
+  };
   const selectedExceptPieces =
     externalSelectedExceptPieces ?? internalSelectedExceptPieces;
-  const setSelectedExceptPieces =
-    onSelectedExceptPiecesChange ?? setInternalSelectedExceptPieces;
+  const setSelectedExceptPieces = (
+    pieces: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => {
+    if (onSelectedExceptPiecesChange) {
+      onSelectedExceptPiecesChange(pieces, selectionType);
+    } else {
+      setInternalSelectedExceptPieces(pieces);
+    }
+  };
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {

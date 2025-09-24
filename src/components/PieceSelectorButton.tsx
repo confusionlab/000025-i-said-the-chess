@@ -11,7 +11,14 @@ import { cn } from '@/lib/utils';
 
 interface PieceSelectorButtonProps {
   selectedPieces: Id<'piece_types'>[];
-  onSelectionChange: (pieceIds: Id<'piece_types'>[]) => void;
+  onSelectionChange: (
+    pieceIds: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => void;
   allowMultiple?: boolean;
   placeholder?: string;
   buttonVariant?: 'default' | 'outline' | 'ghost';
@@ -56,15 +63,48 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
     setIsDrawerOpen(false);
   };
 
+  const getSelectionType = (
+    pieceIds: Id<'piece_types'>[]
+  ): 'all' | 'all_player_pieces' | 'all_object_pieces' | 'specific' => {
+    if (!pieces || pieceIds.length === 0) return 'specific';
+
+    // Check if all pieces are selected
+    if (pieceIds.length === pieces.length) {
+      return 'all';
+    }
+
+    // Check if all player pieces are selected
+    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+    if (
+      pieceIds.length === playerPieces.length &&
+      pieceIds.every(id => playerPieces.some(piece => piece._id === id))
+    ) {
+      return 'all_player_pieces';
+    }
+
+    // Check if all object pieces are selected
+    const objectPieces = pieces.filter(piece => piece.is_object_piece);
+    if (
+      pieceIds.length === objectPieces.length &&
+      pieceIds.every(id => objectPieces.some(piece => piece._id === id))
+    ) {
+      return 'all_object_pieces';
+    }
+
+    return 'specific';
+  };
+
   const handleSelectionChange = (pieceIds: Id<'piece_types'>[]) => {
+    const selectionType = getSelectionType(pieceIds);
+
     if (!allowMultiple && pieceIds.length > 1) {
       // If single selection mode, only keep the last selected piece
       const lastPiece = pieceIds[pieceIds.length - 1];
       if (lastPiece) {
-        onSelectionChange([lastPiece]);
+        onSelectionChange([lastPiece], getSelectionType([lastPiece]));
       }
     } else {
-      onSelectionChange(pieceIds);
+      onSelectionChange(pieceIds, selectionType);
     }
   };
 
