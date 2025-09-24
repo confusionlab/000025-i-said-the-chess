@@ -11,6 +11,8 @@ import {
   CaptureRestrictionRule,
   CaptureRestrictionCondition,
   CaptureBlock,
+  OpponentPieceType,
+  normalizeOpponentPieceType,
 } from '@/lib/captureRestrictions';
 import { Id } from '@/convex/_generated/dataModel';
 
@@ -81,6 +83,12 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
   const [drawerContext, setDrawerContext] = useState<{
     ruleIndex: number;
     conditionType: 'hasAnyOfObjects' | 'doesntHaveAnyOfObjects';
+  } | null>(null);
+
+  // State for except field drawer
+  const [showExceptDrawer, setShowExceptDrawer] = useState(false);
+  const [exceptDrawerContext, setExceptDrawerContext] = useState<{
+    ruleIndex: number;
   } | null>(null);
 
   const addRule = () => {
@@ -163,7 +171,10 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     onCaptureBlockChange({ blockRules: updatedBlockRules });
   };
 
-  const updateRuleOpponentType = (index: number, opponentPieceType: string) => {
+  const updateRuleOpponentType = (
+    index: number,
+    opponentPieceType: string | OpponentPieceType
+  ) => {
     if (!captureBlock) return;
 
     const updatedBlockRules = [...captureBlock.blockRules];
@@ -208,17 +219,39 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     return subject === 'attacker' ? 'Attacker' : 'Defender';
   };
 
-  const getOpponentTypeDescription = (opponentPieceType: string): string => {
-    switch (opponentPieceType) {
+  const getOpponentTypeDescription = (
+    opponentPieceType: string | OpponentPieceType
+  ): string => {
+    const normalized = normalizeOpponentPieceType(opponentPieceType);
+
+    let baseDescription: string;
+    switch (normalized.type) {
       case 'all':
-        return 'Any piece';
+        baseDescription = 'Any piece';
+        break;
       case 'all_player_pieces':
-        return 'Any player piece';
+        baseDescription = 'Any player piece';
+        break;
       case 'all_object_pieces':
-        return 'Any object piece';
+        baseDescription = 'Any object piece';
+        break;
+      case 'specific':
+        baseDescription = getPieceName(normalized.specificPieceTypeId || '');
+        break;
       default:
-        return getPieceName(opponentPieceType);
+        baseDescription = getPieceName(
+          typeof opponentPieceType === 'string' ? opponentPieceType : ''
+        );
     }
+
+    if (normalized.except && normalized.except.length > 0) {
+      const exceptNames = normalized.except
+        .map(id => getPieceName(id))
+        .join(', ');
+      return `${baseDescription} except ${exceptNames}`;
+    }
+
+    return baseDescription;
   };
 
   const openPiecesDrawer = (
@@ -261,6 +294,39 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
         .pieceTypeIds as Id<'piece_types'>[];
     }
     return [];
+  };
+
+  const openExceptDrawer = (ruleIndex: number) => {
+    setExceptDrawerContext({ ruleIndex });
+    setShowExceptDrawer(true);
+  };
+
+  const handleExceptSelection = (selectedPieceIds: Id<'piece_types'>[]) => {
+    if (!exceptDrawerContext || !captureBlock) return;
+
+    const { ruleIndex } = exceptDrawerContext;
+    const currentRule = captureBlock.blockRules[ruleIndex];
+    if (!currentRule) return;
+
+    const currentOpponentType = currentRule.opponentPieceType;
+
+    // Convert to new format if needed
+    const normalized = normalizeOpponentPieceType(currentOpponentType);
+    const updatedOpponentType: OpponentPieceType = {
+      ...normalized,
+      except: selectedPieceIds,
+    };
+
+    updateRuleOpponentType(ruleIndex, updatedOpponentType);
+    setShowExceptDrawer(false);
+    setExceptDrawerContext(null);
+  };
+
+  const getExceptPiecesForRule = (
+    rule: CaptureRestrictionRule
+  ): Id<'piece_types'>[] => {
+    const normalized = normalizeOpponentPieceType(rule.opponentPieceType);
+    return (normalized.except || []) as Id<'piece_types'>[];
   };
 
   return (
@@ -324,18 +390,33 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
             <div>
               <Label className="text-xs">Opponent Type</Label>
               <select
-                value={rule.opponentPieceType}
-                onChange={e => updateRuleOpponentType(index, e.target.value)}
+                value={
+                  typeof rule.opponentPieceType === 'string'
+                    ? rule.opponentPieceType
+                    : rule.opponentPieceType.type
+                }
+                onChange={e => {
+                  const newType = e.target.value;
+                  if (newType === 'specific') {
+                    // For specific piece type, we'll need to handle this differently
+                    updateRuleOpponentType(index, {
+                      type: 'specific',
+                      specificPieceTypeId: '',
+                      except: [],
+                    });
+                  } else {
+                    updateRuleOpponentType(index, {
+                      type: newType as any,
+                      except: [],
+                    });
+                  }
+                }}
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="all">Any piece</option>
                 <option value="all_player_pieces">Any player piece</option>
                 <option value="all_object_pieces">Any object piece</option>
-                {availablePieceTypes.map(piece => (
-                  <option key={piece._id} value={piece._id}>
-                    {piece.name}
-                  </option>
-                ))}
+                <option value="specific">Specific piece</option>
               </select>
             </div>
 
@@ -708,6 +789,36 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
               return null;
             })()}
           </div>
+
+          {/* Except field for opponent type */}
+          <div className="mt-4">
+            <Label className="text-xs">Except Pieces</Label>
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openExceptDrawer(index)}
+                className="w-full justify-start text-sm"
+              >
+                {getExceptPiecesForRule(rule).length > 0
+                  ? `${getExceptPiecesForRule(rule).length} piece${getExceptPiecesForRule(rule).length === 1 ? '' : 's'} excluded`
+                  : 'No exceptions'}
+              </Button>
+              {getExceptPiecesForRule(rule).length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {getExceptPiecesForRule(rule).map(pieceId => (
+                    <Badge
+                      key={pieceId}
+                      variant="destructive"
+                      className="text-xs"
+                    >
+                      {getPieceName(pieceId)}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </Card>
       ))}
 
@@ -736,7 +847,11 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
             <div>
               <Label className="text-xs">Opponent Type</Label>
               <select
-                value={newRule.opponentPieceType || 'all'}
+                value={
+                  typeof newRule.opponentPieceType === 'string'
+                    ? newRule.opponentPieceType
+                    : newRule.opponentPieceType?.type || 'all'
+                }
                 onChange={e =>
                   setNewRule(prev => ({
                     ...prev,
@@ -861,6 +976,27 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
           onSelectionChange={handlePiecesSelection}
           title={`Select Object Types for ${drawerContext.conditionType === 'hasAnyOfObjects' ? 'Has Any Of Objects' : "Doesn't Have Any Of Objects"}`}
           description="Choose which object types this condition should check for."
+        />
+      )}
+
+      {/* Except Pieces Drawer */}
+      {exceptDrawerContext && captureBlock && (
+        <PiecesLibraryDrawer
+          isOpen={showExceptDrawer}
+          onClose={() => {
+            setShowExceptDrawer(false);
+            setExceptDrawerContext(null);
+          }}
+          selectedPieces={getExceptPiecesForRule(
+            captureBlock.blockRules[exceptDrawerContext.ruleIndex] || {
+              condition: { hasCarriedObject: { pieceTypeId: '' } },
+              subject: 'attacker',
+              opponentPieceType: 'all',
+            }
+          )}
+          onSelectionChange={handleExceptSelection}
+          title="Select Pieces to Exclude"
+          description="Choose which piece types should be excluded from the opponent type selection."
         />
       )}
     </div>

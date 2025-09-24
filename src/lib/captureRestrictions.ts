@@ -62,12 +62,21 @@ export type CaptureRestrictionCondition =
   | DoesntHaveAnyOfObjectsCondition;
 
 /**
+ * Opponent piece type configuration
+ */
+export interface OpponentPieceType {
+  type: 'all' | 'all_player_pieces' | 'all_object_pieces' | 'specific';
+  specificPieceTypeId?: string; // Used when type is 'specific'
+  except?: string[]; // Array of piece type IDs to exclude
+}
+
+/**
  * Capture restriction rule
  */
 export interface CaptureRestrictionRule {
   condition: CaptureRestrictionCondition;
   subject: 'attacker' | 'defender';
-  opponentPieceType: string; // Use "all" for any piece type
+  opponentPieceType: string | OpponentPieceType; // Support both old string format and new object format
 }
 
 /**
@@ -150,6 +159,53 @@ export function getCarriedObjects(
 ): string[] {
   const pieceMetadata = gameState.metadata?.pieceMetadata?.[pieceId];
   return pieceMetadata?.carriedObjects || [];
+}
+
+/**
+ * Helper function to normalize opponent piece type to object format
+ */
+export function normalizeOpponentPieceType(
+  opponentPieceType: string | OpponentPieceType
+): OpponentPieceType {
+  if (typeof opponentPieceType === 'string') {
+    return {
+      type: opponentPieceType as
+        | 'all'
+        | 'all_player_pieces'
+        | 'all_object_pieces',
+      except: [],
+    };
+  }
+  return opponentPieceType;
+}
+
+/**
+ * Check if a piece type matches the opponent piece type criteria
+ */
+export function matchesOpponentPieceType(
+  pieceTypeId: string,
+  opponentPieceType: string | OpponentPieceType,
+  pieceMetadata?: { is_king?: boolean; is_object_piece?: boolean }
+): boolean {
+  const normalized = normalizeOpponentPieceType(opponentPieceType);
+
+  // Check if piece is in the except list
+  if (normalized.except && normalized.except.includes(pieceTypeId)) {
+    return false;
+  }
+
+  switch (normalized.type) {
+    case 'all':
+      return true;
+    case 'all_player_pieces':
+      return !pieceMetadata?.is_object_piece;
+    case 'all_object_pieces':
+      return pieceMetadata?.is_object_piece === true;
+    case 'specific':
+      return normalized.specificPieceTypeId === pieceTypeId;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -267,12 +323,19 @@ export function isCaptureBlocked(
  * Check if an opponent piece type matches the rule's opponent type filter
  */
 function checkOpponentTypeMatch(
-  ruleOpponentType: string,
+  ruleOpponentType: string | OpponentPieceType,
   targetPiece: string,
   targetPieceTypeId: string
 ): boolean {
+  const normalized = normalizeOpponentPieceType(ruleOpponentType);
+
+  // Check if piece is in the except list
+  if (normalized.except && normalized.except.includes(targetPieceTypeId)) {
+    return false;
+  }
+
   // Handle special filter values
-  switch (ruleOpponentType) {
+  switch (normalized.type) {
     case 'all':
       return true; // Applies to all pieces
 
@@ -286,9 +349,16 @@ function checkOpponentTypeMatch(
       const { color: objectColor } = decodePiece(targetPiece);
       return objectColor === 'neutral';
 
-    default:
+    case 'specific':
       // Specific piece type ID
-      return ruleOpponentType === targetPieceTypeId;
+      return normalized.specificPieceTypeId === targetPieceTypeId;
+
+    default:
+      // Fallback for old string format
+      if (typeof ruleOpponentType === 'string') {
+        return ruleOpponentType === targetPieceTypeId;
+      }
+      return false;
   }
 }
 
