@@ -260,15 +260,37 @@ function checkCaptureBlockRules(
   for (const rule of captureBlock.blockRules) {
     console.log('🔍 [CAPTURE RESTRICTIONS] Evaluating rule:', rule);
 
+    // Self-oriented logic: Check if this rule's subject matches the current context
+    // subject parameter tells us whether we're checking attacker's rules or defender's rules
+    // rule.subject tells us when this rule should be active
+    if (rule.subject !== subject) {
+      console.log(
+        '🔍 [CAPTURE RESTRICTIONS] Rule subject does not match context:',
+        {
+          ruleSubject: rule.subject,
+          currentSubject: subject,
+        }
+      );
+      continue; // Skip this rule - it doesn't apply in this context
+    }
+
     // Check if this rule applies to the opponent piece type
+    // For subject: "attacker", we check if the rule applies to what the attacker is trying to capture (defender)
+    // For subject: "defender", we check if the rule applies to what is trying to capture the defender (attacker)
+    const targetPieceTypeId =
+      subject === 'attacker' ? defenderTypeId : attackerTypeId;
+
     if (
       rule.opponentPieceType !== 'all' &&
-      rule.opponentPieceType !== defenderTypeId
+      rule.opponentPieceType !== targetPieceTypeId
     ) {
       console.log(
-        '🔍 [CAPTURE RESTRICTIONS] Rule does not apply to opponent type:',
+        '🔍 [CAPTURE RESTRICTIONS] Rule does not apply to target piece type:',
         {
+          subject,
           ruleOpponentType: rule.opponentPieceType,
+          targetPieceTypeId,
+          attackerTypeId,
           defenderTypeId,
         }
       );
@@ -277,24 +299,25 @@ function checkCaptureBlockRules(
 
     console.log('🔍 [CAPTURE RESTRICTIONS] Rule applies, evaluating condition');
 
-    // Determine which piece to evaluate the condition against
-    const subjectPiece = subject === 'attacker' ? attackerPiece : defenderPiece;
-    const subjectSquare =
-      subject === 'attacker' ? attackerSquare : defenderSquare;
-    const subjectInstanceId = getPieceInstanceId(subjectPiece, subjectSquare);
+    // Self-oriented: Always evaluate the condition on the piece that owns this rule
+    const selfPiece = subject === 'attacker' ? attackerPiece : defenderPiece;
+    const selfSquare = subject === 'attacker' ? attackerSquare : defenderSquare;
+    const selfInstanceId = getPieceInstanceId(selfPiece, selfSquare);
 
     // For now, assume no carried objects since the carrying system isn't fully implemented
     // TODO: Implement proper carried objects system
     const carriedObjects: string[] = [];
 
-    console.log('🔍 [CAPTURE RESTRICTIONS] Subject details:', {
-      subjectPiece,
-      subjectSquare,
-      subjectInstanceId,
+    console.log('🔍 [CAPTURE RESTRICTIONS] Self-oriented evaluation:', {
+      selfPiece,
+      selfSquare,
+      selfInstanceId,
       carriedObjects,
+      ruleSubject: rule.subject,
+      currentSubject: subject,
     });
 
-    // Evaluate the condition
+    // Evaluate the condition on the self piece
     const conditionResult = evaluateCondition(rule.condition, carriedObjects);
 
     console.log('🔍 [CAPTURE RESTRICTIONS] Condition evaluation:', {
