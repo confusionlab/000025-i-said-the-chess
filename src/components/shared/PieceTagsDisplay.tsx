@@ -29,7 +29,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
   availableTags = [],
   onTagAdd,
   onTagRemove,
-  className = '',
+  className = '' + 'w-fit bg-paper-grey rounded-md',
 }) => {
   const [newTag, setNewTag] = useState<string>('');
 
@@ -68,22 +68,19 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
   if (isEditing) {
     return (
       <div className={`space-y-4 ${className}`}>
-        <div>
-          <h4 className="mb-2 text-lg font-medium text-gray-900">Piece Tags</h4>
-          <p className="mb-4 text-sm text-gray-600">
-            Add tags to categorize and filter this piece in the library.
-          </p>
-        </div>
-
         <Tags className="max-w-full">
-          <TagsTrigger>
+          <TagsTrigger className="border-none">
             {tags.map(tag => (
-              <TagsValue key={tag} onRemove={() => handleRemove(tag)}>
+              <TagsValue
+                key={tag}
+                onRemove={() => handleRemove(tag)}
+                className="bg-paper text-md"
+              >
                 {tag}
               </TagsValue>
             ))}
           </TagsTrigger>
-          <TagsContent>
+          <TagsContent className={`${className} border-none`}>
             <TagsInput onValueChange={setNewTag} placeholder="Search tag..." />
             <TagsList>
               <TagsEmpty>
@@ -117,13 +114,13 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
 
   // View mode
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div className={`space-y-2 p-2`}>
       {tags && tags.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {tags.map((tag, index) => (
             <span
               key={index}
-              className="rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800"
+              className="text-md text-foreground bg-paper-grey rounded-full px-3 py-1"
             >
               {tag}
             </span>

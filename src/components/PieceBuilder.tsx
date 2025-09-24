@@ -658,6 +658,13 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           isEditing={true}
           onEditClick={() => setShowAssetDrawer(true)}
         />
+        <PieceTagsDisplay
+          tags={tags}
+          isEditing={true}
+          availableTags={availableTagsFiltered}
+          onTagAdd={tag => setTags([...tags, tag])}
+          onTagRemove={index => setTags(tags.filter((_, i) => i !== index))}
+        />
       </div>
 
       {/* Settings Section */}
@@ -679,15 +686,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             onChange={setIsObjectPiece}
           />,
         ]}
-        sectionContent={
-          <PieceTagsDisplay
-            tags={tags}
-            isEditing={true}
-            availableTags={availableTagsFiltered}
-            onTagAdd={tag => setTags([...tags, tag])}
-            onTagRemove={index => setTags(tags.filter((_, i) => i !== index))}
-          />
-        }
+        sectionContent={<div></div>}
       />
 
       {/* Movement Section */}

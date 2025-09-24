@@ -202,29 +202,8 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         <PieceNameDisplay name={piece.name} />
         <PieceImagesDisplay pieceTypeId={piece._id} />
+        <PieceTagsDisplay tags={piece.tags || []} />
       </div>
-
-      {/* Settings Section */}
-      <PiecePropertySection
-        sectionTitle="Settings"
-        sectionCheckboxes={[
-          <PieceCheckbox
-            key="is-king"
-            id="is-king"
-            checked={piece.is_king}
-            label="Is King"
-            disabled={true}
-          />,
-          <PieceCheckbox
-            key="is-object-piece"
-            id="is-object-piece"
-            checked={piece.is_object_piece}
-            label="Is Object Piece"
-            disabled={true}
-          />,
-        ]}
-        sectionContent={<PieceTagsDisplay tags={piece.tags || []} />}
-      />
 
       {/* Movement Section */}
       <PiecePropertySection
