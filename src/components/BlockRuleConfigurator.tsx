@@ -167,10 +167,10 @@ export function BlockRuleConfigurator({
           <PieceSelectorButton
             selectedPieces={selectedPiece}
             onSelectionChange={setSelectedPiece}
-            allowMultiple={false}
-            placeholder="Select piece"
-            title="Select Piece"
-            description="Choose a single piece for this block rule."
+            allowMultiple={true}
+            placeholder="Select pieces"
+            title="Select Pieces"
+            description="Choose multiple pieces for this block rule."
           />
         </SelectWithVariable>
       </div>

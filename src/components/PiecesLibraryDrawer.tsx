@@ -264,8 +264,32 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                 >
                   {filteredPieces &&
                   selectedPieces.length === filteredPieces.length
-                    ? 'Deselect All'
-                    : 'Select All'}
+                    ? 'Deselect all'
+                    : 'All pieces'}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!pieces) return;
+                    const playerPieces = pieces.filter(
+                      piece => !piece.is_object_piece
+                    );
+                    onSelectionChange(playerPieces.map(piece => piece._id));
+                  }}
+                  className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                >
+                  All player pieces
+                </button>
+                <button
+                  onClick={() => {
+                    if (!pieces) return;
+                    const objectPieces = pieces.filter(
+                      piece => piece.is_object_piece
+                    );
+                    onSelectionChange(objectPieces.map(piece => piece._id));
+                  }}
+                  className="text-sm font-medium text-orange-600 hover:text-orange-800"
+                >
+                  All object pieces
                 </button>
                 <span className="text-sm text-gray-500">
                   {selectedPieces.length} of {filteredPieces?.length || 0}{' '}
