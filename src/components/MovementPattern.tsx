@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { Checkbox } from './ui/checkbox';
+import { Label } from './ui/label';
 
 // Direction constants for infinite rays
 // [up, down, left, right, up-left, up-right, down-left, down-right]
@@ -376,12 +378,11 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
 
       {/* Can Jump Option */}
       <div className="flex items-center space-x-2">
-        <input
-          type="checkbox"
+        <Checkbox
           id={`can-jump-${uniqueId}`}
           checked={data.canJump}
-          onChange={e => {
-            const newCanJump = e.target.checked;
+          onCheckedChange={checked => {
+            const newCanJump = checked === true;
             onChange({
               ...data,
               canJump: newCanJump,
@@ -392,14 +393,13 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
             });
           }}
           disabled={disabled}
-          className="h-4 w-4 rounded border-gray-300 bg-gray-100 text-stone-600 focus:ring-2 focus:ring-stone-500"
         />
-        <label
+        <Label
           htmlFor={`can-jump-${uniqueId}`}
           className="text-sm text-gray-600"
         >
           Can Jump
-        </label>
+        </Label>
       </div>
     </div>
   );

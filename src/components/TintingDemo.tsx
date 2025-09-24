@@ -16,6 +16,8 @@ import { TintingOptions } from '@/lib/tintingEngine';
 
 import AssetUploader from './AssetUploader';
 import BoardRenderer from './BoardRenderer';
+import { Checkbox } from './ui/checkbox';
+import { Label } from './ui/label';
 
 const TintingDemo: React.FC = () => {
   const [whiteTint, setWhiteTint] = useState('#ff6b6b');
@@ -170,17 +172,21 @@ const TintingDemo: React.FC = () => {
           </h2>
 
           <div className="mb-4">
-            <label className="flex items-center space-x-2">
-              <input
-                type="checkbox"
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="show-mime-validation"
                 checked={showMimeValidation}
-                onChange={e => setShowMimeValidation(e.target.checked)}
-                className="rounded"
+                onCheckedChange={checked =>
+                  setShowMimeValidation(checked === true)
+                }
               />
-              <span className="text-sm text-gray-700">
+              <Label
+                htmlFor="show-mime-validation"
+                className="text-sm text-gray-700"
+              >
                 Show MIME validation details
-              </span>
-            </label>
+              </Label>
+            </div>
           </div>
 
           <AssetUploader
