@@ -52,6 +52,7 @@ export function BlockRuleConfigurator({
             placeholder="Select piece"
             title="Select Piece"
             description="Choose a single piece for this condition."
+            filterByObjects={true}
           />
         );
 
@@ -73,6 +74,7 @@ export function BlockRuleConfigurator({
               placeholder="Select piece"
               title="Select Piece"
               description="Choose a single piece for this condition."
+              filterByObjects={true}
             />
           </>
         );
@@ -87,6 +89,7 @@ export function BlockRuleConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose multiple pieces for this condition."
+            filterByObjects={true}
           />
         );
 

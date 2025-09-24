@@ -20,6 +20,9 @@ interface PieceSelectorButtonProps {
   title?: string;
   description?: string;
   disabled?: boolean;
+  // Filter options
+  filterByKings?: boolean | null; // null = show all, true = kings only, false = non-kings only
+  filterByObjects?: boolean | null; // null = show all, true = objects only, false = non-objects only
 }
 
 const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
@@ -33,6 +36,8 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   title = 'Select Pieces',
   description = 'Choose pieces for this configuration',
   disabled = false,
+  filterByKings = null,
+  filterByObjects = null,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -153,6 +158,8 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         onSelectionChange={handleSelectionChange}
         title={title}
         description={description}
+        initialShowKings={filterByKings}
+        initialShowObjects={filterByObjects}
       />
     </>
   );

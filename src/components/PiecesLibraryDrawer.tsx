@@ -16,6 +16,9 @@ interface PiecesLibraryDrawerProps {
   onSelectionChange: (pieceIds: Id<'piece_types'>[]) => void;
   title?: string;
   description?: string;
+  // Initial filter values
+  initialShowKings?: boolean | null;
+  initialShowObjects?: boolean | null;
 }
 
 const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
@@ -25,9 +28,15 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   onSelectionChange,
   title = 'Select Promotion Pieces',
   description = 'Choose which pieces this piece can promote to when reaching the opposite side of the board.',
+  initialShowKings = null,
+  initialShowObjects = null,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [showKings, setShowKings] = useState<boolean | null>(initialShowKings); // null = show all, true = kings only, false = non-kings only
+  const [showObjects, setShowObjects] = useState<boolean | null>(
+    initialShowObjects
+  ); // null = show all, true = objects only, false = non-objects only
   const pieces = useQuery(api.pieces.list);
 
   // Get all unique tags from pieces
@@ -42,7 +51,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     return Array.from(tags).sort();
   }, [pieces]);
 
-  // Filter pieces based on search term and selected tags
+  // Filter pieces based on search term, selected tags, king filter, and object filter
   const filteredPieces = useMemo(() => {
     if (!pieces) return [];
 
@@ -57,9 +66,21 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         selectedTags.length === 0 ||
         (piece.tags && selectedTags.some(tag => piece.tags?.includes(tag)));
 
-      return matchesSearch && matchesTags;
+      // King filter
+      const matchesKing =
+        showKings === null ||
+        (showKings === true && piece.is_king) ||
+        (showKings === false && !piece.is_king);
+
+      // Object filter
+      const matchesObject =
+        showObjects === null ||
+        (showObjects === true && piece.is_object_piece) ||
+        (showObjects === false && !piece.is_object_piece);
+
+      return matchesSearch && matchesTags && matchesKing && matchesObject;
     });
-  }, [pieces, searchTerm, selectedTags]);
+  }, [pieces, searchTerm, selectedTags, showKings, showObjects]);
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags(prev =>
@@ -70,6 +91,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedTags([]);
+    setShowKings(null);
+    setShowObjects(null);
   };
 
   const handlePieceToggle = (pieceId: Id<'piece_types'>) => {
@@ -134,11 +157,76 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                 onChange={e => setSearchTerm(e.target.value)}
                 className="flex-1"
               />
-              {(searchTerm || selectedTags.length > 0) && (
+              {(searchTerm ||
+                selectedTags.length > 0 ||
+                showKings !== null ||
+                showObjects !== null) && (
                 <Button variant="outline" onClick={clearFilters} size="sm">
                   Clear
                 </Button>
               )}
+            </div>
+
+            {/* Type Filters */}
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Filter by type:
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {/* King filter */}
+                  <button
+                    onClick={() =>
+                      setShowKings(showKings === true ? null : true)
+                    }
+                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                      showKings === true
+                        ? 'bg-purple-500 text-white'
+                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    }`}
+                  >
+                    Kings Only
+                  </button>
+                  <button
+                    onClick={() =>
+                      setShowKings(showKings === false ? null : false)
+                    }
+                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                      showKings === false
+                        ? 'bg-purple-500 text-white'
+                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    }`}
+                  >
+                    Non-Kings Only
+                  </button>
+
+                  {/* Object filter */}
+                  <button
+                    onClick={() =>
+                      setShowObjects(showObjects === true ? null : true)
+                    }
+                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                      showObjects === true
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    }`}
+                  >
+                    Objects Only
+                  </button>
+                  <button
+                    onClick={() =>
+                      setShowObjects(showObjects === false ? null : false)
+                    }
+                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                      showObjects === false
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    }`}
+                  >
+                    Non-Objects Only
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Tags */}
