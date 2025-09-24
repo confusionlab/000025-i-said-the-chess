@@ -29,7 +29,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
   availableTags = [],
   onTagAdd,
   onTagRemove,
-  className = '' + 'w-fit bg-paper-grey rounded-md',
+  className = 'w-fit  bg-paper-grey rounded-md',
 }) => {
   const [newTag, setNewTag] = useState<string>('');
 
@@ -67,8 +67,8 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
 
   if (isEditing) {
     return (
-      <div className={`space-y-4 ${className}`}>
-        <Tags className="max-w-full">
+      <div className={`space-y-4 ${className} max-w-[400px]`}>
+        <Tags className="w-full max-w-full">
           <TagsTrigger className="border-none">
             {tags.map(tag => (
               <TagsValue
@@ -114,9 +114,9 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
 
   // View mode
   return (
-    <div className={`space-y-2 p-2`}>
+    <div className={`max-w-[400px] space-y-2 p-2`}>
       {tags && tags.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {tags.map((tag, index) => (
             <span
               key={index}
