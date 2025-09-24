@@ -1,29 +1,33 @@
 'use client';
 
-import { useState, ReactNode } from 'react';
 import { SelectWithVariable } from '@/components/SelectWithVariable';
 import { Input } from '@/components/ui/input';
 
 interface BlockRuleConfiguratorProps {
-  title?: string;
-  placeholder?: string;
-  options: Array<{ value: string; label: string }>;
   value: string;
   onValueChange: (value: string) => void;
-  children?: ReactNode;
   className?: string;
-  variant?: 'bright' | 'transparent' | 'dark';
 }
 
+const conditionOptions = [
+  { value: 'hasCarriedObject', label: 'Has Object' },
+  {
+    value: 'hasMoreThanNumberOfCarriedObjects',
+    label: 'Has More Than # Number Of Objects',
+  },
+  { value: 'hasAnyOfObjects', label: 'Has Any Of Objects' },
+  { value: 'lacksCarriedObject', label: "Doesn't Have Object" },
+  {
+    value: 'doesntHaveMoreThanNumberOfObjects',
+    label: "Doesn't Have More Than # Number Of Objects",
+  },
+  { value: 'doesntHaveAnyOfObjects', label: "Doesn't Have Any Of Objects" },
+];
+
 export function BlockRuleConfigurator({
-  title = 'If',
-  placeholder = 'Select an option',
-  options,
   value,
   onValueChange,
-  children,
   className = '',
-  variant = 'transparent',
 }: BlockRuleConfiguratorProps) {
   return (
     <div
@@ -37,15 +41,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={placeholder}
-          options={options}
-          variant={variant}
+          placeholder="Select an option"
+          options={conditionOptions}
+          variant="bright"
         >
-          {children || (
-            <>
-              <Input type="text" variant="prop" />
-            </>
-          )}
+          <Input type="text" variant="prop" />
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
@@ -53,15 +53,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={placeholder}
-          options={options}
-          variant={variant}
+          placeholder="Select an option"
+          options={conditionOptions}
+          variant="bright"
         >
-          {children || (
-            <>
-              <Input type="text" variant="prop" />
-            </>
-          )}
+          <Input type="text" variant="prop" />
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
@@ -69,15 +65,11 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder={placeholder}
-          options={options}
-          variant={variant}
+          placeholder="Select an option"
+          options={conditionOptions}
+          variant="bright"
         >
-          {children || (
-            <>
-              <Input type="text" variant="prop" />
-            </>
-          )}
+          <Input type="text" variant="prop" />
         </SelectWithVariable>
       </div>
     </div>

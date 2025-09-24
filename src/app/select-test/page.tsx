@@ -7,23 +7,11 @@ import { Input } from '@/components/ui/input';
 export default function SelectTestPage() {
   const [variableValue, setVariableValue] = useState<string>('');
 
-  const options = [
-    { value: 'apple', label: 'Apple' },
-    { value: 'banana', label: 'Banana' },
-    { value: 'orange', label: 'Orange' },
-    { value: 'grape', label: 'Grape' },
-    { value: 'strawberry', label: 'Strawberry' },
-  ];
-
   return (
     <div className="container mx-auto space-y-8 p-8">
       <BlockRuleConfigurator
-        title="If"
-        placeholder="Select a fruit"
-        options={options}
         value={variableValue}
         onValueChange={setVariableValue}
-        variant="bright"
       />
     </div>
   );

@@ -14,6 +14,7 @@ import {
   OpponentPieceType,
   normalizeOpponentPieceType,
 } from '@/lib/captureRestrictions';
+import { BlockRuleConfigurator } from './BlockRuleConfigurator';
 import { Id } from '@/convex/_generated/dataModel';
 
 interface PieceType {
