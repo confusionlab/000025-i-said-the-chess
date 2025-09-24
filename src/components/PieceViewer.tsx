@@ -246,16 +246,103 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         }
       />
 
-      {/* Capture Restrictions Section */}
+      {/* Block Rules Section */}
       <PiecePropertySection
-        sectionTitle="Capture Restrictions"
+        sectionTitle="Block Rules"
         sectionCheckboxes={[]}
         sectionContent={
-          <div className="text-sm text-gray-600">
-            {(piece.metadata as any)?.['captureBlock']?.['blockRules'] &&
-            (piece.metadata as any)['captureBlock']['blockRules'].length > 0
-              ? `${(piece.metadata as any)['captureBlock']['blockRules'].length} restriction(s) configured`
-              : 'No capture restrictions configured'}
+          <div className="space-y-4">
+            {(() => {
+              const captureBlock = piece.metadata?.['captureBlock'] as any;
+              if (!captureBlock?.blockRules?.[0]) {
+                return (
+                  <div className="text-sm text-gray-500">
+                    No capture restrictions configured
+                  </div>
+                );
+              }
+
+              const rule = captureBlock.blockRules[0];
+              const condition = rule.condition as any;
+              const conditionType = Object.keys(condition)[0];
+
+              return (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="font-medium text-gray-700">
+                        Condition:
+                      </span>
+                      <div className="mt-1 text-gray-600">
+                        {conditionType === 'always'
+                          ? 'Always'
+                          : conditionType === 'hasCarriedObject'
+                            ? 'Has Carried Object'
+                            : conditionType === 'lacksCarriedObject'
+                              ? 'Lacks Carried Object'
+                              : conditionType ===
+                                  'hasMoreThanNumberOfCarriedObjects'
+                                ? 'Has More Than N Carried Objects'
+                                : conditionType ===
+                                    'doesntHaveMoreThanNumberOfObjects'
+                                  ? "Doesn't Have More Than N Objects"
+                                  : conditionType}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="font-medium text-gray-700">
+                        Subject:
+                      </span>
+                      <div className="mt-1 text-gray-600">
+                        {rule.subject === 'attacker'
+                          ? 'Attacker'
+                          : rule.subject === 'defender'
+                            ? 'Defender'
+                            : rule.subject}
+                      </div>
+                    </div>
+                  </div>
+
+                  {conditionType &&
+                    conditionType !== 'always' &&
+                    condition[conditionType]?.pieceTypeId && (
+                      <div>
+                        <span className="font-medium text-gray-700">
+                          Condition Piece:
+                        </span>
+                        <div className="mt-1 text-gray-600">
+                          {condition[conditionType].pieceTypeId}
+                        </div>
+                      </div>
+                    )}
+
+                  {conditionType &&
+                    conditionType.includes('MoreThan') &&
+                    condition[conditionType]?.number && (
+                      <div>
+                        <span className="font-medium text-gray-700">
+                          Number:
+                        </span>
+                        <div className="mt-1 text-gray-600">
+                          {condition[conditionType].number}
+                        </div>
+                      </div>
+                    )}
+
+                  {rule.opponentPieceType && (
+                    <div>
+                      <span className="font-medium text-gray-700">
+                        Opponent Piece Type:
+                      </span>
+                      <div className="mt-1 text-gray-600">
+                        {JSON.stringify(rule.opponentPieceType, null, 2)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         }
       />
