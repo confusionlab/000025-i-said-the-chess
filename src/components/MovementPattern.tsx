@@ -237,7 +237,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
 
     // Center square is always unselectable
     if (row === 3 && col === 3) {
-      return `${baseClass} rounded-sm bg-gray-300 cursor-not-allowed`;
+      return `${baseClass} rounded-sm bg-gray-300 cursor-not-allowed opacity-0`;
     }
 
     // Check if square is in a ray direction and that ray is enabled
@@ -258,11 +258,11 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       return `${baseClass} rounded-sm ${
         cellValue === 1
           ? isRayLocked
-            ? 'bg-blue-300'
-            : 'bg-stone-500 hover:bg-stone-600'
+            ? 'bg-[#FF9430]'
+            : 'bg-[#FF9430] hover:bg-[#FF9430]/80'
           : isRayLocked
-            ? 'bg-blue-100'
-            : 'bg-white hover:bg-gray-100'
+            ? 'bg-[#FF9430]/30'
+            : 'bg-paper hover:bg-gray-100'
       }`;
     }
 
@@ -275,15 +275,15 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       const isRayDisabled = data.canJump; // Rays are disabled when jump is enabled
       return `${baseClass} rounded-full ${
         cellValue === 2
-          ? 'bg-blue-500 hover:bg-blue-600'
+          ? 'bg-[#FF9430] hover:bg-[#FF9430]/80'
           : isRayDisabled
-            ? 'bg-gray-200 cursor-not-allowed'
-            : 'bg-white hover:bg-gray-100'
+            ? 'bg-paper-grey cursor-not-allowed opacity-0'
+            : 'bg-paper hover:bg-gray-100'
       }`;
     }
 
     // Empty outer cells
-    return `${baseClass} rounded-sm bg-gray-100`;
+    return `${baseClass} rounded-sm bg-gray-100 opacity-0`;
   };
 
   const getCellTitle = (row: number, col: number, cellValue: number) => {
@@ -333,7 +333,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       <h3 className="text-sm font-medium text-gray-700">{title}</h3>
 
       {/* 7x7 Grid */}
-      <div className="grid grid-cols-7 gap-1 rounded-lg bg-gray-100 p-3">
+      <div className="bg-paper-grey grid grid-cols-7 gap-1 rounded-lg p-3">
         {grid.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
             <div
