@@ -339,9 +339,8 @@ function checkCaptureBlockRules(
     const selfSquare = subject === 'attacker' ? attackerSquare : defenderSquare;
     const selfInstanceId = getPieceInstanceId(selfPiece, selfSquare);
 
-    // For now, assume no carried objects since the carrying system isn't fully implemented
-    // TODO: Implement proper carried objects system
-    const carriedObjects: string[] = [];
+    // Get carried objects for the self piece from game state metadata
+    const carriedObjects = getCarriedObjects(selfInstanceId, gameState);
 
     console.log('🔍 [CAPTURE RESTRICTIONS] Self-oriented evaluation:', {
       selfPiece,
