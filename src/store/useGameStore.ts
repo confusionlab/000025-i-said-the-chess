@@ -136,10 +136,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       gameCoreState.position = position;
 
       // Generate legal moves for the initial position
+      // Pass gameState metadata for capture restrictions
+      const gameStateWithMetadata = {
+        position,
+        metadata: gameCoreState.metadata,
+      };
+
       gameCoreState.legalMoves = generateLegalMoves(
         position,
         position.currentTurn,
-        rules
+        rules,
+        gameStateWithMetadata
       );
 
       set({
@@ -606,10 +613,17 @@ function getLegalMovesForSquare(
   square: string
 ): Move[] {
   // Generate all legal moves and filter for the specific square
+  // Pass gameState metadata for capture restrictions
+  const gameStateWithMetadata = {
+    position: gameCoreState.position,
+    metadata: gameCoreState.metadata,
+  };
+
   const allLegalMoves = generateLegalMoves(
     gameCoreState.position,
     gameCoreState.position.currentTurn,
-    gameCoreState.rules
+    gameCoreState.rules,
+    gameStateWithMetadata
   );
   const filteredMoves = allLegalMoves.filter(move => move.from === square);
   return filteredMoves;
