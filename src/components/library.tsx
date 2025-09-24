@@ -240,8 +240,8 @@ const Library = <T extends 'pieces' | 'boards'>({
                       onClick={() => handleTagToggle(tag)}
                       className={`rounded-full px-3 py-1 text-sm transition-colors ${
                         selectedTags.includes(tag)
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                          ? 'bg-paper-grey text-foreground'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
                       }`}
                     >
                       {tag}
