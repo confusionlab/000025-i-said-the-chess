@@ -68,6 +68,35 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
     }
   };
 
+  const isSpecialSelection = () => {
+    if (!pieces || selectedPieces.length === 0) return false;
+
+    // Check if all pieces are selected
+    if (selectedPieces.length === pieces.length) {
+      return true;
+    }
+
+    // Check if all player pieces are selected
+    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+    if (
+      selectedPieces.length === playerPieces.length &&
+      selectedPieces.every(id => playerPieces.some(piece => piece._id === id))
+    ) {
+      return true;
+    }
+
+    // Check if all object pieces are selected
+    const objectPieces = pieces.filter(piece => piece.is_object_piece);
+    if (
+      selectedPieces.length === objectPieces.length &&
+      selectedPieces.every(id => objectPieces.some(piece => piece._id === id))
+    ) {
+      return true;
+    }
+
+    return false;
+  };
+
   const getButtonText = () => {
     if (selectedPieces.length === 0) {
       return placeholder;
@@ -76,6 +105,33 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
     if (selectedPieces.length === 1) {
       const piece = selectedPiecesData[0];
       return piece?.name || 'Selected piece';
+    }
+
+    // Check if all pieces are selected
+    if (pieces && selectedPieces.length === pieces.length) {
+      return 'All pieces';
+    }
+
+    // Check if all player pieces are selected
+    if (pieces) {
+      const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+      if (
+        selectedPieces.length === playerPieces.length &&
+        selectedPieces.every(id => playerPieces.some(piece => piece._id === id))
+      ) {
+        return 'All player pieces';
+      }
+    }
+
+    // Check if all object pieces are selected
+    if (pieces) {
+      const objectPieces = pieces.filter(piece => piece.is_object_piece);
+      if (
+        selectedPieces.length === objectPieces.length &&
+        selectedPieces.every(id => objectPieces.some(piece => piece._id === id))
+      ) {
+        return 'All object pieces';
+      }
     }
 
     return `${selectedPieces.length} pieces selected`;
@@ -110,7 +166,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         )}
       >
         {/* Display selected pieces */}
-        {selectedPieces.length > 0 && (
+        {selectedPieces.length > 0 && !isSpecialSelection() && (
           <div className="flex items-center gap-1">
             {selectedPiecesData.slice(0, 3).map(piece => (
               <div key={piece._id} className="flex-shrink-0">
