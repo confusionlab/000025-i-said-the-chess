@@ -118,7 +118,6 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
       {isEditMode ? (
         <PieceBuilder
           piece={piece || undefined}
-          availablePieces={allPieces || []}
           availableTags={allTags || []}
           onDataChange={setCurrentPieceData}
           onSave={handleSave}

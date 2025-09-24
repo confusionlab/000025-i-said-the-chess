@@ -11,11 +11,10 @@ import PieceImagesDisplay from './shared/PieceImagesDisplay';
 import PieceCheckbox from './shared/PieceCheckbox';
 import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
-import PiecePromotionDisplay from './shared/PiecePromotionDisplay';
+import PieceSelectorButton from './PieceSelectorButton';
 import EffectsSection from './EffectsSection';
 import { BlockRuleConfigurator } from './BlockRuleConfigurator';
 import AssetDrawer from './AssetDrawer';
-import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 import { Button } from './ui/button';
 
 interface MovementPattern {
@@ -74,7 +73,6 @@ interface PieceType {
 
 interface PieceBuilderProps {
   piece?: PieceType; // If provided, we're editing; if not, we're creating
-  availablePieces?: PieceType[];
   availableTags?: string[];
   onCancel?: () => void;
   onSave?: () => void;
@@ -84,7 +82,6 @@ interface PieceBuilderProps {
 
 const PieceBuilder: React.FC<PieceBuilderProps> = ({
   piece,
-  availablePieces = [],
   availableTags = [],
   onCancel,
   onSave,
@@ -136,7 +133,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     blockSelectionType: 'specific',
   });
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
-  const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
 
   // Get pieces data for conversion logic
@@ -366,7 +362,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         isObjectPiece: piece.is_object_piece,
         movement: normalizedMovement,
         effectTriggers: piece.effects?.map(e => e.name) || [],
-        canPromote: piece.can_promote || false,
         promotionOptions: piece.promotion_options || [],
         tags: piece.tags || [],
         captureBlock: piece.metadata?.['captureBlock'] || undefined,
@@ -390,7 +385,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           },
         },
         effectTriggers: [],
-        canPromote: false,
         promotionOptions: [],
         tags: [],
         captureBlock: undefined,
@@ -415,8 +409,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setIsObjectPiece(formState.isObjectPiece);
     setMovement(formState.movement);
     setEffectTriggers(formState.effectTriggers);
-    setCanPromote(formState.canPromote);
     setPromotionOptions(formState.promotionOptions);
+    // Auto-detect canPromote based on promotion options
+    setCanPromote(formState.promotionOptions.length > 0);
     setTags(formState.tags);
     setCaptureBlock(formState.captureBlock);
     setBlockRuleConfig(
@@ -789,25 +784,46 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       {/* Promotion Section */}
       <PiecePropertySection
         sectionTitle="Promotion"
-        sectionCheckboxes={[
-          <PieceCheckbox
-            key="can-promote"
-            id="can-promote"
-            checked={canPromote}
-            label="Can Promote"
-            onChange={setCanPromote}
-          />,
-        ]}
+        sectionCheckboxes={[]}
         sectionContent={
-          <PiecePromotionDisplay
-            canPromote={canPromote}
-            promotionOptions={promotionOptions}
-            isEditing={true}
-            onCanPromoteChange={setCanPromote}
-            onPromotionOptionsChange={setPromotionOptions}
-            onShowPromotionDrawer={() => setShowPromotionDrawer(true)}
-            availablePieces={availablePieces}
-          />
+          <div className="space-y-4">
+            <div>
+              <h4 className="mb-2 text-lg font-medium text-gray-900">
+                Promotion Options
+              </h4>
+              <p className="mb-4 text-sm text-gray-600">
+                Select which pieces this piece can promote to when reaching the
+                opposite side of the board.
+              </p>
+            </div>
+
+            <PieceSelectorButton
+              selectedPieces={promotionOptions}
+              onSelectionChange={pieceIds => {
+                setPromotionOptions(pieceIds);
+                // Auto-detect canPromote based on whether any pieces are selected
+                setCanPromote(pieceIds.length > 0);
+              }}
+              allowMultiple={true}
+              placeholder="Select promotion options"
+              title="Select Promotion Options"
+              description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
+              filterByKings={false} // Don't allow promoting to kings
+              disableBulkSelections={true}
+              buttonVariant="outline"
+              buttonSize="md"
+              className="w-full"
+            />
+
+            {!canPromote && (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <p className="text-center text-sm text-gray-500">
+                  No promotion options selected. This piece will not be able to
+                  promote.
+                </p>
+              </div>
+            )}
+          </div>
         }
       />
 
@@ -821,15 +837,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           setShowAssetDrawer(false);
         }}
         selectedAssetId={piece?.art_asset_id ?? tempAssetId}
-      />
-
-      <PiecesLibraryDrawer
-        isOpen={showPromotionDrawer}
-        onClose={() => setShowPromotionDrawer(false)}
-        selectedPieces={promotionOptions}
-        onSelectionChange={setPromotionOptions}
-        title="Select Promotion Options"
-        description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
       />
     </div>
   );
