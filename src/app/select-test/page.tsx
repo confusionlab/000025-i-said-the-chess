@@ -1,16 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SelectWithVariable } from '@/components/SelectWithVariable';
 
 export default function SelectTestPage() {
-  const [value, setValue] = useState<string>('');
+  const [variableValue, setVariableValue] = useState<string>('');
 
   const options = [
     { value: 'apple', label: 'Apple' },
@@ -22,51 +16,61 @@ export default function SelectTestPage() {
 
   return (
     <div className="container mx-auto space-y-8 p-8">
-      <div className="space-y-2 text-center">
-        <h1 className="text-4xl font-bold">Select Component Test</h1>
-        <p className="text-muted-foreground">
-          Testing the shadcn/ui Select component
+      <div className="space-y-4">
+        <h3 className="mb-2 text-lg font-semibold">
+          SelectWithVariable - Default
+        </h3>
+        <SelectWithVariable
+          value={variableValue}
+          onValueChange={setVariableValue}
+          placeholder="Select a fruit"
+          options={options}
+        >
+          <p className="font-bold text-white">Hello from children!</p>
+        </SelectWithVariable>
+        <p className="text-muted-foreground text-sm">
+          Selected: {variableValue || 'None'}
         </p>
       </div>
 
-      <div className="mx-auto max-w-md space-y-4">
-        <div>
-          <h3 className="mb-2 text-lg font-semibold">Bright Select</h3>
-          <Select value={value} onValueChange={setValue}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select a fruit" />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map(option => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="space-y-4">
+        <h3 className="mb-2 text-lg font-semibold">
+          SelectWithVariable - Bright Variant
+        </h3>
+        <SelectWithVariable
+          value={variableValue}
+          onValueChange={setVariableValue}
+          placeholder="Select a fruit"
+          options={options}
+          variant="bright"
+        >
+          <div className="text-center">
+            <span className="font-semibold text-green-600">✓</span>
+            <p className="text-sm text-green-600">Custom content</p>
+          </div>
+        </SelectWithVariable>
+        <p className="text-muted-foreground text-sm">
+          Selected: {variableValue || 'None'}
+        </p>
+      </div>
 
-        <div>
-          <h3 className="mb-2 text-lg font-semibold">Dark Select</h3>
-          <Select value={value} onValueChange={setValue}>
-            <SelectTrigger
-              className="select-dark w-full"
-              style={{ backgroundColor: '#1e293b' }}
-            >
-              <SelectValue placeholder="Select a fruit" />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map(option => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <p className="text-muted-foreground mt-2 text-sm">
-          Selected: {value || 'None'}
+      <div className="space-y-4">
+        <h3 className="mb-2 text-lg font-semibold">
+          SelectWithVariable - Dark Variant
+        </h3>
+        <SelectWithVariable
+          value={variableValue}
+          onValueChange={setVariableValue}
+          placeholder="Select a fruit"
+          options={options}
+          variant="dark"
+        >
+          <button className="rounded bg-yellow-500 px-3 py-1 text-sm font-medium text-black hover:bg-yellow-600">
+            Click me!
+          </button>
+        </SelectWithVariable>
+        <p className="text-muted-foreground text-sm">
+          Selected: {variableValue || 'None'}
         </p>
       </div>
     </div>
