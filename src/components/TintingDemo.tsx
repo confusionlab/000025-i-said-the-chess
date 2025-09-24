@@ -79,7 +79,7 @@ const TintingDemo: React.FC = () => {
   return (
     <div className="space-y-6 p-6">
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+        <h1 className="mb-2 text-3xl font-bold text-gray-900">
           Tinting & Asset Management Demo
         </h1>
         <p className="text-gray-600">
@@ -91,7 +91,7 @@ const TintingDemo: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Tinting Controls */}
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">
@@ -100,32 +100,32 @@ const TintingDemo: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
                 White Pieces Color
               </label>
               <input
                 type="color"
                 value={whiteTint}
                 onChange={e => setWhiteTint(e.target.value)}
-                className="w-full h-10 border border-gray-300 rounded-md cursor-pointer"
+                className="h-10 w-full cursor-pointer rounded-md border border-gray-300"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
                 Black Pieces Color
               </label>
               <input
                 type="color"
                 value={blackTint}
                 onChange={e => setBlackTint(e.target.value)}
-                className="w-full h-10 border border-gray-300 rounded-md cursor-pointer"
+                className="h-10 w-full cursor-pointer rounded-md border border-gray-300"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
               Tinting Mode
             </label>
             <select
@@ -133,7 +133,7 @@ const TintingDemo: React.FC = () => {
               onChange={e =>
                 setTintingMode(e.target.value as TintingOptions['mode'])
               }
-              className="w-full p-2 border border-gray-300 rounded-md"
+              className="w-full rounded-md border border-gray-300 p-2"
             >
               <option value="overlay">Overlay</option>
               <option value="multiply">Multiply</option>
@@ -148,7 +148,7 @@ const TintingDemo: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
               Tinting Intensity: {Math.round(tintingIntensity * 100)}%
             </label>
             <input
@@ -195,15 +195,15 @@ const TintingDemo: React.FC = () => {
             ]}
             maxWidth={1024}
             maxHeight={1024}
-            className="border-2 border-dashed border-gray-300 rounded-lg"
+            className="rounded-lg border-2 border-dashed border-gray-300"
           />
 
           {showMimeValidation && (
-            <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-              <h3 className="font-medium text-gray-900 mb-2">
+            <div className="mt-4 rounded-lg bg-gray-50 p-4">
+              <h3 className="mb-2 font-medium text-gray-900">
                 MIME Validation Features:
               </h3>
-              <ul className="text-sm text-gray-600 space-y-1">
+              <ul className="space-y-1 text-sm text-gray-600">
                 <li>• Magic number validation for PNG, JPEG, GIF, WebP, BMP</li>
                 <li>• SVG structure validation (XML declaration, svg tags)</li>
                 <li>• Content-based type detection</li>
@@ -218,7 +218,7 @@ const TintingDemo: React.FC = () => {
 
       {/* Chess Board with Tinting */}
       <div className="flex justify-center">
-        <div className="border border-gray-300 rounded-lg p-4 bg-white shadow-lg">
+        <div className="rounded-lg border border-gray-300 bg-white p-4 shadow-lg">
           <BoardRenderer
             boardSize={{ rows: 8, cols: 8 }}
             position={samplePosition}
@@ -235,12 +235,12 @@ const TintingDemo: React.FC = () => {
       </div>
 
       {/* Feature Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-        <div className="p-4 bg-blue-50 rounded-lg">
-          <h3 className="font-semibold text-blue-900 mb-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="rounded-lg bg-blue-50 p-4">
+          <h3 className="mb-2 font-semibold text-blue-900">
             Task 6.1: Asset Pipeline
           </h3>
-          <ul className="text-sm text-blue-800 space-y-1">
+          <ul className="space-y-1 text-sm text-blue-800">
             <li>✅ PNG/SVG upload constraints</li>
             <li>✅ Automatic thumbnail generation (256px, 128px)</li>
             <li>✅ Content hash deduplication</li>
@@ -250,11 +250,11 @@ const TintingDemo: React.FC = () => {
           </ul>
         </div>
 
-        <div className="p-4 bg-green-50 rounded-lg">
-          <h3 className="font-semibold text-green-900 mb-2">
+        <div className="rounded-lg bg-green-50 p-4">
+          <h3 className="mb-2 font-semibold text-green-900">
             Task 6.2: Tinting System
           </h3>
-          <ul className="text-sm text-green-800 space-y-1">
+          <ul className="space-y-1 text-sm text-green-800">
             <li>✅ Runtime tinting with CSS filters</li>
             <li>✅ Multiple tinting modes (overlay, multiply, etc.)</li>
             <li>✅ Performance-optimized rendering</li>

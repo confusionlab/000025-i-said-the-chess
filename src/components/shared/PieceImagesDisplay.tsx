@@ -17,10 +17,10 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
   tempAssetId,
   isEditing = false,
   onEditClick,
-  className = ""
+  className = '',
 }) => {
   const imageContainer = (
-    <div className={`w-96 flex items-center justify-center gap-8 ${className}`}>
+    <div className={`flex w-96 items-center justify-center gap-8 ${className}`}>
       <div className="flex-1">
         <PieceImage
           pieceTypeId={pieceTypeId}
@@ -40,7 +40,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
 
   if (isEditing && onEditClick) {
     return (
-      <div className="relative group">
+      <div className="group relative">
         <button
           type="button"
           className="w-full cursor-pointer border-none bg-transparent p-0"
@@ -51,9 +51,9 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
 
         {/* Pencil Edit Icon */}
         <div className="absolute top-2 right-2 z-10">
-          <div className="bg-blue-500 text-white rounded-full p-1.5 shadow-lg">
+          <div className="rounded-full bg-blue-500 p-1.5 text-white shadow-lg">
             <svg
-              className="w-4 h-4"
+              className="h-4 w-4"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

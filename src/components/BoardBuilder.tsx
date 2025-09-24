@@ -209,8 +209,8 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       </div>
 
       {/* Board Builder - Full Screen */}
-      <div className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
+        <div className="grid w-full max-w-7xl grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Left Side - Board Configuration and Renderer */}
           <div className="flex flex-col items-center gap-6">
             {/* Board Configuration */}
@@ -250,13 +250,13 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
           {/* Right Side - Pieces Library */}
           <div className="flex flex-col">
-            <Card className="w-full h-fit">
+            <Card className="h-fit w-full">
               <CardHeader>
                 <CardTitle>Pieces Library</CardTitle>
               </CardHeader>
               <CardContent>
                 {!availablePieces || availablePieces.length === 0 ? (
-                  <div className="text-center py-8">
+                  <div className="py-8 text-center">
                     <div className="text-muted-foreground">
                       Loading pieces...
                     </div>

@@ -50,7 +50,6 @@
   pointer-events: none;
 }
 
-
 /* Mobile optimizations */
 @media (max-width: 768px) {
   .boardContainer {

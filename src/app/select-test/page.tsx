@@ -21,28 +21,51 @@ export default function SelectTestPage() {
   ];
 
   return (
-    <div className="container mx-auto p-8 space-y-8">
-      <div className="text-center space-y-2">
+    <div className="container mx-auto space-y-8 p-8">
+      <div className="space-y-2 text-center">
         <h1 className="text-4xl font-bold">Select Component Test</h1>
         <p className="text-muted-foreground">
           Testing the shadcn/ui Select component
         </p>
       </div>
 
-      <div className="max-w-md mx-auto">
-        <Select value={value} onValueChange={setValue}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select a fruit" />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map(option => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-sm text-muted-foreground mt-2">
+      <div className="mx-auto max-w-md space-y-4">
+        <div>
+          <h3 className="mb-2 text-lg font-semibold">Bright Select</h3>
+          <Select value={value} onValueChange={setValue}>
+            <SelectTrigger className="select-bright w-full">
+              <SelectValue placeholder="Select a fruit" />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <h3 className="mb-2 text-lg font-semibold">Dark Select</h3>
+          <Select value={value} onValueChange={setValue}>
+            <SelectTrigger
+              className="select-dark w-full"
+              style={{ backgroundColor: '#1e293b' }}
+            >
+              <SelectValue placeholder="Select a fruit" />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <p className="text-muted-foreground mt-2 text-sm">
           Selected: {value || 'None'}
         </p>
       </div>

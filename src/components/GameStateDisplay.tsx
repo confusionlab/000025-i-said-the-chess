@@ -42,20 +42,20 @@ const GameStateDisplay: React.FC<GameStateDisplayProps> = ({
     console.log('GameStateDisplay: hiding because gameStatus is active');
     // TEMPORARY: Show a test message for active games
     return (
-      <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800 border-2 mb-4">
+      <Card className="mb-4 border-2 border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20">
         <CardContent className="p-4">
           <div className="flex items-center space-x-3">
             <div className="text-2xl">🔍</div>
             <div className="flex-1">
               <div className="flex items-center space-x-2">
-                <h3 className="font-bold text-lg text-blue-800 dark:text-blue-200">
+                <h3 className="text-lg font-bold text-blue-800 dark:text-blue-200">
                   DEBUG: Game Active
                 </h3>
                 <Badge variant="secondary" className="text-xs">
                   ACTIVE
                 </Badge>
               </div>
-              <p className="text-sm text-blue-800 dark:text-blue-200 opacity-90">
+              <p className="text-sm text-blue-800 opacity-90 dark:text-blue-200">
                 Game is active - GameStateDisplay is working!
               </p>
             </div>
@@ -134,7 +134,7 @@ const GameStateDisplay: React.FC<GameStateDisplayProps> = ({
           <div className="text-2xl">{config.icon}</div>
           <div className="flex-1">
             <div className="flex items-center space-x-2">
-              <h3 className={`font-bold text-lg ${config.textColor}`}>
+              <h3 className={`text-lg font-bold ${config.textColor}`}>
                 {config.title}
               </h3>
               <Badge variant={config.variant} className="text-xs">

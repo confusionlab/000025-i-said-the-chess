@@ -54,11 +54,11 @@ const BoardViewer: React.FC<BoardViewerProps> = ({
         leftButton={
           <button
             onClick={onClose}
-            className="p-2 rounded-lg transition-colors"
+            className="rounded-lg p-2 transition-colors"
             title="Back to boards library"
           >
             <svg
-              className="w-5 h-5"
+              className="h-5 w-5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -90,7 +90,7 @@ const BoardViewer: React.FC<BoardViewerProps> = ({
               title="Duplicate board"
             >
               <svg
-                className="w-4 h-4"
+                className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -110,7 +110,7 @@ const BoardViewer: React.FC<BoardViewerProps> = ({
               title="Delete board"
             >
               <svg
-                className="w-4 h-4"
+                className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -137,8 +137,8 @@ const BoardViewer: React.FC<BoardViewerProps> = ({
       </div>
 
       {/* Board Preview - Full Screen */}
-      <div className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full flex justify-center">
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
+        <div className="flex w-full justify-center">
           <div className="w-fit">
             <BoardRendererDisplay
               boardSize={board.size}

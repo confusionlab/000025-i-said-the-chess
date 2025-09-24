@@ -31,7 +31,7 @@ const PiecesLibraryDisplay: React.FC<PiecesLibraryDisplayProps> = ({
 }) => {
   if (!pieces || pieces.length === 0) {
     return (
-      <div className={`text-center py-8 ${className}`}>
+      <div className={`py-8 text-center ${className}`}>
         <div className="text-muted-foreground">No pieces available</div>
       </div>
     );
@@ -47,12 +47,12 @@ const PiecesLibraryDisplay: React.FC<PiecesLibraryDisplayProps> = ({
     color: 'white' | 'black' | 'neutral'
   ) => (
     <div>
-      <h4 className="text-sm font-medium mb-3">{title}</h4>
+      <h4 className="mb-3 text-sm font-medium">{title}</h4>
       <div className="grid grid-cols-3 gap-2">
         {pieces.map(piece => (
           <div
             key={`${color}-${piece._id}`}
-            className={`p-3 rounded-lg cursor-pointer transition-colors ${
+            className={`cursor-pointer rounded-lg p-3 transition-colors ${
               draggedPiece?.pieceTypeId === piece._id &&
               draggedPiece?.color === color
                 ? 'bg-blue-200 ring-2 ring-blue-500'
@@ -65,7 +65,7 @@ const PiecesLibraryDisplay: React.FC<PiecesLibraryDisplayProps> = ({
               <div className="mb-1 flex justify-center">
                 <PieceImage pieceTypeId={piece._id} color={color} />
               </div>
-              <div className="text-xs text-muted-foreground truncate">
+              <div className="text-muted-foreground truncate text-xs">
                 {piece.name}
               </div>
             </div>

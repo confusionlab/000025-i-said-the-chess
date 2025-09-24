@@ -49,10 +49,10 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
   }, [board.layout]);
 
   return (
-    <div onClick={onView} className="cursor-pointer group p-4 w-48 h-60">
+    <div onClick={onView} className="group h-60 w-48 cursor-pointer p-4">
       {/* Board Visual */}
-      <div className="w-full aspect-square bg-gray-50 rounded-lg flex items-center justify-center mb-2 transition-colors overflow-hidden">
-        <div className="scale-[0.3] origin-center">
+      <div className="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-50 transition-colors">
+        <div className="origin-center scale-[0.3]">
           <BoardRenderer
             boardSize={board.size}
             position={position}
@@ -64,8 +64,8 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
       </div>
 
       {/* Board Info */}
-      <div className="flex flex-col items-center justify-center gap-1 w-full">
-        <h3 className="font-medium text-gray-900 truncate text-sm w-full text-center">
+      <div className="flex w-full flex-col items-center justify-center gap-1">
+        <h3 className="w-full truncate text-center text-sm font-medium text-gray-900">
           {board.name}
         </h3>
       </div>

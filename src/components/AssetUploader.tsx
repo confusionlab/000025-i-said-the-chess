@@ -207,9 +207,9 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
       <img
         src={thumbnail.dataUrl}
         alt={`Thumbnail ${thumbnail.size.width}x${thumbnail.size.height}`}
-        className="w-full h-full object-contain rounded"
+        className="h-full w-full rounded object-contain"
       />
-      <div className="absolute bottom-1 right-1 bg-black bg-opacity-75 text-white text-xs px-1 py-0.5 rounded">
+      <div className="bg-opacity-75 absolute right-1 bottom-1 rounded bg-black px-1 py-0.5 text-xs text-white">
         {thumbnail.size.width}x{thumbnail.size.height}
       </div>
     </div>
@@ -221,8 +221,8 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
     const { metadata, thumbnails } = uploadState.preview;
 
     return (
-      <div className="mt-4 p-4 border rounded-lg bg-gray-50">
-        <div className="flex items-center justify-between mb-2">
+      <div className="mt-4 rounded-lg border bg-gray-50 p-4">
+        <div className="mb-2 flex items-center justify-between">
           <h4 className="font-medium text-gray-900">Upload Preview</h4>
           <button
             onClick={clearPreview}
@@ -259,7 +259,7 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
           {/* Thumbnails */}
           {thumbnails.length > 0 && (
             <div>
-              <div className="text-sm font-medium text-gray-700 mb-2">
+              <div className="mb-2 text-sm font-medium text-gray-700">
                 Thumbnails:
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -278,17 +278,13 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
   return (
     <div className={`asset-uploader ${className}`}>
       <div
-        className={`
-          relative border-2 border-dashed rounded-lg p-6 text-center transition-colors
-          ${
-            isDragActive
-              ? 'border-blue-500 bg-blue-50'
-              : hasError
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-300 bg-gray-50'
-          }
-          ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-gray-400'}
-        `}
+        className={`relative rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+          isDragActive
+            ? 'border-blue-500 bg-blue-50'
+            : hasError
+              ? 'border-red-500 bg-red-50'
+              : 'border-gray-300 bg-gray-50'
+        } ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-gray-400'} `}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
@@ -308,9 +304,9 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
         {uploadState.isUploading ? (
           <div className="space-y-2">
             <div className="text-blue-600">Processing file...</div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
+            <div className="h-2 w-full rounded-full bg-gray-200">
               <div
-                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                className="h-2 rounded-full bg-blue-600 transition-all duration-300"
                 style={{ width: `${uploadState.progress}%` }}
               />
             </div>

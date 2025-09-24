@@ -17,12 +17,12 @@ const ValidationErrorsDisplay: React.FC<ValidationErrorsDisplayProps> = ({
 
   return (
     <div
-      className={`border border-destructive rounded-lg p-4 bg-red-50 ${className}`}
+      className={`border-destructive rounded-lg border bg-red-50 p-4 ${className}`}
     >
-      <h4 className="text-destructive font-medium mb-2">
+      <h4 className="text-destructive mb-2 font-medium">
         Please fix the following issues:
       </h4>
-      <ul className="text-sm text-destructive space-y-1">
+      <ul className="text-destructive space-y-1 text-sm">
         {errors.map((error, index) => (
           <li key={index}>• {error}</li>
         ))}

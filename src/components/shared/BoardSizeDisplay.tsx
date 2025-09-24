@@ -26,9 +26,9 @@ const BoardSizeDisplay: React.FC<BoardSizeDisplayProps> = ({
     return (
       <div className={`space-y-4 ${className}`}>
         <Label>Board Size</Label>
-        <div className="grid grid-cols-2 gap-4 mt-2">
+        <div className="mt-2 grid grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="rows" className="text-xs text-muted-foreground">
+            <Label htmlFor="rows" className="text-muted-foreground text-xs">
               Rows
             </Label>
             <Input
@@ -47,7 +47,7 @@ const BoardSizeDisplay: React.FC<BoardSizeDisplayProps> = ({
             />
           </div>
           <div>
-            <Label htmlFor="cols" className="text-xs text-muted-foreground">
+            <Label htmlFor="cols" className="text-muted-foreground text-xs">
               Columns
             </Label>
             <Input
@@ -73,7 +73,7 @@ const BoardSizeDisplay: React.FC<BoardSizeDisplayProps> = ({
   // View mode - just display the size as a badge
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <span className="bg-stone-100 text-stone-800 px-3 py-1 rounded-full text-sm font-medium">
+      <span className="rounded-full bg-stone-100 px-3 py-1 text-sm font-medium text-stone-800">
         {size.rows}×{size.cols}
       </span>
     </div>

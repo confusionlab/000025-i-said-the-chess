@@ -368,9 +368,9 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-96">
+      <div className="flex min-h-96 items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="border-primary mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2"></div>
           <p className="text-muted-foreground">Loading game...</p>
         </div>
       </div>
@@ -379,10 +379,10 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   if (error) {
     return (
-      <div className="text-center py-8">
+      <div className="py-8 text-center">
         <div className="text-destructive mb-4">
           <svg
-            className="w-12 h-12 mx-auto mb-2"
+            className="mx-auto mb-2 h-12 w-12"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -404,7 +404,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
 
   if (!gameCoreState || !gameBoard) {
     return (
-      <div className="text-center py-8">
+      <div className="py-8 text-center">
         <p className="text-muted-foreground mb-4">Game not initialized</p>
         <Button onClick={onExit}>Back to Board Selection</Button>
       </div>
@@ -415,10 +415,10 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     <div className="game-interface">
       {/* Game Header */}
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold">{gameBoard.name}</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               {gameBoard.size.rows}×{gameBoard.size.cols} board
             </p>
           </div>
@@ -460,10 +460,10 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                 {/* Turn Indicator */}
                 <div className="flex items-center space-x-2">
                   <div
-                    className={`w-4 h-4 rounded-full ${
+                    className={`h-4 w-4 rounded-full ${
                       gameCoreState.position.currentTurn === 'white'
-                        ? 'bg-white border-2 border-gray-800'
-                        : 'bg-gray-800 border-2 border-white'
+                        ? 'border-2 border-gray-800 bg-white'
+                        : 'border-2 border-white bg-gray-800'
                     }`}
                   />
                   <span className="font-semibold">
@@ -471,7 +471,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                       ? 'White'
                       : 'Black'}
                   </span>
-                  <span className="text-sm text-muted-foreground">to move</span>
+                  <span className="text-muted-foreground text-sm">to move</span>
                 </div>
               </div>
 
@@ -513,7 +513,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       </div>
 
       {/* Game Board */}
-      <div className="flex justify-center mb-6">
+      <div className="mb-6 flex justify-center">
         <BoardRenderer
           boardSize={gameBoard.size}
           position={convertPositionToFlat(gameCoreState.position)}

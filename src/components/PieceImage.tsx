@@ -58,14 +58,14 @@ const PieceImage: React.FC<PieceImageProps> = ({
         <img
           src={backgroundCircle}
           alt=""
-          className="w-full h-full object-contain absolute inset-0 rounded-full"
+          className="absolute inset-0 h-full w-full rounded-full object-contain"
         />
       )}
       {/* Piece image - 90% of square wrapper for white/black, 100% for neutral */}
       <img
         src={imageSrc}
         alt={imageAlt}
-        className={`${color === 'neutral' ? 'w-full h-full' : 'w-[90%] h-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
+        className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
       />
     </div>
   );

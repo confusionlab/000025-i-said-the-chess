@@ -21,7 +21,7 @@ export default function BackButton({ href }: BackButtonProps) {
 
   return (
     <Button onClick={handleClick} className={`cursor-pointer`}>
-      <img src="/assets/home.png" alt="Back" className="w-6 h-6 object-cover" />
+      <img src="/assets/home.png" alt="Back" className="h-6 w-6 object-cover" />
     </Button>
   );
 }

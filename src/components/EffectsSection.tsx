@@ -106,17 +106,17 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
     <div className="space-y-6">
       {/* Custom Effects Section */}
       <div>
-        <h4 className="text-lg font-medium text-gray-900 mb-4">
+        <h4 className="mb-4 text-lg font-medium text-gray-900">
           Create Custom Effect
         </h4>
-        <p className="text-sm text-gray-600 mb-4">
+        <p className="mb-4 text-sm text-gray-600">
           Build custom effects using the available triggers and operations.
         </p>
 
-        <div className="bg-gray-50 rounded-lg p-6 space-y-4">
+        <div className="space-y-4 rounded-lg bg-gray-50 p-6">
           {/* Trigger Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
               Trigger Event
             </label>
             <select
@@ -127,7 +127,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                   trigger: { ...prev.trigger, event: e.target.value },
                 }))
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-stone-500 focus:border-transparent"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-stone-500"
             >
               {AVAILABLE_TRIGGERS.map(trigger => (
                 <option key={trigger.value} value={trigger.value}>
@@ -139,7 +139,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
 
           {/* Commands */}
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <label className="text-sm font-medium text-gray-700">
                 Effect Commands
               </label>
@@ -148,7 +148,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                   <button
                     key={operation.value}
                     onClick={() => addCommand(operation.value)}
-                    className={`text-xs px-2 py-1 rounded hover:opacity-80 ${
+                    className={`rounded px-2 py-1 text-xs hover:opacity-80 ${
                       operation.color === 'red'
                         ? 'bg-red-100 text-red-800 hover:bg-red-200'
                         : operation.color === 'green'
@@ -169,9 +169,9 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
             </div>
 
             {customEffect.commands.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
+              <div className="py-8 text-center text-gray-500">
                 <p className="text-sm">No commands added yet</p>
-                <p className="text-xs mt-1">
+                <p className="mt-1 text-xs">
                   Add commands to define what happens when the trigger fires
                 </p>
               </div>
@@ -180,15 +180,15 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                 {customEffect.commands.map((command, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-3 bg-white p-3 rounded border border-gray-200"
+                    className="flex items-center gap-3 rounded border border-gray-200 bg-white p-3"
                   >
                     <span className="text-sm font-medium text-gray-700">
                       {index + 1}.
                     </span>
-                    <span className="text-sm font-mono bg-gray-100 px-2 py-1 rounded">
+                    <span className="rounded bg-gray-100 px-2 py-1 font-mono text-sm">
                       {command.command}
                     </span>
-                    <span className="text-xs text-gray-500 flex-1">
+                    <span className="flex-1 text-xs text-gray-500">
                       {command.params
                         ? JSON.stringify(command.params)
                         : 'No parameters'}
@@ -198,7 +198,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                       className="text-red-500 hover:text-red-700"
                     >
                       <svg
-                        className="w-4 h-4"
+                        className="h-4 w-4"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -219,7 +219,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
 
           {/* Priority */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700">
               Priority (lower numbers execute first)
             </label>
             <input
@@ -231,7 +231,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                   priority: parseInt(e.target.value) || 10,
                 }))
               }
-              className="w-32 px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-stone-500 focus:border-transparent"
+              className="w-32 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-stone-500"
               min="1"
               max="100"
             />
@@ -241,7 +241,7 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
           <button
             onClick={handleCreateCustomEffect}
             disabled={customEffect.commands.length === 0}
-            className="w-full bg-stone-600 hover:bg-stone-700 disabled:bg-gray-300  disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors font-medium"
+            className="w-full rounded-lg bg-stone-600 px-4 py-2 font-medium text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-gray-300"
           >
             Create Custom Effect
           </button>
@@ -251,14 +251,14 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
       {/* Selected Effects Summary */}
       {selectedEffects.length > 0 && (
         <div>
-          <h4 className="text-lg font-medium text-gray-900 mb-3">
+          <h4 className="mb-3 text-lg font-medium text-gray-900">
             Selected Effects ({selectedEffects.length})
           </h4>
           <div className="space-y-2">
             {selectedEffects.map((effectName, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-lg p-3"
+                className="flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 p-3"
               >
                 <span className="text-sm font-medium text-stone-800">
                   {effectName}
@@ -269,10 +269,10 @@ const EffectsSection: React.FC<EffectsSectionProps> = ({
                       selectedEffects.filter(name => name !== effectName)
                     )
                   }
-                  className="text-stone-600 hover:text-stone-800 "
+                  className="text-stone-600 hover:text-stone-800"
                 >
                   <svg
-                    className="w-4 h-4"
+                    className="h-4 w-4"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"

@@ -29,10 +29,6 @@ module.exports = {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
         },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))',
-        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
@@ -53,6 +49,8 @@ module.exports = {
           DEFAULT: 'hsl(var(--background))',
           foreground: 'hsl(var(--foreground))',
         },
+        'select-bright': '#f0f9ff',
+        'select-dark': '#1e293b',
       },
       borderRadius: {
         lg: 'var(--radius)',

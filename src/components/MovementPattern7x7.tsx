@@ -165,7 +165,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       <h3 className="text-sm font-medium text-gray-700">{title}</h3>
 
       {/* 7x7 Grid */}
-      <div className="grid grid-cols-7 gap-1 bg-gray-100 p-3 rounded-lg">
+      <div className="grid grid-cols-7 gap-1 rounded-lg bg-gray-100 p-3">
         {grid.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
             <div
@@ -181,11 +181,11 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       {/* Legend */}
       <div className="flex items-center gap-4 text-xs text-gray-600">
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 bg-stone-500 rounded-sm"></div>
+          <div className="h-3 w-3 rounded-sm bg-stone-500"></div>
           <span>Normal Move</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+          <div className="h-3 w-3 rounded-full bg-blue-500"></div>
           <span>Infinite Ray</span>
         </div>
       </div>
@@ -198,7 +198,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
           checked={data.canJump}
           onChange={e => onChange({ ...data, canJump: e.target.checked })}
           disabled={disabled}
-          className="w-4 h-4 text-stone-600 bg-gray-100 border-gray-300 rounded focus:ring-stone-500 focus:ring-2"
+          className="h-4 w-4 rounded border-gray-300 bg-gray-100 text-stone-600 focus:ring-2 focus:ring-stone-500"
         />
         <label htmlFor="can-jump" className="text-xs text-gray-600">
           Can Jump Over Pieces

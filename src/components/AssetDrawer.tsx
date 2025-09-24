@@ -47,24 +47,24 @@ const AssetItem: React.FC<AssetItemProps> = ({
   return (
     <div
       onClick={onSelect}
-      className={`cursor-pointer p-2 w-24 h-24 relative group transition-all duration-200 ${
+      className={`group relative h-24 w-24 cursor-pointer p-2 transition-all duration-200 ${
         isSelected
           ? 'ring-2 ring-blue-500 ring-offset-2'
           : 'hover:ring-1 hover:ring-gray-300'
       }`}
     >
-      <div className="w-full h-full relative flex items-center justify-center">
+      <div className="relative flex h-full w-full items-center justify-center">
         {/* Background circle - 100% of square wrapper */}
         <img
           src={backgroundCircle}
           alt=""
-          className="w-full h-full object-contain absolute inset-0 rounded-full"
+          className="absolute inset-0 h-full w-full rounded-full object-contain"
         />
         {/* Asset image - 90% of square wrapper */}
         <img
           src={imageUrl}
           alt={asset.original_name || 'Asset'}
-          className="w-[90%] h-[90%] object-contain rounded-full relative z-10"
+          className="relative z-10 h-[90%] w-[90%] rounded-full object-contain"
           onError={e => {
             // Fallback to question mark if image fails to load
             const target = e.target as HTMLImageElement;
@@ -83,13 +83,13 @@ const AssetItem: React.FC<AssetItemProps> = ({
 
       {/* Selection indicator */}
       {isSelected && (
-        <div className="absolute -top-1 -right-1 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-          <span className="text-white text-xs font-bold">✓</span>
+        <div className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-blue-500">
+          <span className="text-xs font-bold text-white">✓</span>
         </div>
       )}
 
       {/* Asset name tooltip */}
-      <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-20">
+      <div className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 transform rounded bg-gray-800 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
         {asset.original_name || 'Unnamed Asset'}
       </div>
     </div>
@@ -302,14 +302,14 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+      <DialogContent className="max-h-[80vh] max-w-4xl overflow-hidden">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Select Asset</DialogTitle>
             <div className="flex items-center gap-2">
               {isUploading && (
                 <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                  <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-blue-500"></div>
                   Uploading...
                 </div>
               )}
@@ -346,7 +346,7 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-12 text-gray-500">
-              <div className="text-6xl mb-4">📁</div>
+              <div className="mb-4 text-6xl">📁</div>
               <p className="text-lg font-medium">No assets available</p>
               <p className="text-sm">Upload some assets to get started</p>
             </div>

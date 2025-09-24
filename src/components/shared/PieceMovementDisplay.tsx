@@ -28,11 +28,11 @@ const PieceMovementDisplay: React.FC<PieceMovementDisplayProps> = ({
   movement,
   isEditing = false,
   onMovementChange,
-  className = ""
+  className = '',
 }) => {
   const handleBaseMovementChange = (data: MovementPattern) => {
     if (!isEditing || !onMovementChange) return;
-    
+
     onMovementChange({
       ...movement,
       baseMovement: data,
@@ -104,18 +104,14 @@ const PieceMovementDisplay: React.FC<PieceMovementDisplayProps> = ({
       </div>
 
       {/* First Move - Always visible, conditionally enabled */}
-      <div
-        className={
-          !movement.specialFirstMovement
-            ? 'opacity-50'
-            : ''
-        }
-      >
+      <div className={!movement.specialFirstMovement ? 'opacity-50' : ''}>
         {isEditing && (
-          <div className="flex items-center justify-center gap-2 mb-2">
+          <div className="mb-2 flex items-center justify-center gap-2">
             <Checkbox
               checked={!!movement.specialFirstMovement}
-              onCheckedChange={checked => handleFirstMovementToggle(checked === true)}
+              onCheckedChange={checked =>
+                handleFirstMovementToggle(checked === true)
+              }
             />
             <Label className="text-sm font-medium text-gray-700">
               Special First Movement
@@ -139,18 +135,14 @@ const PieceMovementDisplay: React.FC<PieceMovementDisplayProps> = ({
       </div>
 
       {/* Capture Move - Always visible, conditionally enabled */}
-      <div
-        className={
-          !movement.specialCaptureMovement
-            ? 'opacity-50'
-            : ''
-        }
-      >
+      <div className={!movement.specialCaptureMovement ? 'opacity-50' : ''}>
         {isEditing && (
-          <div className="flex items-center justify-center gap-2 mb-2">
+          <div className="mb-2 flex items-center justify-center gap-2">
             <Checkbox
               checked={!!movement.specialCaptureMovement}
-              onCheckedChange={checked => handleCaptureMovementToggle(checked === true)}
+              onCheckedChange={checked =>
+                handleCaptureMovementToggle(checked === true)
+              }
             />
             <Label className="text-sm font-medium text-gray-700">
               Special Capture Movement

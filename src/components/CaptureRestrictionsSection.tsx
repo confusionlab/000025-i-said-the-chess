@@ -344,7 +344,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
 
       {captureBlock?.blockRules.map((rule, index) => (
         <Card key={index} className="p-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge variant="outline">
                 {getSubjectDescription(rule.subject)}
@@ -363,7 +363,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
             </Button>
           </div>
 
-          <div className="text-sm text-gray-600 mb-3">
+          <div className="mb-3 text-sm text-gray-600">
             Block capture when{' '}
             {getSubjectDescription(rule.subject).toLowerCase()}{' '}
             {getConditionDescription(rule.condition)}
@@ -380,7 +380,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                     e.target.value as 'attacker' | 'defender'
                   )
                 }
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="attacker">Attacker</option>
                 <option value="defender">Defender</option>
@@ -411,7 +411,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                     });
                   }
                 }}
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="all">Any piece</option>
                 <option value="all_player_pieces">Any player piece</option>
@@ -520,7 +520,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
 
                   updateRuleCondition(index, newCondition);
                 }}
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="hasCarriedObject">Has Object</option>
                 <option value="hasMoreThanNumberOfCarriedObjects">
@@ -556,7 +556,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         };
                         updateRuleCondition(index, newCondition);
                       }}
-                      className="w-full p-1 border rounded text-sm"
+                      className="w-full rounded border p-1 text-sm"
                     >
                       <option value="">Select object type</option>
                       {availablePieceTypes.map(piece => (
@@ -617,7 +617,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         };
                         updateRuleCondition(index, newCondition);
                       }}
-                      className="w-full p-1 border rounded text-sm"
+                      className="w-full rounded border p-1 text-sm"
                     >
                       <option value="">Select object type</option>
                       {availablePieceTypes.map(piece => (
@@ -654,7 +654,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                           };
                           updateRuleCondition(index, newCondition);
                         }}
-                        className="w-full p-1 border rounded text-sm"
+                        className="w-full rounded border p-1 text-sm"
                       >
                         <option value="">Select object type</option>
                         {availablePieceTypes.map(piece => (
@@ -714,7 +714,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                           };
                           updateRuleCondition(index, newCondition);
                         }}
-                        className="w-full p-1 border rounded text-sm"
+                        className="w-full rounded border p-1 text-sm"
                       >
                         <option value="">Select object type</option>
                         {availablePieceTypes.map(piece => (
@@ -823,10 +823,10 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
       ))}
 
       {showAddRule && (
-        <Card className="p-4 border-dashed">
-          <h4 className="font-medium mb-3">Add New Rule</h4>
+        <Card className="border-dashed p-4">
+          <h4 className="mb-3 font-medium">Add New Rule</h4>
 
-          <div className="grid grid-cols-3 gap-2 mb-3">
+          <div className="mb-3 grid grid-cols-3 gap-2">
             <div>
               <Label className="text-xs">Subject</Label>
               <select
@@ -837,7 +837,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                     subject: e.target.value as 'attacker' | 'defender',
                   }))
                 }
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="attacker">Attacker</option>
                 <option value="defender">Defender</option>
@@ -858,7 +858,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                     opponentPieceType: e.target.value,
                   }))
                 }
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="all">Any piece</option>
                 <option value="all_player_pieces">Any player piece</option>
@@ -920,7 +920,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
 
                   setNewRule(prev => ({ ...prev, condition: newCondition }));
                 }}
-                className="w-full p-1 border rounded text-sm"
+                className="w-full rounded border p-1 text-sm"
               >
                 <option value="hasCarriedObject">Has Object</option>
                 <option value="hasMoreThanNumberOfCarriedObjects">
@@ -955,7 +955,7 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
 
       {(!captureBlock || captureBlock.blockRules.length === 0) &&
         !showAddRule && (
-          <div className="text-sm text-gray-500 text-center py-4">
+          <div className="py-4 text-center text-sm text-gray-500">
             No capture restrictions configured
           </div>
         )}

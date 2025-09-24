@@ -26,7 +26,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
   onTagRemove,
   onNewTagChange,
   onShowSuggestionsChange,
-  className = ""
+  className = '',
 }) => {
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -50,10 +50,8 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
     return (
       <div className={`space-y-4 ${className}`}>
         <div>
-          <h4 className="text-lg font-medium text-gray-900 mb-2">
-            Piece Tags
-          </h4>
-          <p className="text-sm text-gray-600 mb-4">
+          <h4 className="mb-2 text-lg font-medium text-gray-900">Piece Tags</h4>
+          <p className="mb-4 text-sm text-gray-600">
             Add tags to categorize and filter this piece in the library.
           </p>
         </div>
@@ -62,7 +60,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
         <div className="space-y-4">
           <div className="relative">
             <div className="flex gap-2">
-              <div className="flex-1 relative">
+              <div className="relative flex-1">
                 <input
                   type="text"
                   value={newTag}
@@ -71,13 +69,13 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
                   onBlur={handleTagInputBlur}
                   placeholder="Enter a tag name"
                   onKeyPress={handleKeyPress}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-stone-500 focus:border-transparent"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-stone-500 focus:outline-none"
                 />
 
                 {/* Tag Suggestions Dropdown */}
                 {showSuggestions && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-40 overflow-y-auto">
-                    <div className="px-3 py-2 text-xs text-gray-500 border-b border-gray-200">
+                  <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-md border border-gray-300 bg-white shadow-lg">
+                    <div className="border-b border-gray-200 px-3 py-2 text-xs text-gray-500">
                       {newTag.length === 0
                         ? `All available tags (${availableTags.length})`
                         : `${availableTags.length} suggestion${availableTags.length !== 1 ? 's' : ''} available`}
@@ -132,7 +130,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
                 {tags.map((tag, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                    className="flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800"
                   >
                     <span>{tag}</span>
                     <button
@@ -149,15 +147,15 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
           )}
 
           {tags.length === 0 && (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <p className="text-sm text-gray-500 text-center">
-                No tags added yet. Add tags to help organize and filter
-                this piece.
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <p className="text-center text-sm text-gray-500">
+                No tags added yet. Add tags to help organize and filter this
+                piece.
               </p>
               {availableTags && availableTags.length > 0 && (
-                <p className="text-xs text-gray-400 text-center mt-2">
-                  Available tags from other pieces will appear as
-                  suggestions when you start typing.
+                <p className="mt-2 text-center text-xs text-gray-400">
+                  Available tags from other pieces will appear as suggestions
+                  when you start typing.
                 </p>
               )}
             </div>
@@ -175,7 +173,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
           {tags.map((tag, index) => (
             <span
               key={index}
-              className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+              className="rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800"
             >
               {tag}
             </span>

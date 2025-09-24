@@ -140,7 +140,7 @@ const Library = <T extends 'pieces' | 'boards'>({
     }
   };
   return (
-    <div className="h-screen w-screen bg-background flex flex-col">
+    <div className="bg-background flex h-screen w-screen flex-col">
       <NavHeader
         leftButton={<BackButton />}
         title={title}
@@ -165,7 +165,7 @@ const Library = <T extends 'pieces' | 'boards'>({
                 className="flex items-center gap-2"
               >
                 <svg
-                  className="w-4 h-4"
+                  className="h-4 w-4"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -187,7 +187,7 @@ const Library = <T extends 'pieces' | 'boards'>({
                 className="flex items-center gap-2"
               >
                 <svg
-                  className="w-4 h-4"
+                  className="h-4 w-4"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -238,7 +238,7 @@ const Library = <T extends 'pieces' | 'boards'>({
                     <button
                       key={tag}
                       onClick={() => handleTagToggle(tag)}
-                      className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
                         selectedTags.includes(tag)
                           ? 'bg-blue-500 text-white'
                           : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -256,7 +256,7 @@ const Library = <T extends 'pieces' | 'boards'>({
         {/* {type} Grid */}
         {filteredItems && filteredItems.length > 0 ? (
           <div
-            className="grid gap-4 justify-items-center"
+            className="grid justify-items-center gap-4"
             style={{
               gridTemplateColumns:
                 type === 'pieces'
@@ -281,16 +281,16 @@ const Library = <T extends 'pieces' | 'boards'>({
             )}
           </div>
         ) : (
-          <div className="text-center py-12">
-            <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+          <div className="py-12 text-center">
+            <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-lg bg-gray-100">
               <span className="text-4xl">♟️</span>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <h3 className="mb-2 text-lg font-medium text-gray-900">
               {items && items.length > 0
                 ? 'No pieces match your filters'
                 : `No ${type} yet`}
             </h3>
-            <p className="text-gray-600 mb-6">
+            <p className="mb-6 text-gray-600">
               {items && items.length > 0
                 ? 'Try adjusting your search term or selected tags'
                 : `Create your first custom ${type} to get started`}
@@ -298,14 +298,14 @@ const Library = <T extends 'pieces' | 'boards'>({
             {items && items.length > 0 ? (
               <button
                 onClick={clearFilters}
-                className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+                className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
               >
                 Clear Filters
               </button>
             ) : (
               <button
                 onClick={onCreateNew}
-                className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+                className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
               >
                 Create Your First {type}
               </button>

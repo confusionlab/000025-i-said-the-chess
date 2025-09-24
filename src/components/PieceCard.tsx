@@ -41,18 +41,18 @@ interface PieceCardProps {
 
 const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
-    <div onClick={onView} className="cursor-pointer p-3 w-36 h-fit">
+    <div onClick={onView} className="h-fit w-36 cursor-pointer p-3">
       {/* Piece Visual */}
       <PieceImage pieceTypeId={piece._id} color="white" />
 
       {/* Piece Info */}
-      <div className="flex flex-col items-center justify-center gap-1 w-full mt-2">
-        <h3 className="font-medium text-gray-900 truncate text-base w-full text-center">
+      <div className="mt-2 flex w-full flex-col items-center justify-center gap-1">
+        <h3 className="w-full truncate text-center text-base font-medium text-gray-900">
           {piece.name}
         </h3>
-        <div className="flex flex-wrap gap-1 justify-center">
+        <div className="flex flex-wrap justify-center gap-1">
           {piece.is_king && (
-            <span className="text-xs bg-stone-100 text-stone-800 px-2 py-0.5 rounded-full">
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-800">
               King
             </span>
           )}
@@ -60,13 +60,13 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
             piece.tags.slice(0, 2).map((tag, index) => (
               <span
                 key={index}
-                className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full"
+                className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800"
               >
                 {tag}
               </span>
             ))}
           {piece.tags && piece.tags.length > 2 && (
-            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
               +{piece.tags.length - 2}
             </span>
           )}

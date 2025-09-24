@@ -88,10 +88,10 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
   return (
     <div className={className}>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-semibold text-gray-800">Your Boards</h2>
-          <p className="text-gray-600 mt-1">
+          <p className="mt-1 text-gray-600">
             {boards ? `${boards.length} boards` : 'Loading...'}
           </p>
         </div>
@@ -99,7 +99,7 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
         <div className="flex items-center gap-4">
           <button
             onClick={handleCreateNew}
-            className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
           >
             Create New Board
           </button>
@@ -108,14 +108,14 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
 
       {/* Boards Grid */}
       {!boards ? (
-        <div className="text-center py-12">
+        <div className="py-12 text-center">
           <div className="text-gray-500">Loading boards...</div>
         </div>
       ) : boards.length === 0 ? (
-        <div className="text-center py-12">
-          <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="py-12 text-center">
+          <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
             <svg
-              className="w-8 h-8 text-gray-400"
+              className="h-8 w-8 text-gray-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -128,30 +128,30 @@ const BoardsLibrary: React.FC<BoardsLibraryProps> = ({ className, onPlay }) => {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <h3 className="mb-2 text-lg font-medium text-gray-900">
             No boards yet
           </h3>
-          <p className="text-gray-600 mb-6">
+          <p className="mb-6 text-gray-600">
             Create your first custom chess board to get started.
           </p>
           <button
             onClick={handleCreateNew}
-            className="bg-stone-600 text-white px-6 py-2 rounded-lg transition-colors font-medium"
+            className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
           >
             Create Your First Board
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {boards.map(board => (
             <div
               key={board._id}
-              className="bg-white rounded-lg border border-gray-200 p-6 transition-shadow cursor-pointer"
+              className="cursor-pointer rounded-lg border border-gray-200 bg-white p-6 transition-shadow"
               onClick={() => handleViewBoard(board._id)}
             >
               <div className="space-y-4">
                 {/* Board Preview */}
-                <div className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center">
+                <div className="flex h-32 w-full items-center justify-center rounded-lg bg-gray-100">
                   <span className="text-gray-400">
                     {board.size.rows}×{board.size.cols}
                   </span>

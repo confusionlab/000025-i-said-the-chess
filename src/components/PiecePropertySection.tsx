@@ -15,13 +15,13 @@ const PiecePropertySection = ({
   sectionContent,
 }: PiecePropertySectionProps) => {
   return (
-    <div className="flex flex-col items-left justify-left gap-4 p-8">
+    <div className="items-left justify-left flex flex-col gap-4 p-8">
       <DividerH />
       <h2 className="text-4xl font-bold">{sectionTitle}</h2>
-      <div className="flex flex-col items-left justify-center gap-2">
+      <div className="items-left flex flex-col justify-center gap-2">
         {sectionCheckboxes}
       </div>
-      <div className="flex flex-col items-left justify-center gap-8">
+      <div className="items-left flex flex-col justify-center gap-8">
         {sectionContent}
       </div>
     </div>

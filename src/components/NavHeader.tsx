@@ -19,12 +19,12 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
 }) => {
   return (
     <div
-      className={`w-full h-auto ${absolute ? 'absolute top-0' : 'relative'} flex flex-col justify-between items-center gap-4 p-8`}
+      className={`h-auto w-full ${absolute ? 'absolute top-0' : 'relative'} flex flex-col items-center justify-between gap-4 p-8`}
     >
-      <div className="w-full h-auto flex justify-between items-center">
+      <div className="flex h-auto w-full items-center justify-between">
         {leftButton}
         {title && (
-          <h2 className="text-4xl font-semibold text-gray-800 absolute left-1/2 -translate-x-1/2">
+          <h2 className="absolute left-1/2 -translate-x-1/2 text-4xl font-semibold text-gray-800">
             {title}
           </h2>
         )}

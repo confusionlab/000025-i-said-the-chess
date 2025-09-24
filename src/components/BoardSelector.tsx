@@ -63,10 +63,10 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
   return (
     <div className="board-selector">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">
+        <h2 className="mb-4 text-2xl font-bold text-gray-800">
           Choose a Board
         </h2>
-        <p className="text-gray-600 mb-4">
+        <p className="mb-4 text-gray-600">
           Select a board configuration to start your game
         </p>
 
@@ -77,9 +77,9 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
             placeholder="Search boards..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-stone-500 focus:border-transparent "
+            className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-stone-500"
           />
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
             <svg
               className="h-5 w-5 text-gray-400"
               fill="none"
@@ -98,18 +98,18 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
       </div>
 
       {/* Boards grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredBoards.map((board: Board) => (
           <div
             key={board._id}
             onClick={() => handleBoardSelect(board._id)}
-            className={`p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 ${
+            className={`cursor-pointer rounded-lg border-2 p-4 transition-all duration-200 ${
               selectedBoardId === board._id
                 ? 'border-stone-500 bg-stone-50'
                 : 'border-gray-200'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
+            <div className="mb-2 flex items-center justify-between">
               <h3 className="font-semibold text-gray-800">{board.name}</h3>
               <span className="text-sm text-gray-500">
                 {board.size.rows}×{board.size.cols}
@@ -140,7 +140,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
                   return (
                     <div
                       key={i}
-                      className={`w-3 h-3 rounded-sm ${
+                      className={`h-3 w-3 rounded-sm ${
                         (row + col) % 2 === 0 ? 'bg-stone-100' : 'bg-stone-200'
                       }`}
                       title={
@@ -156,8 +156,8 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
       </div>
 
       {filteredBoards.length === 0 && (
-        <div className="text-center py-8">
-          <p className="text-gray-500 mb-4">
+        <div className="py-8 text-center">
+          <p className="mb-4 text-gray-500">
             {searchTerm
               ? 'No boards found matching your search.'
               : 'No boards available.'}
@@ -179,7 +179,7 @@ const BoardSelector: React.FC<BoardSelectorProps> = ({
         <button
           onClick={handleStartGame}
           disabled={!selectedBoardId}
-          className="px-6 py-2 bg-stone-600 text-white rounded-lg disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+          className="rounded-lg bg-stone-600 px-6 py-2 text-white transition-colors disabled:cursor-not-allowed disabled:bg-gray-400"
         >
           Start Game
         </button>

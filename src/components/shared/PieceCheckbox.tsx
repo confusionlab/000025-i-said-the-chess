@@ -19,7 +19,7 @@ const PieceCheckbox: React.FC<PieceCheckboxProps> = ({
   label,
   disabled = false,
   onChange,
-  className = ""
+  className = '',
 }) => {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
