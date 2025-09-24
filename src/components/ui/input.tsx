@@ -14,7 +14,7 @@ const inputVariants = cva(
       },
       variant: {
         default: 'border-input',
-        prop: 'border-transparent bg-stone-950 text-white rounded-full text-center',
+        prop: 'border-transparent bg-stone-950 text-white rounded-full text-center aspect-square',
       },
     },
     defaultVariants: {

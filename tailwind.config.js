@@ -73,5 +73,14 @@ module.exports = {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [
+    require('tailwindcss-animate'),
+    function ({ addUtilities }) {
+      addUtilities({
+        '.bg-paper': {
+          '@apply paper-background': {},
+        },
+      });
+    },
+  ],
 };

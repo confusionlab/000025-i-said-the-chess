@@ -27,7 +27,7 @@ export function BlockRuleConfigurator({
 }: BlockRuleConfiguratorProps) {
   return (
     <div
-      className={`flex flex-col gap-4 rounded-4xl bg-stone-400 p-9 ${className}`}
+      className={`bg-paper flex flex-col gap-4 rounded-4xl p-9 ${className}`}
     >
       <div className="flex items-center justify-start gap-4">
         <p className="text-lg font-semibold whitespace-nowrap">If</p>
@@ -40,11 +40,7 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input
-                type="text"
-                className="w-12 bg-amber-950 text-white"
-                variant="prop"
-              />
+              <Input type="text" variant="prop" />
             </>
           )}
         </SelectWithVariable>
@@ -60,11 +56,7 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input
-                type="text"
-                className="w-12 bg-amber-950 text-white"
-                variant="prop"
-              />
+              <Input type="text" variant="prop" />
             </>
           )}
         </SelectWithVariable>
@@ -80,11 +72,7 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input
-                type="text"
-                className="w-12 bg-amber-950 text-white"
-                variant="prop"
-              />
+              <Input type="text" variant="prop" />
             </>
           )}
         </SelectWithVariable>

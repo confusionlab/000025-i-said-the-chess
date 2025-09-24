@@ -34,6 +34,14 @@
     --popover: hsl(0 0% 100%);
     --popover-foreground: hsl(0 84% 4.9%);
   }
+  .paper-background {
+    background-color: #d29f6b;
+    /* background:
+      url('/assets/felt-paper.jpg') repeat,
+      #d29f6b;
+    background-repeat: repeat;
+    background-size: initial; */
+  }
 }
 
 @layer base {
