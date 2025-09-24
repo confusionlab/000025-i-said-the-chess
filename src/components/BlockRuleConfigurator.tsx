@@ -41,7 +41,7 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder="Select an option"
+          placeholder={conditionOptions[0].label}
           options={conditionOptions}
           variant="bright"
         >
@@ -53,7 +53,7 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder="Select an option"
+          placeholder={conditionOptions[0].label}
           options={conditionOptions}
           variant="bright"
         >
@@ -65,7 +65,7 @@ export function BlockRuleConfigurator({
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
-          placeholder="Select an option"
+          placeholder={conditionOptions[0].label}
           options={conditionOptions}
           variant="bright"
         >
