@@ -14,6 +14,11 @@ interface BlockRuleConfiguratorProps {
 
 const conditionOptions = [
   {
+    value: 'always',
+    label: 'Always',
+    displayLabel: 'Always',
+  },
+  {
     value: 'hasCarriedObject',
     label: 'I have object',
     displayLabel: 'I have object',
@@ -68,12 +73,14 @@ export function BlockRuleConfigurator({
   const [selectedPiecesMultiple, setSelectedPiecesMultiple] = useState<
     Id<'piece_types'>[]
   >([]);
-  const [numberValue, setNumberValue] = useState<string>('');
+  const [numberValue, setNumberValue] = useState<string>('1');
   const [blockValue, setBlockValue] = useState<string>('');
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {
     switch (value) {
+      case 'always':
+        return null; // No condition, so no children needed
       case 'hasCarriedObject':
       case 'lacksCarriedObject':
         return (
@@ -126,7 +133,7 @@ export function BlockRuleConfigurator({
         );
 
       default:
-        return <Input type="number" variant="prop" />;
+        return null; // No condition selected, so no children needed
     }
   };
   return (
@@ -157,7 +164,14 @@ export function BlockRuleConfigurator({
           options={blockOptions}
           variant="bright"
         >
-          <Input type="number" variant="prop" />
+          <PieceSelectorButton
+            selectedPieces={selectedPiece}
+            onSelectionChange={setSelectedPiece}
+            allowMultiple={false}
+            placeholder="Select piece"
+            title="Select Piece"
+            description="Choose a single piece for this block rule."
+          />
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
