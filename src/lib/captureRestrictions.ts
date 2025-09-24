@@ -71,7 +71,8 @@ export type CaptureRestrictionCondition =
  */
 export interface OpponentPieceType {
   type: 'all' | 'all_player_pieces' | 'all_object_pieces' | 'specific';
-  specificPieceTypeId?: string; // Used when type is 'specific'
+  specificPieceTypeId?: string; // Used when type is 'specific' (single piece)
+  specificPieceTypeIds?: string[]; // Used when type is 'specific' (multiple pieces)
   except?: string[]; // Array of piece type IDs to exclude
 }
 
@@ -211,7 +212,13 @@ export function matchesOpponentPieceType(
     case 'all_object_pieces':
       return pieceMetadata?.is_object_piece === true;
     case 'specific':
-      return normalized.specificPieceTypeId === pieceTypeId;
+      if (normalized.specificPieceTypeId) {
+        return normalized.specificPieceTypeId === pieceTypeId;
+      }
+      if (normalized.specificPieceTypeIds) {
+        return normalized.specificPieceTypeIds.includes(pieceTypeId);
+      }
+      return false;
     default:
       return false;
   }
@@ -359,8 +366,14 @@ function checkOpponentTypeMatch(
       return objectColor === 'neutral';
 
     case 'specific':
-      // Specific piece type ID
-      return normalized.specificPieceTypeId === targetPieceTypeId;
+      // Specific piece type ID(s)
+      if (normalized.specificPieceTypeId) {
+        return normalized.specificPieceTypeId === targetPieceTypeId;
+      }
+      if (normalized.specificPieceTypeIds) {
+        return normalized.specificPieceTypeIds.includes(targetPieceTypeId);
+      }
+      return false;
 
     default:
       // Fallback for old string format
