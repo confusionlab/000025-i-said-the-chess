@@ -78,7 +78,7 @@ const SelectWithVariable = React.forwardRef<
     ref
   ) => {
     return (
-      <div className="flex h-full w-full items-center justify-center gap-4 rounded-full bg-stone-100 px-2 py-1.5">
+      <div className="bg-paper flex h-full w-fit items-center justify-center gap-4 rounded-full bg-stone-100 px-2 py-1.5">
         <Select value={value} onValueChange={onValueChange} disabled={disabled}>
           <SelectTrigger
             ref={ref}
@@ -92,7 +92,10 @@ const SelectWithVariable = React.forwardRef<
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent
-            className={cn(contentVariants({ variant }), contentClassName)}
+            className={cn(
+              contentVariants({ variant: 'bright' }),
+              contentClassName
+            )}
           >
             {options.map(option => (
               <SelectItem key={option.value} value={option.value}>

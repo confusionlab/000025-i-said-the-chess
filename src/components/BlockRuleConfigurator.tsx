@@ -28,6 +28,9 @@ export function BlockRuleConfigurator({
   return (
     <div
       className={`bg-paper flex flex-col gap-4 rounded-4xl p-9 ${className}`}
+      style={{
+        background: 'url("/assets/felt-paper-grey.jpg") repeat',
+      }}
     >
       <div className="flex items-center justify-start gap-4">
         <p className="text-lg font-semibold whitespace-nowrap">If</p>
