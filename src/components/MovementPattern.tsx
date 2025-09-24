@@ -286,6 +286,12 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     return `${baseClass} rounded-sm bg-gray-100 opacity-0`;
   };
 
+  // Helper function to get rotation angle for each ray direction
+  const getRayRotation = (rayIndex: number): number => {
+    const rotations = [0, 180, 270, 90, 315, 45, 225, 135]; // degrees
+    return rotations[rayIndex] || 0;
+  };
+
   const getCellTitle = (row: number, col: number, cellValue: number) => {
     // Center square
     if (row === 3 && col === 3) {
@@ -335,14 +341,36 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       {/* 7x7 Grid */}
       <div className="bg-paper-grey grid grid-cols-7 gap-1 rounded-lg p-3">
         {grid.map((row, rowIndex) =>
-          row.map((cell, colIndex) => (
-            <div
-              key={`${rowIndex}-${colIndex}`}
-              className={getCellClass(rowIndex, colIndex, cell)}
-              title={getCellTitle(rowIndex, colIndex, cell)}
-              onClick={() => handleCellClick(rowIndex, colIndex)}
-            />
-          ))
+          row.map((cell, colIndex) => {
+            const rayIndex = RAY_POSITIONS.findIndex(
+              pos => pos && pos.row === rowIndex && pos.col === colIndex
+            );
+            const isRayPosition = rayIndex !== -1;
+            const isRayEnabled = isRayPosition && data.infiniteRays[rayIndex];
+            const isRayDisabled = isRayPosition && data.canJump;
+
+            return (
+              <div
+                key={`${rowIndex}-${colIndex}`}
+                className={getCellClass(rowIndex, colIndex, cell)}
+                title={getCellTitle(rowIndex, colIndex, cell)}
+                onClick={() => handleCellClick(rowIndex, colIndex)}
+              >
+                {isRayPosition && (
+                  <div
+                    className={`flex h-full w-full items-center justify-center text-xs font-bold ${
+                      isRayEnabled ? 'text-white' : 'text-stone-400'
+                    }`}
+                    style={{
+                      transform: `rotate(${getRayRotation(rayIndex)}deg)`,
+                    }}
+                  >
+                    ↑
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 
