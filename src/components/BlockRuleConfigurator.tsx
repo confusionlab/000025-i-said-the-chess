@@ -27,10 +27,10 @@ export function BlockRuleConfigurator({
 }: BlockRuleConfiguratorProps) {
   return (
     <div
-      className={`gap-4 space-y-4 rounded-4xl bg-stone-400 p-9 ${className}`}
+      className={`flex flex-col gap-4 rounded-4xl bg-stone-400 p-9 ${className}`}
     >
       <div className="flex items-center justify-start gap-4">
-        <p className="text-lg font-semibold">If</p>
+        <p className="text-lg font-semibold whitespace-nowrap">If</p>
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
@@ -46,7 +46,7 @@ export function BlockRuleConfigurator({
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
-        <p className="w-fit text-lg font-semibold">Then block</p>
+        <p className="text-lg font-semibold whitespace-nowrap">Then block</p>
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
@@ -62,7 +62,7 @@ export function BlockRuleConfigurator({
         </SelectWithVariable>
       </div>
       <div className="flex items-center justify-start gap-4">
-        <p className="text-lg font-semibold">Except</p>
+        <p className="text-lg font-semibold whitespace-nowrap">Except</p>
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
