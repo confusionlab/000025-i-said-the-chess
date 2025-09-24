@@ -83,7 +83,7 @@ const SelectWithVariable = React.forwardRef<
           <SelectTrigger
             ref={ref}
             className={cn(
-              selectVariants({ variant }),
+              selectVariants({ variant: 'transparent' }),
               triggerClassName,
               className
             )}
