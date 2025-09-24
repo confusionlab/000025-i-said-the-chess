@@ -8,6 +8,21 @@ import PieceSelectorButton from '@/components/PieceSelectorButton';
 
 interface BlockRuleConfiguratorProps {
   className?: string;
+  // Optional props to connect to external state
+  conditionValue?: string;
+  onConditionChange?: (value: string) => void;
+  selectedPiece?: Id<'piece_types'>[];
+  onSelectedPieceChange?: (pieces: Id<'piece_types'>[]) => void;
+  selectedPiecesMultiple?: Id<'piece_types'>[];
+  onSelectedPiecesMultipleChange?: (pieces: Id<'piece_types'>[]) => void;
+  numberValue?: string;
+  onNumberValueChange?: (value: string) => void;
+  blockValue?: string;
+  onBlockValueChange?: (value: string) => void;
+  selectedBlockPieces?: Id<'piece_types'>[];
+  onSelectedBlockPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
+  selectedExceptPieces?: Id<'piece_types'>[];
+  onSelectedExceptPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
 }
 
 const conditionOptions = [
@@ -63,23 +78,58 @@ const blockOptions = [
 
 export function BlockRuleConfigurator({
   className = '',
+  conditionValue: externalConditionValue,
+  onConditionChange,
+  selectedPiece: externalSelectedPiece,
+  onSelectedPieceChange,
+  selectedPiecesMultiple: externalSelectedPiecesMultiple,
+  onSelectedPiecesMultipleChange,
+  numberValue: externalNumberValue,
+  onNumberValueChange,
+  blockValue: externalBlockValue,
+  onBlockValueChange,
+  selectedBlockPieces: externalSelectedBlockPieces,
+  onSelectedBlockPiecesChange,
+  selectedExceptPieces: externalSelectedExceptPieces,
+  onSelectedExceptPiecesChange,
 }: BlockRuleConfiguratorProps) {
-  // State for condition and piece selections
-  const [conditionValue, setConditionValue] = useState<string>('always');
-  const [selectedPiece, setSelectedPiece] = useState<Id<'piece_types'>[]>([]);
-  const [selectedPiecesMultiple, setSelectedPiecesMultiple] = useState<
+  // Internal state (used when no external props provided)
+  const [internalConditionValue, setInternalConditionValue] =
+    useState<string>('always');
+  const [internalSelectedPiece, setInternalSelectedPiece] = useState<
     Id<'piece_types'>[]
   >([]);
-  const [numberValue, setNumberValue] = useState<string>('1');
-  const [blockValue, setBlockValue] = useState<string>('attacker');
-  // Separate state for "Then block" section
-  const [selectedBlockPieces, setSelectedBlockPieces] = useState<
-    Id<'piece_types'>[]
-  >([]);
-  // Separate state for "Except" section
-  const [selectedExceptPieces, setSelectedExceptPieces] = useState<
-    Id<'piece_types'>[]
-  >([]);
+  const [internalSelectedPiecesMultiple, setInternalSelectedPiecesMultiple] =
+    useState<Id<'piece_types'>[]>([]);
+  const [internalNumberValue, setInternalNumberValue] = useState<string>('1');
+  const [internalBlockValue, setInternalBlockValue] =
+    useState<string>('attacker');
+  const [internalSelectedBlockPieces, setInternalSelectedBlockPieces] =
+    useState<Id<'piece_types'>[]>([]);
+  const [internalSelectedExceptPieces, setInternalSelectedExceptPieces] =
+    useState<Id<'piece_types'>[]>([]);
+
+  // Use external props if provided, otherwise use internal state
+  const conditionValue = externalConditionValue ?? internalConditionValue;
+  const setConditionValue = onConditionChange ?? setInternalConditionValue;
+  const selectedPiece = externalSelectedPiece ?? internalSelectedPiece;
+  const setSelectedPiece = onSelectedPieceChange ?? setInternalSelectedPiece;
+  const selectedPiecesMultiple =
+    externalSelectedPiecesMultiple ?? internalSelectedPiecesMultiple;
+  const setSelectedPiecesMultiple =
+    onSelectedPiecesMultipleChange ?? setInternalSelectedPiecesMultiple;
+  const numberValue = externalNumberValue ?? internalNumberValue;
+  const setNumberValue = onNumberValueChange ?? setInternalNumberValue;
+  const blockValue = externalBlockValue ?? internalBlockValue;
+  const setBlockValue = onBlockValueChange ?? setInternalBlockValue;
+  const selectedBlockPieces =
+    externalSelectedBlockPieces ?? internalSelectedBlockPieces;
+  const setSelectedBlockPieces =
+    onSelectedBlockPiecesChange ?? setInternalSelectedBlockPieces;
+  const selectedExceptPieces =
+    externalSelectedExceptPieces ?? internalSelectedExceptPieces;
+  const setSelectedExceptPieces =
+    onSelectedExceptPiecesChange ?? setInternalSelectedExceptPieces;
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {

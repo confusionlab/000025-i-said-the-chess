@@ -11,7 +11,7 @@ import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PiecePromotionDisplay from './shared/PiecePromotionDisplay';
 import EffectsSection from './EffectsSection';
-import CaptureRestrictionsSection from './CaptureRestrictionsSection';
+import { BlockRuleConfigurator } from './BlockRuleConfigurator';
 import AssetDrawer from './AssetDrawer';
 import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 import { Button } from './ui/button';
@@ -112,8 +112,99 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
   const [captureBlock, setCaptureBlock] = useState<any>(undefined);
+  const [blockRuleConfig, setBlockRuleConfig] = useState<{
+    condition: string;
+    conditionPieces: Id<'piece_types'>[];
+    conditionNumber: number;
+    blockType: string;
+    blockPieces: Id<'piece_types'>[];
+    exceptPieces: Id<'piece_types'>[];
+  }>({
+    condition: 'always',
+    conditionPieces: [],
+    conditionNumber: 1,
+    blockType: 'attacker',
+    blockPieces: [],
+    exceptPieces: [],
+  });
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
+
+  // Helper function to convert captureBlock back to blockRuleConfig
+  const convertCaptureBlockToBlockRuleConfig = useCallback(
+    (captureBlock: any) => {
+      if (!captureBlock?.blockRules?.[0]) {
+        return {
+          condition: 'always',
+          conditionPieces: [] as Id<'piece_types'>[],
+          conditionNumber: 1,
+          blockType: 'attacker',
+          blockPieces: [] as Id<'piece_types'>[],
+          exceptPieces: [] as Id<'piece_types'>[],
+        };
+      }
+
+      const rule = captureBlock.blockRules[0];
+      const condition = rule.condition as any;
+      const conditionType = Object.keys(condition)[0];
+
+      let convertedCondition = 'always';
+      let conditionPieces: Id<'piece_types'>[] = [];
+      let conditionNumber = 1;
+
+      switch (conditionType) {
+        case 'hasCarriedObject':
+          convertedCondition = 'hasCarriedObject';
+          conditionPieces = condition.hasCarriedObject.pieceTypeId
+            ? [condition.hasCarriedObject.pieceTypeId]
+            : [];
+          break;
+        case 'lacksCarriedObject':
+          convertedCondition = 'lacksCarriedObject';
+          conditionPieces = condition.lacksCarriedObject.pieceTypeId
+            ? [condition.lacksCarriedObject.pieceTypeId]
+            : [];
+          break;
+        case 'hasMoreThanNumberOfCarriedObjects':
+          convertedCondition = 'hasMoreThanNumberOfCarriedObjects';
+          conditionPieces = condition.hasMoreThanNumberOfCarriedObjects
+            .pieceTypeId
+            ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+            : [];
+          conditionNumber =
+            condition.hasMoreThanNumberOfCarriedObjects.number || 1;
+          break;
+        case 'doesntHaveMoreThanNumberOfObjects':
+          convertedCondition = 'doesntHaveMoreThanNumberOfObjects';
+          conditionPieces = condition.doesntHaveMoreThanNumberOfObjects
+            .pieceTypeId
+            ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+            : [];
+          conditionNumber =
+            condition.doesntHaveMoreThanNumberOfObjects.number || 1;
+          break;
+        case 'hasAnyOfObjects':
+          convertedCondition = 'hasAnyOfObjects';
+          conditionPieces = condition.hasAnyOfObjects.pieceTypeIds || [];
+          break;
+        case 'doesntHaveAnyOfObjects':
+          convertedCondition = 'doesntHaveAnyOfObjects';
+          conditionPieces = condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+          break;
+      }
+
+      return {
+        condition: convertedCondition,
+        conditionPieces,
+        conditionNumber,
+        blockType: rule.subject || 'attacker',
+        blockPieces: [] as Id<'piece_types'>[], // This would need to be extracted from opponentPieceType if needed
+        exceptPieces: (rule.opponentPieceType?.except ||
+          []) as Id<'piece_types'>[],
+      };
+    },
+    []
+  );
 
   // Initialize form state from piece data or defaults
   const formState = useMemo(() => {
@@ -200,6 +291,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         promotionOptions: piece.promotion_options || [],
         tags: piece.tags || [],
         captureBlock: piece.metadata?.['captureBlock'] || undefined,
+        blockRuleConfig: convertCaptureBlockToBlockRuleConfig(
+          piece.metadata?.['captureBlock']
+        ),
       };
     } else {
       // Default values for new piece
@@ -221,6 +315,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         promotionOptions: [],
         tags: [],
         captureBlock: undefined,
+        blockRuleConfig: {
+          condition: 'always',
+          conditionPieces: [] as Id<'piece_types'>[],
+          conditionNumber: 1,
+          blockType: 'attacker',
+          blockPieces: [] as Id<'piece_types'>[],
+          exceptPieces: [] as Id<'piece_types'>[],
+        },
       };
     }
   }, [piece]);
@@ -236,6 +338,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setPromotionOptions(formState.promotionOptions);
     setTags(formState.tags);
     setCaptureBlock(formState.captureBlock);
+    setBlockRuleConfig(formState.blockRuleConfig);
   }, [formState]);
 
   // Filter available tags based on current input and existing tags
@@ -253,11 +356,75 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     return [];
   }, []);
 
+  // Helper function to convert blockRuleConfig condition to captureBlock format
+  const convertConditionToCaptureRestriction = useCallback(
+    (
+      condition: string,
+      conditionPieces: Id<'piece_types'>[],
+      conditionNumber: number
+    ) => {
+      switch (condition) {
+        case 'always':
+          return { hasCarriedObject: { pieceTypeId: '' } }; // Default condition
+        case 'hasCarriedObject':
+          return {
+            hasCarriedObject: { pieceTypeId: conditionPieces[0] || '' },
+          };
+        case 'lacksCarriedObject':
+          return {
+            lacksCarriedObject: { pieceTypeId: conditionPieces[0] || '' },
+          };
+        case 'hasMoreThanNumberOfCarriedObjects':
+          return {
+            hasMoreThanNumberOfCarriedObjects: {
+              pieceTypeId: conditionPieces[0] || '',
+              number: conditionNumber,
+            },
+          };
+        case 'doesntHaveMoreThanNumberOfObjects':
+          return {
+            doesntHaveMoreThanNumberOfObjects: {
+              pieceTypeId: conditionPieces[0] || '',
+              number: conditionNumber,
+            },
+          };
+        case 'hasAnyOfObjects':
+          return { hasAnyOfObjects: { pieceTypeIds: conditionPieces } };
+        case 'doesntHaveAnyOfObjects':
+          return { doesntHaveAnyOfObjects: { pieceTypeIds: conditionPieces } };
+        default:
+          return { hasCarriedObject: { pieceTypeId: '' } };
+      }
+    },
+    []
+  );
+
   // Notify parent of data changes
   useEffect(() => {
     if (onDataChange) {
+      // Convert blockRuleConfig to captureBlock format
+      const convertedCaptureBlock = blockRuleConfig
+        ? {
+            blockRules: [
+              {
+                condition: convertConditionToCaptureRestriction(
+                  blockRuleConfig.condition,
+                  blockRuleConfig.conditionPieces,
+                  blockRuleConfig.conditionNumber
+                ),
+                subject: blockRuleConfig.blockType as 'attacker' | 'defender',
+                opponentPieceType: {
+                  type: 'all' as const,
+                  except: blockRuleConfig.exceptPieces,
+                },
+              },
+            ],
+          }
+        : undefined;
+
       const metadataToSave = {
         ...(captureBlock && { captureBlock }),
+        ...(convertedCaptureBlock && { captureBlock: convertedCaptureBlock }),
       };
 
       const pieceData = {
@@ -286,6 +453,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     tags,
     tempAssetId,
     captureBlock,
+    blockRuleConfig,
     convertEffectNamesToObjects,
     onDataChange,
   ]);
@@ -375,15 +543,44 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         }
       />
 
-      {/* Capture Restrictions Section */}
+      {/* Block Rules Section */}
       <PiecePropertySection
-        sectionTitle="Capture Restrictions"
+        sectionTitle="Block Rules"
         sectionCheckboxes={[]}
         sectionContent={
-          <CaptureRestrictionsSection
-            captureBlock={captureBlock}
-            onCaptureBlockChange={setCaptureBlock}
-            availablePieceTypes={availablePieces || []}
+          <BlockRuleConfigurator
+            className="w-full"
+            conditionValue={blockRuleConfig.condition}
+            onConditionChange={value =>
+              setBlockRuleConfig(prev => ({ ...prev, condition: value }))
+            }
+            selectedPiece={blockRuleConfig.conditionPieces}
+            onSelectedPieceChange={pieces =>
+              setBlockRuleConfig(prev => ({ ...prev, conditionPieces: pieces }))
+            }
+            selectedPiecesMultiple={blockRuleConfig.conditionPieces}
+            onSelectedPiecesMultipleChange={pieces =>
+              setBlockRuleConfig(prev => ({ ...prev, conditionPieces: pieces }))
+            }
+            numberValue={blockRuleConfig.conditionNumber.toString()}
+            onNumberValueChange={value =>
+              setBlockRuleConfig(prev => ({
+                ...prev,
+                conditionNumber: parseInt(value) || 1,
+              }))
+            }
+            blockValue={blockRuleConfig.blockType}
+            onBlockValueChange={value =>
+              setBlockRuleConfig(prev => ({ ...prev, blockType: value }))
+            }
+            selectedBlockPieces={blockRuleConfig.blockPieces}
+            onSelectedBlockPiecesChange={pieces =>
+              setBlockRuleConfig(prev => ({ ...prev, blockPieces: pieces }))
+            }
+            selectedExceptPieces={blockRuleConfig.exceptPieces}
+            onSelectedExceptPiecesChange={pieces =>
+              setBlockRuleConfig(prev => ({ ...prev, exceptPieces: pieces }))
+            }
           />
         }
       />
