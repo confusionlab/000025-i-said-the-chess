@@ -13,18 +13,36 @@ interface BlockRuleConfiguratorProps {
 }
 
 const conditionOptions = [
-  { value: 'hasCarriedObject', label: 'Has Object' },
+  {
+    value: 'hasCarriedObject',
+    label: 'I have object',
+    displayLabel: 'I have object',
+  },
   {
     value: 'hasMoreThanNumberOfCarriedObjects',
-    label: 'Has More Than # Number Of Objects',
+    label: 'I have more than # number of objects',
+    displayLabel: 'I have more than',
   },
-  { value: 'hasAnyOfObjects', label: 'Has Any Of Objects' },
-  { value: 'lacksCarriedObject', label: "Doesn't Have Object" },
+  {
+    value: 'hasAnyOfObjects',
+    label: 'I have any of objects',
+    displayLabel: 'I have any of objects',
+  },
+  {
+    value: 'lacksCarriedObject',
+    label: "I don't have object",
+    displayLabel: "I don't have object",
+  },
   {
     value: 'doesntHaveMoreThanNumberOfObjects',
-    label: "Doesn't Have More Than # Number Of Objects",
+    label: "I don't have more than # number of objects",
+    displayLabel: "I don't have more than",
   },
-  { value: 'doesntHaveAnyOfObjects', label: "Doesn't Have Any Of Objects" },
+  {
+    value: 'doesntHaveAnyOfObjects',
+    label: "I don't have any of objects",
+    displayLabel: "I don't have any of objects",
+  },
 ];
 
 export function BlockRuleConfigurator({

@@ -50,7 +50,7 @@ interface SelectWithVariableProps
   value?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; label: string; displayLabel?: string }>;
   triggerClassName?: string;
   contentClassName?: string;
   disabled?: boolean;
@@ -89,7 +89,13 @@ const SelectWithVariable = React.forwardRef<
             )}
             {...props}
           >
-            <SelectValue placeholder={placeholder} />
+            <SelectValue placeholder={placeholder}>
+              {value
+                ? options.find(option => option.value === value)
+                    ?.displayLabel ||
+                  options.find(option => option.value === value)?.label
+                : placeholder}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent
             className={cn(
