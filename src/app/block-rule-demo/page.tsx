@@ -1,42 +1,50 @@
 'use client';
 
 import { useState } from 'react';
-import { BlockRuleConfigurator } from '@/components/BlockRuleConfigurator';
+import {
+  MultipleBlockRulesConfigurator,
+  BlockRule,
+} from '@/components/MultipleBlockRulesConfigurator';
 
 const BlockRuleDemo: React.FC = () => {
-  const [conditionValue, setConditionValue] = useState<string>('');
+  const [blockRules, setBlockRules] = useState<BlockRule[]>([]);
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="mx-auto max-w-4xl space-y-8">
         <div className="text-center">
           <h1 className="mb-4 text-3xl font-bold text-gray-900">
-            Block Rule Configurator Demo
+            Multiple Block Rules Configurator Demo
           </h1>
           <p className="text-gray-600">
-            Test the conditional piece selector functionality
+            Test the multiple block rules functionality with add/delete
+            capabilities
           </p>
         </div>
 
         <div className="rounded-lg bg-white p-6 shadow-md">
-          <h2 className="mb-4 text-xl font-semibold">
-            Conditional Piece Selection
-          </h2>
+          <h2 className="mb-4 text-xl font-semibold">Multiple Block Rules</h2>
           <p className="mb-6 text-gray-600">
-            Select different conditions to see how the piece selector changes:
+            Create multiple block rules and manage them with the add/delete
+            buttons:
           </p>
 
-          <BlockRuleConfigurator
-            value={conditionValue}
-            onValueChange={setConditionValue}
+          <MultipleBlockRulesConfigurator
+            blockRules={blockRules}
+            onBlockRulesChange={setBlockRules}
           />
 
           <div className="mt-6 rounded-lg bg-gray-100 p-4">
-            <h3 className="mb-2 font-semibold">Current Selection:</h3>
-            <p className="text-sm text-gray-600">
-              Condition:{' '}
-              <span className="font-mono">{conditionValue || 'None'}</span>
-            </p>
+            <h3 className="mb-2 font-semibold">
+              Current Block Rules ({blockRules.length}):
+            </h3>
+            <div className="space-y-2">
+              {blockRules.map((rule, index) => (
+                <div key={rule.id} className="text-sm text-gray-600">
+                  Rule {index + 1}: {rule.conditionValue} → {rule.blockValue}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -46,20 +54,24 @@ const BlockRuleDemo: React.FC = () => {
           </h2>
           <div className="space-y-2 text-blue-800">
             <p>
-              • <strong>Has Object / Doesn't Have Object:</strong> Single piece
-              selector
+              • <strong>Add New Block Rule:</strong> Click the button to create
+              multiple block rules
             </p>
             <p>
-              • <strong>Has More Than # Number Of Objects:</strong> Number input
-              + single piece selector
+              • <strong>Delete Rules:</strong> Use the red X button in the
+              top-right of each rule to delete it
             </p>
             <p>
-              •{' '}
-              <strong>Has Any Of Objects / Doesn't Have Any Of Objects:</strong>{' '}
-              Multiple piece selector
+              • <strong>Condition Types:</strong> Choose from various conditions
+              like "Always", "Has Object", etc.
             </p>
             <p>
-              • <strong>Default:</strong> Number input
+              • <strong>Block Types:</strong> Choose what to block - "Me from
+              capturing" or "Me from getting captured by"
+            </p>
+            <p>
+              • <strong>Exceptions:</strong> Specify pieces that are exceptions
+              to the block rule
             </p>
           </div>
         </div>

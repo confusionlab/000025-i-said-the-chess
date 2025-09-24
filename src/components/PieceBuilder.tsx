@@ -13,7 +13,10 @@ import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
 import EffectsSection from './EffectsSection';
-import { BlockRuleConfigurator } from './BlockRuleConfigurator';
+import {
+  MultipleBlockRulesConfigurator,
+  BlockRule,
+} from './MultipleBlockRulesConfigurator';
 import AssetDrawer from './AssetDrawer';
 import { Button } from './ui/button';
 
@@ -109,175 +112,144 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const [tags, setTags] = useState<string[]>([]);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
   const [captureBlock, setCaptureBlock] = useState<any>(undefined);
-  const [blockRuleConfig, setBlockRuleConfig] = useState<{
-    condition: string;
-    conditionPieces: Id<'piece_types'>[];
-    conditionNumber: number;
-    blockType: string;
-    blockPieces: Id<'piece_types'>[];
-    exceptPieces: Id<'piece_types'>[];
-    blockSelectionType:
-      | 'all'
-      | 'all_player_pieces'
-      | 'all_object_pieces'
-      | 'specific';
-  }>({
-    condition: 'always',
-    conditionPieces: [],
-    conditionNumber: 1,
-    blockType: 'attacker',
-    blockPieces: [],
-    exceptPieces: [],
-    blockSelectionType: 'specific',
-  });
+  const [blockRules, setBlockRules] = useState<BlockRule[]>([]);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
 
   // Get pieces data for conversion logic
   const pieces = useQuery(api.pieces.list);
 
-  // Helper function to convert captureBlock back to blockRuleConfig
-  const convertCaptureBlockToBlockRuleConfig = useCallback(
-    (captureBlock: any) => {
-      if (!captureBlock?.blockRules?.[0]) {
-        return {
-          condition: 'always',
-          conditionPieces: [] as Id<'piece_types'>[],
-          conditionNumber: 1,
-          blockType: 'attacker',
-          blockPieces: [] as Id<'piece_types'>[],
-          exceptPieces: [] as Id<'piece_types'>[],
-          blockSelectionType: 'specific' as const,
-        };
+  // Helper function to convert captureBlock back to multiple block rules
+  const convertCaptureBlockToBlockRules = useCallback(
+    (captureBlock: any): BlockRule[] => {
+      if (!captureBlock?.blockRules || captureBlock.blockRules.length === 0) {
+        return [];
       }
 
-      const rule = captureBlock.blockRules[0];
-      const condition = rule.condition as any;
-      const conditionType = Object.keys(condition)[0];
+      return captureBlock.blockRules.map((rule: any, index: number) => {
+        const condition = rule.condition as any;
+        const conditionType = Object.keys(condition)[0];
 
-      let convertedCondition = 'always';
-      let conditionPieces: Id<'piece_types'>[] = [];
-      let conditionNumber = 1;
+        let convertedCondition = 'always';
+        let selectedPiece: Id<'piece_types'>[] = [];
+        let selectedPiecesMultiple: Id<'piece_types'>[] = [];
+        let numberValue = '1';
 
-      switch (conditionType) {
-        case 'hasCarriedObject':
-          convertedCondition = 'hasCarriedObject';
-          conditionPieces = condition.hasCarriedObject.pieceTypeId
-            ? [condition.hasCarriedObject.pieceTypeId]
-            : [];
-          break;
-        case 'lacksCarriedObject':
-          convertedCondition = 'lacksCarriedObject';
-          conditionPieces = condition.lacksCarriedObject.pieceTypeId
-            ? [condition.lacksCarriedObject.pieceTypeId]
-            : [];
-          break;
-        case 'hasMoreThanNumberOfCarriedObjects':
-          convertedCondition = 'hasMoreThanNumberOfCarriedObjects';
-          conditionPieces = condition.hasMoreThanNumberOfCarriedObjects
-            .pieceTypeId
-            ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
-            : [];
-          conditionNumber =
-            condition.hasMoreThanNumberOfCarriedObjects.number || 1;
-          break;
-        case 'doesntHaveMoreThanNumberOfObjects':
-          convertedCondition = 'doesntHaveMoreThanNumberOfObjects';
-          conditionPieces = condition.doesntHaveMoreThanNumberOfObjects
-            .pieceTypeId
-            ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
-            : [];
-          conditionNumber =
-            condition.doesntHaveMoreThanNumberOfObjects.number || 1;
-          break;
-        case 'hasAnyOfObjects':
-          convertedCondition = 'hasAnyOfObjects';
-          conditionPieces = condition.hasAnyOfObjects.pieceTypeIds || [];
-          break;
-        case 'doesntHaveAnyOfObjects':
-          convertedCondition = 'doesntHaveAnyOfObjects';
-          conditionPieces = condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
-          break;
-      }
-
-      // Extract blockPieces and selection type from opponentPieceType
-      let blockPieces: Id<'piece_types'>[] = [];
-      let exceptPieces: Id<'piece_types'>[] = [];
-      let blockSelectionType:
-        | 'all'
-        | 'all_player_pieces'
-        | 'all_object_pieces'
-        | 'specific' = 'specific';
-
-      if (rule.opponentPieceType) {
-        const opponentType = rule.opponentPieceType;
-        console.log('Found opponentPieceType:', opponentType);
-        blockSelectionType = opponentType.type;
-        console.log('Set blockSelectionType to:', blockSelectionType);
-
-        if (
-          opponentType.type === 'specific' &&
-          (opponentType.specificPieceTypeId ||
-            opponentType.specificPieceTypeIds)
-        ) {
-          if (
-            opponentType.specificPieceTypeIds &&
-            opponentType.specificPieceTypeIds.length > 0
-          ) {
-            blockPieces = opponentType.specificPieceTypeIds;
-            console.log('Multiple specific pieces selected:', blockPieces);
-          } else if (opponentType.specificPieceTypeId) {
-            blockPieces = [opponentType.specificPieceTypeId];
-            console.log('Single specific piece selected:', blockPieces);
-          }
-        } else if (
-          opponentType.type === 'all' ||
-          opponentType.type === 'all_player_pieces' ||
-          opponentType.type === 'all_object_pieces'
-        ) {
-          // For bulk selections, we need to get all pieces and filter them
-          // This will be handled by the PieceSelectorButton component when it detects the selectionType
-          blockPieces = []; // Empty array, the component will handle the bulk selection display
-          console.log(
-            'Bulk selection detected, blockPieces set to empty array'
-          );
+        switch (conditionType) {
+          case 'hasCarriedObject':
+            convertedCondition = 'hasCarriedObject';
+            selectedPiece = condition.hasCarriedObject.pieceTypeId
+              ? [condition.hasCarriedObject.pieceTypeId]
+              : [];
+            break;
+          case 'lacksCarriedObject':
+            convertedCondition = 'lacksCarriedObject';
+            selectedPiece = condition.lacksCarriedObject.pieceTypeId
+              ? [condition.lacksCarriedObject.pieceTypeId]
+              : [];
+            break;
+          case 'hasMoreThanNumberOfCarriedObjects':
+            convertedCondition = 'hasMoreThanNumberOfCarriedObjects';
+            selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
+              .pieceTypeId
+              ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+              : [];
+            numberValue = (
+              condition.hasMoreThanNumberOfCarriedObjects.number || 1
+            ).toString();
+            break;
+          case 'doesntHaveMoreThanNumberOfObjects':
+            convertedCondition = 'doesntHaveMoreThanNumberOfObjects';
+            selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
+              .pieceTypeId
+              ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+              : [];
+            numberValue = (
+              condition.doesntHaveMoreThanNumberOfObjects.number || 1
+            ).toString();
+            break;
+          case 'hasAnyOfObjects':
+            convertedCondition = 'hasAnyOfObjects';
+            selectedPiecesMultiple =
+              condition.hasAnyOfObjects.pieceTypeIds || [];
+            break;
+          case 'doesntHaveAnyOfObjects':
+            convertedCondition = 'doesntHaveAnyOfObjects';
+            selectedPiecesMultiple =
+              condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+            break;
         }
-        exceptPieces = (opponentType.except || []) as Id<'piece_types'>[];
-        console.log('Except pieces:', exceptPieces);
-      } else {
-        console.log('No opponentPieceType found in rule');
-      }
 
-      return {
-        condition: convertedCondition,
-        conditionPieces,
-        conditionNumber,
-        blockType: (rule.subject || 'attacker') as string,
-        blockPieces,
-        exceptPieces,
-        blockSelectionType: (blockSelectionType || 'specific') as
+        // Extract blockPieces and selection type from opponentPieceType
+        let selectedBlockPieces: Id<'piece_types'>[] = [];
+        let selectedExceptPieces: Id<'piece_types'>[] = [];
+        let blockSelectionType:
           | 'all'
           | 'all_player_pieces'
           | 'all_object_pieces'
-          | 'specific',
-      };
+          | 'specific' = 'specific';
+
+        if (rule.opponentPieceType) {
+          const opponentType = rule.opponentPieceType;
+          blockSelectionType = opponentType.type;
+
+          if (
+            opponentType.type === 'specific' &&
+            (opponentType.specificPieceTypeId ||
+              opponentType.specificPieceTypeIds)
+          ) {
+            if (
+              opponentType.specificPieceTypeIds &&
+              opponentType.specificPieceTypeIds.length > 0
+            ) {
+              selectedBlockPieces = opponentType.specificPieceTypeIds;
+            } else if (opponentType.specificPieceTypeId) {
+              selectedBlockPieces = [opponentType.specificPieceTypeId];
+            }
+          }
+          selectedExceptPieces = (opponentType.except ||
+            []) as Id<'piece_types'>[];
+        }
+
+        return {
+          id: `rule-${index + 1}`,
+          conditionValue: convertedCondition,
+          selectedPiece,
+          selectedPiecesMultiple,
+          numberValue,
+          blockValue: (rule.subject || 'attacker') as string,
+          selectedBlockPieces,
+          selectedExceptPieces,
+          blockSelectionType: (blockSelectionType || 'specific') as
+            | 'all'
+            | 'all_player_pieces'
+            | 'all_object_pieces'
+            | 'specific',
+        };
+      });
     },
     []
   );
 
-  // Update blockRuleConfig when piece data changes (only once per piece)
+  // Update blockRules when piece data changes (only once per piece)
   useEffect(() => {
-    if (piece && piece.metadata?.['captureBlock'] && !hasLoadedInitialData) {
-      const convertedConfig = convertCaptureBlockToBlockRuleConfig(
-        piece.metadata['captureBlock']
-      );
-      setBlockRuleConfig(convertedConfig);
+    if (piece && !hasLoadedInitialData) {
+      if (piece.metadata?.['captureBlock']) {
+        const convertedRules = convertCaptureBlockToBlockRules(
+          piece.metadata['captureBlock']
+        );
+        setBlockRules(convertedRules);
+      } else {
+        // Piece exists but has no captureBlock metadata - set empty rules
+        setBlockRules([]);
+      }
       setHasLoadedInitialData(true);
     } else if (!piece) {
       // Reset when no piece is selected
       setHasLoadedInitialData(false);
+      setBlockRules([]);
     }
-  }, [piece, convertCaptureBlockToBlockRuleConfig, hasLoadedInitialData]);
+  }, [piece, convertCaptureBlockToBlockRules, hasLoadedInitialData]);
 
   // Initialize form state from piece data or defaults
   const formState = useMemo(() => {
@@ -363,9 +335,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         promotionOptions: piece.promotion_options || [],
         tags: piece.tags || [],
         captureBlock: piece.metadata?.['captureBlock'] || undefined,
-        blockRuleConfig: convertCaptureBlockToBlockRuleConfig(
-          piece.metadata?.['captureBlock']
-        ),
       };
     } else {
       // Default values for new piece
@@ -386,16 +355,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         promotionOptions: [],
         tags: [],
         captureBlock: undefined,
-        blockRuleConfig: {
-          condition: 'always',
-          conditionPieces: [] as Id<'piece_types'>[],
-          conditionNumber: 1,
-          blockType: 'attacker',
-          blockPieces: [] as Id<'piece_types'>[],
-          exceptPieces: [] as Id<'piece_types'>[],
-          blockSelectionType: 'specific',
-          exceptSelectionType: 'specific' as const,
-        },
       };
     }
   }, [piece]);
@@ -412,21 +371,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setCanPromote(formState.promotionOptions.length > 0);
     setTags(formState.tags);
     setCaptureBlock(formState.captureBlock);
-    setBlockRuleConfig(
-      formState.blockRuleConfig as {
-        condition: string;
-        conditionPieces: Id<'piece_types'>[];
-        conditionNumber: number;
-        blockType: string;
-        blockPieces: Id<'piece_types'>[];
-        exceptPieces: Id<'piece_types'>[];
-        blockSelectionType:
-          | 'all'
-          | 'all_player_pieces'
-          | 'all_object_pieces'
-          | 'specific';
-      }
-    );
   }, [formState]);
 
   // Pass all available tags - the tags component will handle filtering internally
@@ -529,74 +473,88 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     [pieces]
   );
 
-  // Helper function to convert blockRuleConfig condition to captureBlock format
-  const convertConditionToCaptureRestriction = useCallback(
-    (
-      condition: string,
-      conditionPieces: Id<'piece_types'>[],
-      conditionNumber: number
-    ) => {
-      switch (condition) {
-        case 'always':
-          return { hasCarriedObject: { pieceTypeId: '' } }; // Default condition
-        case 'hasCarriedObject':
+  // Helper function to convert block rules to captureBlock format
+  const convertBlockRulesToCaptureBlock = useCallback(
+    (blockRules: BlockRule[]) => {
+      if (blockRules.length === 0) return undefined;
+
+      return {
+        blockRules: blockRules.map(rule => {
+          // Convert condition
+          let condition: any = {};
+          switch (rule.conditionValue) {
+            case 'always':
+              condition = { hasCarriedObject: { pieceTypeId: '' } }; // Default condition
+              break;
+            case 'hasCarriedObject':
+              condition = {
+                hasCarriedObject: { pieceTypeId: rule.selectedPiece[0] || '' },
+              };
+              break;
+            case 'lacksCarriedObject':
+              condition = {
+                lacksCarriedObject: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                },
+              };
+              break;
+            case 'hasMoreThanNumberOfCarriedObjects':
+              condition = {
+                hasMoreThanNumberOfCarriedObjects: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                  number: parseInt(rule.numberValue) || 1,
+                },
+              };
+              break;
+            case 'doesntHaveMoreThanNumberOfObjects':
+              condition = {
+                doesntHaveMoreThanNumberOfObjects: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                  number: parseInt(rule.numberValue) || 1,
+                },
+              };
+              break;
+            case 'hasAnyOfObjects':
+              condition = {
+                hasAnyOfObjects: { pieceTypeIds: rule.selectedPiecesMultiple },
+              };
+              break;
+            case 'doesntHaveAnyOfObjects':
+              condition = {
+                doesntHaveAnyOfObjects: {
+                  pieceTypeIds: rule.selectedPiecesMultiple,
+                },
+              };
+              break;
+            default:
+              condition = { hasCarriedObject: { pieceTypeId: '' } };
+          }
+
+          // Convert block pieces
+          const opponentPieceType = convertBlockPiecesToOpponentType(
+            rule.selectedBlockPieces,
+            rule.selectedExceptPieces,
+            rule.blockSelectionType || 'specific'
+          );
+
           return {
-            hasCarriedObject: { pieceTypeId: conditionPieces[0] || '' },
+            condition,
+            subject: rule.blockValue as 'attacker' | 'defender',
+            opponentPieceType,
           };
-        case 'lacksCarriedObject':
-          return {
-            lacksCarriedObject: { pieceTypeId: conditionPieces[0] || '' },
-          };
-        case 'hasMoreThanNumberOfCarriedObjects':
-          return {
-            hasMoreThanNumberOfCarriedObjects: {
-              pieceTypeId: conditionPieces[0] || '',
-              number: conditionNumber,
-            },
-          };
-        case 'doesntHaveMoreThanNumberOfObjects':
-          return {
-            doesntHaveMoreThanNumberOfObjects: {
-              pieceTypeId: conditionPieces[0] || '',
-              number: conditionNumber,
-            },
-          };
-        case 'hasAnyOfObjects':
-          return { hasAnyOfObjects: { pieceTypeIds: conditionPieces } };
-        case 'doesntHaveAnyOfObjects':
-          return { doesntHaveAnyOfObjects: { pieceTypeIds: conditionPieces } };
-        default:
-          return { hasCarriedObject: { pieceTypeId: '' } };
-      }
+        }),
+      };
     },
-    []
+    [convertBlockPiecesToOpponentType]
   );
 
   // Notify parent of data changes
   useEffect(() => {
     if (onDataChange) {
-      console.log('Saving blockRuleConfig state:', blockRuleConfig);
+      console.log('Saving blockRules state:', blockRules);
 
-      // Convert blockRuleConfig to captureBlock format
-      const convertedCaptureBlock = blockRuleConfig
-        ? {
-            blockRules: [
-              {
-                condition: convertConditionToCaptureRestriction(
-                  blockRuleConfig.condition,
-                  blockRuleConfig.conditionPieces,
-                  blockRuleConfig.conditionNumber
-                ),
-                subject: blockRuleConfig.blockType as 'attacker' | 'defender',
-                opponentPieceType: convertBlockPiecesToOpponentType(
-                  blockRuleConfig.blockPieces,
-                  blockRuleConfig.exceptPieces,
-                  blockRuleConfig.blockSelectionType
-                ),
-              },
-            ],
-          }
-        : undefined;
+      // Convert blockRules to captureBlock format
+      const convertedCaptureBlock = convertBlockRulesToCaptureBlock(blockRules);
 
       const metadataToSave = {
         ...(captureBlock && { captureBlock }),
@@ -629,8 +587,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     tags,
     tempAssetId,
     captureBlock,
-    blockRuleConfig,
+    blockRules,
     convertEffectNamesToObjects,
+    convertBlockRulesToCaptureBlock,
     onDataChange,
   ]);
 
@@ -721,51 +680,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         sectionTitle="Block Rules"
         sectionCheckboxes={[]}
         sectionContent={
-          <BlockRuleConfigurator
+          <MultipleBlockRulesConfigurator
             className="w-full"
-            conditionValue={blockRuleConfig.condition}
-            onConditionChange={value =>
-              setBlockRuleConfig(prev => ({ ...prev, condition: value }))
-            }
-            selectedPiece={blockRuleConfig.conditionPieces}
-            onSelectedPieceChange={pieces =>
-              setBlockRuleConfig(prev => ({ ...prev, conditionPieces: pieces }))
-            }
-            selectedPiecesMultiple={blockRuleConfig.conditionPieces}
-            onSelectedPiecesMultipleChange={pieces =>
-              setBlockRuleConfig(prev => ({ ...prev, conditionPieces: pieces }))
-            }
-            numberValue={blockRuleConfig.conditionNumber.toString()}
-            onNumberValueChange={value =>
-              setBlockRuleConfig(prev => ({
-                ...prev,
-                conditionNumber: parseInt(value) || 1,
-              }))
-            }
-            blockValue={blockRuleConfig.blockType}
-            onBlockValueChange={value =>
-              setBlockRuleConfig(prev => ({ ...prev, blockType: value }))
-            }
-            selectedBlockPieces={blockRuleConfig.blockPieces}
-            blockSelectionType={blockRuleConfig.blockSelectionType}
-            onSelectedBlockPiecesChange={(pieces, selectionType) => {
-              console.log('User changed block pieces:', {
-                pieces,
-                selectionType,
-              });
-              setBlockRuleConfig(prev => ({
-                ...prev,
-                blockPieces: pieces,
-                blockSelectionType: selectionType || 'specific',
-              }));
-            }}
-            selectedExceptPieces={blockRuleConfig.exceptPieces}
-            onSelectedExceptPiecesChange={pieces =>
-              setBlockRuleConfig(prev => ({
-                ...prev,
-                exceptPieces: pieces,
-              }))
-            }
+            blockRules={blockRules}
+            onBlockRulesChange={setBlockRules}
+            maxRules={5}
           />
         }
       />
