@@ -163,24 +163,36 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
             <h3 className="text-xl font-semibold text-gray-800">{title}</h3>
             <p className="mt-1 text-sm text-gray-600">{description}</p>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-2 transition-colors"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          <div className="flex items-center gap-2">
+            {selectedPieces.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSelectionChange([])}
+                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                Clear All
+              </Button>
+            )}
+            <button
+              onClick={onClose}
+              className="rounded-lg p-2 transition-colors"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Content */}
