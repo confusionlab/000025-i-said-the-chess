@@ -33,7 +33,7 @@ export default function SelectTestPage() {
         <div>
           <h3 className="mb-2 text-lg font-semibold">Bright Select</h3>
           <Select value={value} onValueChange={setValue}>
-            <SelectTrigger className="select-bright w-full">
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Select a fruit" />
             </SelectTrigger>
             <SelectContent>
