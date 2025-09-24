@@ -464,7 +464,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     ) => {
       // If we have multiple specific pieces, try to convert to a bulk selection
       let finalType = selectionType;
-      let specificPieceTypeId = undefined;
 
       console.log('convertBlockPiecesToOpponentType input:', {
         blockPieces,
@@ -519,21 +518,21 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             finalType = 'all_object_pieces';
           } else {
             // Multiple specific pieces that don't form a bulk selection
-            // Use the first piece as the representative
-            console.log('Using first piece as representative:', blockPieces[0]);
-            specificPieceTypeId = blockPieces[0];
+            // Keep as specific with multiple pieces
+            console.log(
+              'Keeping as specific with multiple pieces:',
+              blockPieces
+            );
           }
         }
-      } else if (selectionType === 'specific' && blockPieces.length === 1) {
-        // Single specific piece
-        specificPieceTypeId = blockPieces[0];
       }
 
       const result = {
         type: finalType,
-        ...(specificPieceTypeId && { specificPieceTypeId }),
-        ...(blockPieces.length > 1 &&
-          finalType === 'specific' && { specificPieceTypeIds: blockPieces }),
+        ...(finalType === 'specific' &&
+          blockPieces.length === 1 && { specificPieceTypeId: blockPieces[0] }),
+        ...(finalType === 'specific' &&
+          blockPieces.length > 1 && { specificPieceTypeIds: blockPieces }),
         ...(exceptPieces.length > 0 && { except: exceptPieces }),
       };
 
