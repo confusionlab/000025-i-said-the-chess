@@ -32,6 +32,9 @@ const PieceImage: React.FC<PieceImageProps> = ({
         : 'skip'
   );
 
+  // Check if this is a king piece
+  const isKing = piece?.is_king || false;
+
   const squareFullClass =
     'w-full h-full object-contain aspect-square relative flex items-center justify-center';
   const backgroundCircle =
@@ -67,6 +70,14 @@ const PieceImage: React.FC<PieceImageProps> = ({
         alt={imageAlt}
         className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
       />
+      {/* Crown overlay - only for king pieces */}
+      {isKing && (
+        <img
+          src="/assets/crown.png"
+          alt=""
+          className="absolute top-1/2 left-1/2 z-20 aspect-square h-[140%] w-[140%] -translate-x-1/2 -translate-y-1/2 object-cover"
+        />
+      )}
     </div>
   );
 };
