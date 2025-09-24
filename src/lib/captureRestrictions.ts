@@ -236,6 +236,35 @@ export function isCaptureBlocked(
 }
 
 /**
+ * Check if an opponent piece type matches the rule's opponent type filter
+ */
+function checkOpponentTypeMatch(
+  ruleOpponentType: string,
+  targetPiece: string,
+  targetPieceTypeId: string
+): boolean {
+  // Handle special filter values
+  switch (ruleOpponentType) {
+    case 'all':
+      return true; // Applies to all pieces
+
+    case 'all_player_pieces':
+      // Applies to any piece that belongs to a player (white/black)
+      const { color } = decodePiece(targetPiece);
+      return color === 'white' || color === 'black';
+
+    case 'all_object_pieces':
+      // Applies to any piece that is considered an object (neutral pieces)
+      const { color: objectColor } = decodePiece(targetPiece);
+      return objectColor === 'neutral';
+
+    default:
+      // Specific piece type ID
+      return ruleOpponentType === targetPieceTypeId;
+  }
+}
+
+/**
  * Check capture block rules for a piece
  */
 function checkCaptureBlockRules(
@@ -277,13 +306,18 @@ function checkCaptureBlockRules(
     // Check if this rule applies to the opponent piece type
     // For subject: "attacker", we check if the rule applies to what the attacker is trying to capture (defender)
     // For subject: "defender", we check if the rule applies to what is trying to capture the defender (attacker)
+    const targetPiece = subject === 'attacker' ? defenderPiece : attackerPiece;
     const targetPieceTypeId =
       subject === 'attacker' ? defenderTypeId : attackerTypeId;
 
-    if (
-      rule.opponentPieceType !== 'all' &&
-      rule.opponentPieceType !== targetPieceTypeId
-    ) {
+    // Check if rule applies to this piece type
+    const ruleApplies = checkOpponentTypeMatch(
+      rule.opponentPieceType,
+      targetPiece,
+      targetPieceTypeId
+    );
+
+    if (!ruleApplies) {
       console.log(
         '🔍 [CAPTURE RESTRICTIONS] Rule does not apply to target piece type:',
         {
@@ -292,6 +326,7 @@ function checkCaptureBlockRules(
           targetPieceTypeId,
           attackerTypeId,
           defenderTypeId,
+          targetPiece,
         }
       );
       continue;

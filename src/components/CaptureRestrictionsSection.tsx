@@ -195,9 +195,16 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
   };
 
   const getOpponentTypeDescription = (opponentPieceType: string): string => {
-    return opponentPieceType === 'all'
-      ? 'Any piece'
-      : getPieceName(opponentPieceType);
+    switch (opponentPieceType) {
+      case 'all':
+        return 'Any piece';
+      case 'all_player_pieces':
+        return 'Any player piece';
+      case 'all_object_pieces':
+        return 'Any object piece';
+      default:
+        return getPieceName(opponentPieceType);
+    }
   };
 
   return (
@@ -266,6 +273,8 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="all">Any piece</option>
+                <option value="all_player_pieces">Any player piece</option>
+                <option value="all_object_pieces">Any object piece</option>
                 {availablePieceTypes.map(piece => (
                   <option key={piece._id} value={piece._id}>
                     {piece.name}
@@ -525,6 +534,8 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="all">Any piece</option>
+                <option value="all_player_pieces">Any player piece</option>
+                <option value="all_object_pieces">Any object piece</option>
                 {availablePieceTypes.map(piece => (
                   <option key={piece._id} value={piece._id}>
                     {piece.name}
