@@ -346,16 +346,6 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
         )}
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-gray-600">
-        <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-sm bg-stone-500"></div>
-        </div>
-        <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-full bg-blue-500"></div>
-        </div>
-      </div>
-
       {/* Can Jump Option */}
       <div className="flex items-center space-x-2">
         <input
@@ -378,9 +368,9 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
         />
         <label
           htmlFor={`can-jump-${uniqueId}`}
-          className="text-xs text-gray-600"
+          className="text-sm text-gray-600"
         >
-          Can Jump Over Pieces
+          Can Jump
         </label>
       </div>
     </div>
