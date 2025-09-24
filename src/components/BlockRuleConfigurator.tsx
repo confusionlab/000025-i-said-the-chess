@@ -40,7 +40,11 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input type="text" className="w-12 bg-amber-950 text-white" />
+              <Input
+                type="text"
+                className="w-12 bg-amber-950 text-white"
+                variant="prop"
+              />
             </>
           )}
         </SelectWithVariable>
@@ -56,7 +60,11 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input type="text" className="w-12 bg-amber-950 text-white" />
+              <Input
+                type="text"
+                className="w-12 bg-amber-950 text-white"
+                variant="prop"
+              />
             </>
           )}
         </SelectWithVariable>
@@ -72,7 +80,11 @@ export function BlockRuleConfigurator({
         >
           {children || (
             <>
-              <Input type="text" className="w-12 bg-amber-950 text-white" />
+              <Input
+                type="text"
+                className="w-12 bg-amber-950 text-white"
+                variant="prop"
+              />
             </>
           )}
         </SelectWithVariable>

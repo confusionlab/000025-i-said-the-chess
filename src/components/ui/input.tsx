@@ -1,19 +1,38 @@
 import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
+const inputVariants = cva(
+  'border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-fit min-w-0 rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+  {
+    variants: {
+      size: {
+        sm: 'h-8 text-xs',
+        default: 'h-10',
+        lg: 'h-12 text-base',
+      },
+      variant: {
+        default: 'border-input',
+        prop: 'border-transparent bg-stone-950 text-white rounded-full text-center',
+      },
+    },
+    defaultVariants: {
+      size: 'default',
+      variant: 'default',
+    },
+  }
+);
 export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
+    VariantProps<typeof inputVariants> {}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, size, variant, type, ...props }, ref) => {
     return (
       <input
         type={type}
-        className={cn(
-          'border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-          className
-        )}
+        className={cn(inputVariants({ size, variant, className }))}
         ref={ref}
         {...props}
       />
