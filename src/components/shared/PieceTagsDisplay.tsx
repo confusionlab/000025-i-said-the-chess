@@ -126,9 +126,7 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
             </span>
           ))}
         </div>
-      ) : (
-        <p className="text-sm text-gray-500">No tags assigned</p>
-      )}
+      ) : null}
     </div>
   );
 };

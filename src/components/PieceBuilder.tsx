@@ -611,7 +611,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         effects: convertEffectNamesToObjects(effectTriggers),
         can_promote: canPromote,
         promotion_options: promotionOptions,
-        ...(tags.length > 0 && { tags: tags }),
+        tags: tags,
         ...(tempAssetId ? { art_asset_id: tempAssetId } : {}),
         metadata: metadataToSave,
       };
