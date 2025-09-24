@@ -21,13 +21,6 @@ export interface HasCarriedObjectCondition {
   };
 }
 
-export interface HasNumberOfCarriedObjectsCondition {
-  hasNumberOfCarriedObjects: {
-    pieceTypeId: string;
-    number: number;
-  };
-}
-
 export interface HasAnyOfObjectsCondition {
   hasAnyOfObjects: {
     pieceTypeIds: string[];
@@ -40,11 +33,33 @@ export interface LacksCarriedObjectCondition {
   };
 }
 
+export interface HasMoreThanNumberOfCarriedObjectsCondition {
+  hasMoreThanNumberOfCarriedObjects: {
+    pieceTypeId: string;
+    number: number;
+  };
+}
+
+export interface DoesntHaveMoreThanNumberOfObjectsCondition {
+  doesntHaveMoreThanNumberOfObjects: {
+    pieceTypeId: string;
+    number: number;
+  };
+}
+
+export interface DoesntHaveAnyOfObjectsCondition {
+  doesntHaveAnyOfObjects: {
+    pieceTypeIds: string[];
+  };
+}
+
 export type CaptureRestrictionCondition =
   | HasCarriedObjectCondition
-  | HasNumberOfCarriedObjectsCondition
   | HasAnyOfObjectsCondition
-  | LacksCarriedObjectCondition;
+  | LacksCarriedObjectCondition
+  | HasMoreThanNumberOfCarriedObjectsCondition
+  | DoesntHaveMoreThanNumberOfObjectsCondition
+  | DoesntHaveAnyOfObjectsCondition;
 
 /**
  * Capture restriction rule
@@ -93,13 +108,6 @@ export function evaluateCondition(
     return carriedObjects.includes(condition.hasCarriedObject.pieceTypeId);
   }
 
-  if ('hasNumberOfCarriedObjects' in condition) {
-    const count = carriedObjects.filter(
-      id => id === condition.hasNumberOfCarriedObjects.pieceTypeId
-    ).length;
-    return count >= condition.hasNumberOfCarriedObjects.number;
-  }
-
   if ('hasAnyOfObjects' in condition) {
     return condition.hasAnyOfObjects.pieceTypeIds.some(id =>
       carriedObjects.includes(id)
@@ -108,6 +116,26 @@ export function evaluateCondition(
 
   if ('lacksCarriedObject' in condition) {
     return !carriedObjects.includes(condition.lacksCarriedObject.pieceTypeId);
+  }
+
+  if ('hasMoreThanNumberOfCarriedObjects' in condition) {
+    const count = carriedObjects.filter(
+      id => id === condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId
+    ).length;
+    return count > condition.hasMoreThanNumberOfCarriedObjects.number;
+  }
+
+  if ('doesntHaveMoreThanNumberOfObjects' in condition) {
+    const count = carriedObjects.filter(
+      id => id === condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId
+    ).length;
+    return count <= condition.doesntHaveMoreThanNumberOfObjects.number;
+  }
+
+  if ('doesntHaveAnyOfObjects' in condition) {
+    return !condition.doesntHaveAnyOfObjects.pieceTypeIds.some(id =>
+      carriedObjects.includes(id)
+    );
   }
 
   return false;

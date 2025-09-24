@@ -178,14 +178,20 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
     if ('hasCarriedObject' in condition) {
       return `Has ${getPieceName(condition.hasCarriedObject.pieceTypeId)}`;
     }
-    if ('hasNumberOfCarriedObjects' in condition) {
-      return `Has ${condition.hasNumberOfCarriedObjects.number} ${getPieceName(condition.hasNumberOfCarriedObjects.pieceTypeId)}`;
-    }
     if ('hasAnyOfObjects' in condition) {
       return `Has any of: ${condition.hasAnyOfObjects.pieceTypeIds.map(id => getPieceName(id)).join(', ')}`;
     }
     if ('lacksCarriedObject' in condition) {
       return `Lacks ${getPieceName(condition.lacksCarriedObject.pieceTypeId)}`;
+    }
+    if ('hasMoreThanNumberOfCarriedObjects' in condition) {
+      return `Has more than ${condition.hasMoreThanNumberOfCarriedObjects.number} ${getPieceName(condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId)}`;
+    }
+    if ('doesntHaveMoreThanNumberOfObjects' in condition) {
+      return `Doesn't have more than ${condition.doesntHaveMoreThanNumberOfObjects.number} ${getPieceName(condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId)}`;
+    }
+    if ('doesntHaveAnyOfObjects' in condition) {
+      return `Doesn't have any of: ${condition.doesntHaveAnyOfObjects.pieceTypeIds.map(id => getPieceName(id)).join(', ')}`;
     }
     return 'Unknown condition';
   };
@@ -298,24 +304,28 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         hasCarriedObject: {
                           pieceTypeId:
                             currentCondition.hasCarriedObject?.pieceTypeId ||
-                            currentCondition.hasNumberOfCarriedObjects
-                              ?.pieceTypeId ||
                             currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            currentCondition.hasMoreThanNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.doesntHaveMoreThanNumberOfObjects
+                              ?.pieceTypeId ||
                             '',
                         },
                       };
                       break;
-                    case 'hasNumberOfCarriedObjects':
+                    case 'hasMoreThanNumberOfCarriedObjects':
                       newCondition = {
-                        hasNumberOfCarriedObjects: {
+                        hasMoreThanNumberOfCarriedObjects: {
                           pieceTypeId:
                             currentCondition.hasCarriedObject?.pieceTypeId ||
-                            currentCondition.hasNumberOfCarriedObjects
-                              ?.pieceTypeId ||
                             currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            currentCondition.hasMoreThanNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.doesntHaveMoreThanNumberOfObjects
+                              ?.pieceTypeId ||
                             '',
                           number:
-                            currentCondition.hasNumberOfCarriedObjects
+                            currentCondition.hasMoreThanNumberOfCarriedObjects
                               ?.number || 1,
                         },
                       };
@@ -325,6 +335,8 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         hasAnyOfObjects: {
                           pieceTypeIds:
                             currentCondition.hasAnyOfObjects?.pieceTypeIds ||
+                            currentCondition.doesntHaveAnyOfObjects
+                              ?.pieceTypeIds ||
                             [],
                         },
                       };
@@ -334,10 +346,40 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         lacksCarriedObject: {
                           pieceTypeId:
                             currentCondition.hasCarriedObject?.pieceTypeId ||
-                            currentCondition.hasNumberOfCarriedObjects
-                              ?.pieceTypeId ||
                             currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            currentCondition.hasMoreThanNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.doesntHaveMoreThanNumberOfObjects
+                              ?.pieceTypeId ||
                             '',
+                        },
+                      };
+                      break;
+                    case 'doesntHaveMoreThanNumberOfObjects':
+                      newCondition = {
+                        doesntHaveMoreThanNumberOfObjects: {
+                          pieceTypeId:
+                            currentCondition.hasCarriedObject?.pieceTypeId ||
+                            currentCondition.lacksCarriedObject?.pieceTypeId ||
+                            currentCondition.hasMoreThanNumberOfCarriedObjects
+                              ?.pieceTypeId ||
+                            currentCondition.doesntHaveMoreThanNumberOfObjects
+                              ?.pieceTypeId ||
+                            '',
+                          number:
+                            currentCondition.doesntHaveMoreThanNumberOfObjects
+                              ?.number || 1,
+                        },
+                      };
+                      break;
+                    case 'doesntHaveAnyOfObjects':
+                      newCondition = {
+                        doesntHaveAnyOfObjects: {
+                          pieceTypeIds:
+                            currentCondition.hasAnyOfObjects?.pieceTypeIds ||
+                            currentCondition.doesntHaveAnyOfObjects
+                              ?.pieceTypeIds ||
+                            [],
                         },
                       };
                       break;
@@ -350,11 +392,17 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="hasCarriedObject">Has Object</option>
-                <option value="hasNumberOfCarriedObjects">
-                  Has Number Of Objects
+                <option value="hasMoreThanNumberOfCarriedObjects">
+                  Has More Than # Number Of Objects
                 </option>
                 <option value="hasAnyOfObjects">Has Any Of Objects</option>
-                <option value="lacksCarriedObject">Lacks Object</option>
+                <option value="lacksCarriedObject">Doesn't Have Object</option>
+                <option value="doesntHaveMoreThanNumberOfObjects">
+                  Doesn't Have More Than # Number Of Objects
+                </option>
+                <option value="doesntHaveAnyOfObjects">
+                  Doesn't Have Any Of Objects
+                </option>
               </select>
             </div>
           </div>
@@ -386,59 +434,6 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         </option>
                       ))}
                     </select>
-                  </div>
-                );
-              }
-
-              if (conditionType === 'hasNumberOfCarriedObjects') {
-                return (
-                  <div
-                    key="hasNumberOfCarriedObjects"
-                    className="grid grid-cols-2 gap-2"
-                  >
-                    <div>
-                      <Label className="text-xs">Object Type</Label>
-                      <select
-                        value={condition.hasNumberOfCarriedObjects.pieceTypeId}
-                        onChange={e => {
-                          const newCondition = {
-                            hasNumberOfCarriedObjects: {
-                              pieceTypeId: e.target.value,
-                              number:
-                                condition.hasNumberOfCarriedObjects.number,
-                            },
-                          };
-                          updateRuleCondition(index, newCondition);
-                        }}
-                        className="w-full p-1 border rounded text-sm"
-                      >
-                        <option value="">Select object type</option>
-                        {availablePieceTypes.map(piece => (
-                          <option key={piece._id} value={piece._id}>
-                            {piece.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <Label className="text-xs">Number</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        value={condition.hasNumberOfCarriedObjects.number}
-                        onChange={e => {
-                          const newCondition = {
-                            hasNumberOfCarriedObjects: {
-                              pieceTypeId:
-                                condition.hasNumberOfCarriedObjects.pieceTypeId,
-                              number: parseInt(e.target.value) || 1,
-                            },
-                          };
-                          updateRuleCondition(index, newCondition);
-                        }}
-                        className="text-sm"
-                      />
-                    </div>
                   </div>
                 );
               }
@@ -489,6 +484,153 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         </option>
                       ))}
                     </select>
+                  </div>
+                );
+              }
+
+              if (conditionType === 'hasMoreThanNumberOfCarriedObjects') {
+                return (
+                  <div
+                    key="hasMoreThanNumberOfCarriedObjects"
+                    className="grid grid-cols-2 gap-2"
+                  >
+                    <div>
+                      <Label className="text-xs">Object Type</Label>
+                      <select
+                        value={
+                          condition.hasMoreThanNumberOfCarriedObjects
+                            .pieceTypeId
+                        }
+                        onChange={e => {
+                          const newCondition = {
+                            hasMoreThanNumberOfCarriedObjects: {
+                              pieceTypeId: e.target.value,
+                              number:
+                                condition.hasMoreThanNumberOfCarriedObjects
+                                  .number,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="w-full p-1 border rounded text-sm"
+                      >
+                        <option value="">Select object type</option>
+                        {availablePieceTypes.map(piece => (
+                          <option key={piece._id} value={piece._id}>
+                            {piece.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Number</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={
+                          condition.hasMoreThanNumberOfCarriedObjects.number
+                        }
+                        onChange={e => {
+                          const newCondition = {
+                            hasMoreThanNumberOfCarriedObjects: {
+                              pieceTypeId:
+                                condition.hasMoreThanNumberOfCarriedObjects
+                                  .pieceTypeId,
+                              number: parseInt(e.target.value) || 1,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              if (conditionType === 'doesntHaveMoreThanNumberOfObjects') {
+                return (
+                  <div
+                    key="doesntHaveMoreThanNumberOfObjects"
+                    className="grid grid-cols-2 gap-2"
+                  >
+                    <div>
+                      <Label className="text-xs">Object Type</Label>
+                      <select
+                        value={
+                          condition.doesntHaveMoreThanNumberOfObjects
+                            .pieceTypeId
+                        }
+                        onChange={e => {
+                          const newCondition = {
+                            doesntHaveMoreThanNumberOfObjects: {
+                              pieceTypeId: e.target.value,
+                              number:
+                                condition.doesntHaveMoreThanNumberOfObjects
+                                  .number,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="w-full p-1 border rounded text-sm"
+                      >
+                        <option value="">Select object type</option>
+                        {availablePieceTypes.map(piece => (
+                          <option key={piece._id} value={piece._id}>
+                            {piece.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Number</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={
+                          condition.doesntHaveMoreThanNumberOfObjects.number
+                        }
+                        onChange={e => {
+                          const newCondition = {
+                            doesntHaveMoreThanNumberOfObjects: {
+                              pieceTypeId:
+                                condition.doesntHaveMoreThanNumberOfObjects
+                                  .pieceTypeId,
+                              number: parseInt(e.target.value) || 1,
+                            },
+                          };
+                          updateRuleCondition(index, newCondition);
+                        }}
+                        className="text-sm"
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              if (conditionType === 'doesntHaveAnyOfObjects') {
+                return (
+                  <div key="doesntHaveAnyOfObjects">
+                    <Label className="text-xs">
+                      Object Types (comma-separated)
+                    </Label>
+                    <Input
+                      value={condition.doesntHaveAnyOfObjects.pieceTypeIds.join(
+                        ', '
+                      )}
+                      onChange={e => {
+                        const pieceTypeIds = e.target.value
+                          .split(',')
+                          .map(s => s.trim())
+                          .filter(Boolean);
+                        const newCondition = {
+                          doesntHaveAnyOfObjects: { pieceTypeIds },
+                        };
+                        updateRuleCondition(index, newCondition);
+                      }}
+                      placeholder="sword, axe, mace"
+                      className="text-sm"
+                    />
                   </div>
                 );
               }
@@ -558,9 +700,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                     case 'hasCarriedObject':
                       newCondition = { hasCarriedObject: { pieceTypeId: '' } };
                       break;
-                    case 'hasNumberOfCarriedObjects':
+                    case 'hasMoreThanNumberOfCarriedObjects':
                       newCondition = {
-                        hasNumberOfCarriedObjects: {
+                        hasMoreThanNumberOfCarriedObjects: {
                           pieceTypeId: '',
                           number: 1,
                         },
@@ -574,6 +716,19 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                         lacksCarriedObject: { pieceTypeId: '' },
                       };
                       break;
+                    case 'doesntHaveMoreThanNumberOfObjects':
+                      newCondition = {
+                        doesntHaveMoreThanNumberOfObjects: {
+                          pieceTypeId: '',
+                          number: 1,
+                        },
+                      };
+                      break;
+                    case 'doesntHaveAnyOfObjects':
+                      newCondition = {
+                        doesntHaveAnyOfObjects: { pieceTypeIds: [] },
+                      };
+                      break;
                     default:
                       return;
                   }
@@ -583,11 +738,17 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
                 className="w-full p-1 border rounded text-sm"
               >
                 <option value="hasCarriedObject">Has Object</option>
-                <option value="hasNumberOfCarriedObjects">
-                  Has Number Of Objects
+                <option value="hasMoreThanNumberOfCarriedObjects">
+                  Has More Than # Number Of Objects
                 </option>
                 <option value="hasAnyOfObjects">Has Any Of Objects</option>
-                <option value="lacksCarriedObject">Lacks Object</option>
+                <option value="lacksCarriedObject">Doesn't Have Object</option>
+                <option value="doesntHaveMoreThanNumberOfObjects">
+                  Doesn't Have More Than # Number Of Objects
+                </option>
+                <option value="doesntHaveAnyOfObjects">
+                  Doesn't Have Any Of Objects
+                </option>
               </select>
             </div>
           </div>
