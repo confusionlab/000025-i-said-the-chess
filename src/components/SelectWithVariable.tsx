@@ -85,11 +85,11 @@ const SelectWithVariable = React.forwardRef<
             className={cn(
               selectVariants({ variant: 'transparent' }),
               triggerClassName,
-              ''
+              '[&>span]:line-clamp-none [&>span]:inline-block [&>span]:w-fit [&>span]:whitespace-nowrap'
             )}
             {...props}
           >
-            <SelectValue placeholder={placeholder} className="w-[1000px]" />
+            <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent
             className={cn(
