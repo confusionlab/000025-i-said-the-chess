@@ -12,17 +12,18 @@ import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 const selectVariants = cva(
-  'flex h-10 w-fit items-center justify-between rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+  'flex h-10 w-fit items-center justify-between rounded-md px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
-        transparent: 'bg-transparent border-none',
-        bright: 'bg-white border-gray-200 hover:bg-gray-50 focus:ring-ring',
-        dark: 'bg-gray-900 border-gray-700 text-white hover:bg-gray-800 focus:ring-ring',
+        transparent:
+          'bg-transparent border-none focus:ring-0 focus:ring-offset-0',
+        bright: 'bg-white border-none focus:ring-0 focus:ring-offset-0',
+        dark: 'bg-gray-900 border-none text-white focus:ring-0 focus:ring-offset-0',
       },
     },
     defaultVariants: {
-      variant: 'bright',
+      variant: 'transparent',
     },
   }
 );
