@@ -111,7 +111,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   );
   const [tags, setTags] = useState<string[]>([]);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
-  const [captureBlock, setCaptureBlock] = useState<any>(undefined);
   const [blockRules, setBlockRules] = useState<BlockRule[]>([]);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
@@ -334,7 +333,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         effectTriggers: piece.effects?.map(e => e.name) || [],
         promotionOptions: piece.promotion_options || [],
         tags: piece.tags || [],
-        captureBlock: piece.metadata?.['captureBlock'] || undefined,
       };
     } else {
       // Default values for new piece
@@ -354,7 +352,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         effectTriggers: [],
         promotionOptions: [],
         tags: [],
-        captureBlock: undefined,
       };
     }
   }, [piece]);
@@ -370,7 +367,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     // Auto-detect canPromote based on promotion options
     setCanPromote(formState.promotionOptions.length > 0);
     setTags(formState.tags);
-    setCaptureBlock(formState.captureBlock);
   }, [formState]);
 
   // Pass all available tags - the tags component will handle filtering internally
@@ -557,7 +553,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       const convertedCaptureBlock = convertBlockRulesToCaptureBlock(blockRules);
 
       const metadataToSave = {
-        ...(captureBlock && { captureBlock }),
         ...(convertedCaptureBlock && { captureBlock: convertedCaptureBlock }),
       };
 
@@ -586,7 +581,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     promotionOptions,
     tags,
     tempAssetId,
-    captureBlock,
     blockRules,
     convertEffectNamesToObjects,
     convertBlockRulesToCaptureBlock,
