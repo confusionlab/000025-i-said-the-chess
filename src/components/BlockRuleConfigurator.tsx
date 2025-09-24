@@ -7,8 +7,6 @@ import { Input } from '@/components/ui/input';
 import PieceSelectorButton from '@/components/PieceSelectorButton';
 
 interface BlockRuleConfiguratorProps {
-  value: string;
-  onValueChange: (value: string) => void;
   className?: string;
 }
 
@@ -64,25 +62,28 @@ const blockOptions = [
 ];
 
 export function BlockRuleConfigurator({
-  value,
-  onValueChange,
   className = '',
 }: BlockRuleConfiguratorProps) {
-  // State for piece selections
+  // State for condition and piece selections
+  const [conditionValue, setConditionValue] = useState<string>('always');
   const [selectedPiece, setSelectedPiece] = useState<Id<'piece_types'>[]>([]);
   const [selectedPiecesMultiple, setSelectedPiecesMultiple] = useState<
     Id<'piece_types'>[]
   >([]);
   const [numberValue, setNumberValue] = useState<string>('1');
-  const [blockValue, setBlockValue] = useState<string>('');
+  const [blockValue, setBlockValue] = useState<string>('attacker');
   // Separate state for "Then block" section
   const [selectedBlockPieces, setSelectedBlockPieces] = useState<
+    Id<'piece_types'>[]
+  >([]);
+  // Separate state for "Except" section
+  const [selectedExceptPieces, setSelectedExceptPieces] = useState<
     Id<'piece_types'>[]
   >([]);
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {
-    switch (value) {
+    switch (conditionValue) {
       case 'always':
         return null; // No condition, so no children needed
       case 'hasCarriedObject':
@@ -150,8 +151,8 @@ export function BlockRuleConfigurator({
       <div className="flex items-center justify-start gap-4">
         <p className="text-lg font-semibold whitespace-nowrap">If</p>
         <SelectWithVariable
-          value={value}
-          onValueChange={onValueChange}
+          value={conditionValue}
+          onValueChange={setConditionValue}
           placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
@@ -180,15 +181,16 @@ export function BlockRuleConfigurator({
       </div>
       <div className="flex items-center justify-start gap-4">
         <p className="text-lg font-semibold whitespace-nowrap">Except</p>
-        <SelectWithVariable
-          value={value}
-          onValueChange={onValueChange}
-          placeholder={conditionOptions[0]?.label || 'Select condition'}
-          options={conditionOptions}
-          variant="bright"
-        >
-          <Input type="number" variant="prop" />
-        </SelectWithVariable>
+        <div className="bg-paper flex h-full w-fit items-center justify-center rounded-full bg-stone-100 px-2 py-1.5">
+          <PieceSelectorButton
+            selectedPieces={selectedExceptPieces}
+            onSelectionChange={setSelectedExceptPieces}
+            allowMultiple={true}
+            placeholder="Select pieces"
+            title="Select Pieces"
+            description="Choose multiple pieces for exceptions to this block rule."
+          />
+        </div>
       </div>
     </div>
   );
