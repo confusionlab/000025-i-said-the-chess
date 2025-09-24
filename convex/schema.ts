@@ -172,19 +172,16 @@ export default defineSchema({
                   })
                 ),
                 subject: v.union(v.literal('attacker'), v.literal('defender')),
-                opponentPieceType: v.union(
-                  v.string(), // Legacy string format
-                  v.object({
-                    type: v.union(
-                      v.literal('all'),
-                      v.literal('all_player_pieces'),
-                      v.literal('all_object_pieces'),
-                      v.literal('specific')
-                    ),
-                    specificPieceTypeId: v.optional(v.string()),
-                    except: v.optional(v.array(v.string())),
-                  })
-                ),
+                opponentPieceType: v.object({
+                  type: v.union(
+                    v.literal('all'),
+                    v.literal('all_player_pieces'),
+                    v.literal('all_object_pieces'),
+                    v.literal('specific')
+                  ),
+                  specificPieceTypeId: v.optional(v.string()),
+                  except: v.optional(v.array(v.string())),
+                }),
               })
             ),
           })
