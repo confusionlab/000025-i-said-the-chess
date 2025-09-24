@@ -238,21 +238,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setCaptureBlock(formState.captureBlock);
   }, [formState]);
 
-  // Automatically add/remove "object" tag based on isObjectPiece
-  useEffect(() => {
-    if (isObjectPiece) {
-      // Add "object" tag if it's not already present
-      if (!tags.includes('object')) {
-        setTags(prevTags => [...prevTags, 'object']);
-      }
-    } else {
-      // Remove "object" tag if it exists
-      if (tags.includes('object')) {
-        setTags(prevTags => prevTags.filter(tag => tag !== 'object'));
-      }
-    }
-  }, [isObjectPiece, tags]);
-
   // Filter available tags based on current input and existing tags
   const availableTagsFiltered =
     availableTags?.filter(tag => {
