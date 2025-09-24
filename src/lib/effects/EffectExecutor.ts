@@ -4,6 +4,11 @@
  */
 
 import { GameContext, Piece, Effect } from './types';
+import {
+  evaluateCondition,
+  evaluateConditions,
+  ConditionContext,
+} from '../conditions';
 
 export interface EffectExecutionResult {
   effectId: string;
@@ -296,12 +301,11 @@ export class EffectExecutor {
         return false;
       }
 
-      // Check when conditions
-      if (
-        effect.trigger.when &&
-        !this.evaluateWhenCondition(effect.trigger.when, context)
-      ) {
-        return false;
+      // Check conditions
+      if (effect.trigger.condition) {
+        if (!this.evaluateCondition(effect.trigger.condition, context)) {
+          return false;
+        }
       }
 
       return true;
@@ -309,119 +313,47 @@ export class EffectExecutor {
   }
 
   /**
-   * Evaluate when condition
-   * @param when - When condition object
+   * Evaluate condition using the new robust condition system
+   * @param condition - Condition object or array of conditions
    * @param context - Game context
    * @returns True if condition is met
    */
-  private evaluateWhenCondition(when: any, context: GameContext): boolean {
+  private evaluateCondition(condition: any, context: GameContext): boolean {
     try {
-      // Simple condition evaluation
-      // This could be enhanced with a more sophisticated condition engine
+      // Convert GameContext to ConditionContext
+      const conditionContext: ConditionContext = {
+        sourcePiece: context.sourcePiece
+          ? {
+              id: context.sourcePiece.id,
+              type: context.sourcePiece.type,
+              color: context.sourcePiece.color,
+              is_object_piece: context.sourcePiece.is_object_piece,
+              metadata: context.sourcePiece.metadata,
+            }
+          : undefined,
+        targetPiece: context.targetPiece
+          ? {
+              id: context.targetPiece.id,
+              type: context.targetPiece.type,
+              color: context.targetPiece.color,
+              is_object_piece: context.targetPiece.is_object_piece,
+              metadata: context.targetPiece.metadata,
+            }
+          : undefined,
+        sourceSquare: context.sourceSquare,
+        targetSquare: context.targetSquare,
+        gameState: context.gameState,
+      };
 
-      // Check source piece conditions
-      if (when.sourcePieceId) {
-        const actualId = context.sourcePiece?.id || '';
-        const actualTypeId =
-          (context.sourcePiece as any)?.metadata?.pieceTypeId ||
-          context.sourcePiece?.type ||
-          '';
-        const actualIdPrefix = actualId.includes('-')
-          ? actualId.split('-')[0]
-          : actualId;
-
-        const wanted = String(when.sourcePieceId);
-        const matches =
-          actualId === wanted ||
-          actualTypeId === wanted ||
-          actualIdPrefix === wanted;
-
-        if (!matches) {
-          return false;
-        }
+      // Handle array of conditions (AND logic)
+      if (Array.isArray(condition)) {
+        return evaluateConditions(condition, conditionContext);
       }
 
-      if (
-        when.sourcePieceType &&
-        context.sourcePiece?.type !== when.sourcePieceType
-      ) {
-        return false;
-      }
-
-      if (
-        when.sourcePieceColor &&
-        context.sourcePiece?.color !== when.sourcePieceColor
-      ) {
-        return false;
-      }
-
-      if (
-        when.sourcePieceIsObject !== undefined &&
-        context.sourcePiece?.is_object_piece !== when.sourcePieceIsObject
-      ) {
-        return false;
-      }
-
-      // Check target piece conditions
-      if (
-        when.targetPieceType &&
-        context.targetPiece?.type !== when.targetPieceType
-      ) {
-        return false;
-      }
-
-      if (
-        when.targetPieceColor &&
-        context.targetPiece?.color !== when.targetPieceColor
-      ) {
-        return false;
-      }
-
-      if (
-        when.targetPieceIsObject !== undefined &&
-        context.targetPiece?.is_object_piece !== when.targetPieceIsObject
-      ) {
-        return false;
-      }
-
-      // Check game state conditions
-      if (
-        when.gameStatus &&
-        context.gameState.metadata?.['gameStatus'] !== when.gameStatus
-      ) {
-        return false;
-      }
-
-      if (
-        when.currentTurn &&
-        context.gameState.metadata?.['currentTurn'] !== when.currentTurn
-      ) {
-        return false;
-      }
-
-      // Check carrying conditions
-      if (when.hasCarriedObject) {
-        const carriedObjects = context.gameState.metadata?.carriedObjects || {};
-        const sourcePieceId = context.sourcePiece?.id;
-        if (!sourcePieceId || !carriedObjects[sourcePieceId]) {
-          return false;
-        }
-        const hasObject = carriedObjects[sourcePieceId].some(
-          (obj: any) => obj.objectType === when.hasCarriedObject
-        );
-        if (!hasObject) {
-          return false;
-        }
-      }
-
-      // Check custom conditions
-      if (when.custom && typeof when.custom === 'function') {
-        return when.custom(context);
-      }
-
-      return true;
+      // Handle single condition
+      return evaluateCondition(condition, conditionContext);
     } catch (error) {
-      console.error('Error evaluating when condition:', error);
+      console.error('Error evaluating condition:', error);
       return false;
     }
   }

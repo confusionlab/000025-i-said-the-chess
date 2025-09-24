@@ -33,7 +33,7 @@ export default defineSchema({
           name: v.string(),
           trigger: v.object({
             event: v.string(),
-            when: v.optional(v.any()),
+            condition: v.optional(v.any()),
           }),
           commands: v.array(
             v.object({

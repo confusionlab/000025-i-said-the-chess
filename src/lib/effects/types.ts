@@ -54,7 +54,7 @@ export interface Effect {
   name: string;
   trigger: {
     event: string;
-    when?: any;
+    condition?: any; // Robust condition system
   };
   commands: Command[];
   priority?: number;

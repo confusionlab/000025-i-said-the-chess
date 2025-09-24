@@ -20,7 +20,7 @@ The carrying system allows pieces to carry objects (represented by pieceTypeIds)
   "name": "Pick Up Sword",
   "trigger": {
     "event": "OnMove",
-    "when": {
+    "condition": {
       "targetSquare": "e4"
     }
   },
@@ -65,7 +65,7 @@ The carrying system allows pieces to carry objects (represented by pieceTypeIds)
   "name": "Conditional Pickup",
   "trigger": {
     "event": "OnMove",
-    "when": {
+    "condition": {
       "hasCarriedObject": "sword"
     }
   },

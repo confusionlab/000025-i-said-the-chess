@@ -13,7 +13,7 @@ interface EffectStep {
 interface EffectPlan {
   trigger: {
     event: string;
-    when?: Record<string, unknown>;
+    condition?: Record<string, unknown>;
   };
   steps: EffectStep[];
   priority: number;

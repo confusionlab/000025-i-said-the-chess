@@ -132,8 +132,8 @@ describe('EffectExecutor', () => {
       expect(results).toHaveLength(1);
     });
 
-    test('should evaluate when conditions', async () => {
-      const pieceWithWhenCondition = {
+    test('should evaluate conditions', async () => {
+      const pieceWithCondition = {
         ...mockPiece,
         effects: [
           {
@@ -141,7 +141,7 @@ describe('EffectExecutor', () => {
             name: 'Conditional Effect',
             trigger: {
               event: 'OnMove',
-              when: { sourcePieceType: 'knight' },
+              condition: { sourcePieceType: 'knight' },
             },
             commands: [
               { command: 'SendMessage', params: { message: 'Condition met!' } },
@@ -151,7 +151,7 @@ describe('EffectExecutor', () => {
       };
 
       const results = await effectExecutor.executePieceEffects(
-        pieceWithWhenCondition,
+        pieceWithCondition,
         'OnMove',
         mockContext
       );

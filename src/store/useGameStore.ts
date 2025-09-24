@@ -51,7 +51,7 @@ export interface GamePiece {
     name: string;
     trigger: {
       event: string;
-      when?: any;
+      condition?: any;
     };
     commands: Array<{
       command: string;

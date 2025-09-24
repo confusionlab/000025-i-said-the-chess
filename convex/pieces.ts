@@ -60,7 +60,7 @@ export const create = mutation({
           name: v.string(),
           trigger: v.object({
             event: v.string(),
-            when: v.optional(v.any()),
+            condition: v.optional(v.any()),
           }),
           commands: v.array(
             v.object({
@@ -121,7 +121,7 @@ export const update = mutation({
           name: v.string(),
           trigger: v.object({
             event: v.string(),
-            when: v.optional(v.any()),
+            condition: v.optional(v.any()),
           }),
           commands: v.array(
             v.object({

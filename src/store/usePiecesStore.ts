@@ -24,7 +24,7 @@ export interface Effect {
   name: string;
   trigger: {
     event: string;
-    when?: any;
+    condition?: any;
   };
   commands: Command[];
   priority?: number;

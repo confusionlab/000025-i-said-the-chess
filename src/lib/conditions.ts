@@ -1,0 +1,297 @@
+/**
+ * Unified Condition System
+ *
+ * A robust, modular condition system that can be used by both the blocking system
+ * and the effects system. Provides type-safe condition evaluation with extensible
+ * condition types.
+ */
+
+/**
+ * Base condition types for piece carrying
+ */
+export interface HasCarriedObjectCondition {
+  hasCarriedObject: {
+    pieceTypeId: string;
+  };
+}
+
+export interface HasAnyOfObjectsCondition {
+  hasAnyOfObjects: {
+    pieceTypeIds: string[];
+  };
+}
+
+export interface LacksCarriedObjectCondition {
+  lacksCarriedObject: {
+    pieceTypeId: string;
+  };
+}
+
+export interface HasMoreThanNumberOfCarriedObjectsCondition {
+  hasMoreThanNumberOfCarriedObjects: {
+    pieceTypeId: string;
+    number: number;
+  };
+}
+
+export interface DoesntHaveMoreThanNumberOfObjectsCondition {
+  doesntHaveMoreThanNumberOfObjects: {
+    pieceTypeId: string;
+    number: number;
+  };
+}
+
+export interface DoesntHaveAnyOfObjectsCondition {
+  doesntHaveAnyOfObjects: {
+    pieceTypeIds: string[];
+  };
+}
+
+/**
+ * Piece-based condition types
+ */
+export interface SourcePieceTypeCondition {
+  sourcePieceType: string;
+}
+
+export interface SourcePieceColorCondition {
+  sourcePieceColor: 'white' | 'black' | 'neutral';
+}
+
+export interface SourcePieceIsObjectCondition {
+  sourcePieceIsObject: boolean;
+}
+
+export interface TargetPieceTypeCondition {
+  targetPieceType: string;
+}
+
+export interface TargetPieceColorCondition {
+  targetPieceColor: 'white' | 'black' | 'neutral';
+}
+
+export interface TargetPieceIsObjectCondition {
+  targetPieceIsObject: boolean;
+}
+
+/**
+ * Game state condition types
+ */
+export interface GameStatusCondition {
+  gameStatus: string;
+}
+
+export interface CurrentTurnCondition {
+  currentTurn: string;
+}
+
+/**
+ * Position-based condition types
+ */
+export interface SourceSquareCondition {
+  sourceSquare: string;
+}
+
+export interface TargetSquareCondition {
+  targetSquare: string;
+}
+
+/**
+ * Custom condition type
+ */
+export interface CustomCondition {
+  custom: (context: any) => boolean;
+}
+
+/**
+ * Union type for all condition types
+ */
+export type Condition =
+  | HasCarriedObjectCondition
+  | HasAnyOfObjectsCondition
+  | LacksCarriedObjectCondition
+  | HasMoreThanNumberOfCarriedObjectsCondition
+  | DoesntHaveMoreThanNumberOfObjectsCondition
+  | DoesntHaveAnyOfObjectsCondition
+  | SourcePieceTypeCondition
+  | SourcePieceColorCondition
+  | SourcePieceIsObjectCondition
+  | TargetPieceTypeCondition
+  | TargetPieceColorCondition
+  | TargetPieceIsObjectCondition
+  | GameStatusCondition
+  | CurrentTurnCondition
+  | SourceSquareCondition
+  | TargetSquareCondition
+  | CustomCondition;
+
+/**
+ * Game context interface for condition evaluation
+ */
+export interface ConditionContext {
+  sourcePiece?: {
+    id: string;
+    type: string;
+    color?: 'white' | 'black' | 'neutral';
+    is_object_piece?: boolean;
+    metadata?: {
+      carriedObjects?: string[];
+      [key: string]: any;
+    };
+  };
+  targetPiece?: {
+    id: string;
+    type: string;
+    color?: 'white' | 'black' | 'neutral';
+    is_object_piece?: boolean;
+    metadata?: {
+      carriedObjects?: string[];
+      [key: string]: any;
+    };
+  };
+  sourceSquare?: string;
+  targetSquare?: string;
+  gameState?: {
+    metadata?: {
+      gameStatus?: string;
+      currentTurn?: string;
+      [key: string]: any;
+    };
+    [key: string]: any;
+  };
+  [key: string]: any;
+}
+
+/**
+ * Evaluate a condition against a context
+ */
+export function evaluateCondition(
+  condition: Condition,
+  context: ConditionContext
+): boolean {
+  try {
+    // Carrying object conditions
+    if ('hasCarriedObject' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      return carriedObjects.includes(condition.hasCarriedObject.pieceTypeId);
+    }
+
+    if ('hasAnyOfObjects' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      return condition.hasAnyOfObjects.pieceTypeIds.some(id =>
+        carriedObjects.includes(id)
+      );
+    }
+
+    if ('lacksCarriedObject' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      return !carriedObjects.includes(condition.lacksCarriedObject.pieceTypeId);
+    }
+
+    if ('hasMoreThanNumberOfCarriedObjects' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      const count = carriedObjects.filter(
+        id => id === condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId
+      ).length;
+      return count > condition.hasMoreThanNumberOfCarriedObjects.number;
+    }
+
+    if ('doesntHaveMoreThanNumberOfObjects' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      const count = carriedObjects.filter(
+        id => id === condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId
+      ).length;
+      return count <= condition.doesntHaveMoreThanNumberOfObjects.number;
+    }
+
+    if ('doesntHaveAnyOfObjects' in condition) {
+      const carriedObjects =
+        context.sourcePiece?.metadata?.carriedObjects || [];
+      return !condition.doesntHaveAnyOfObjects.pieceTypeIds.some(id =>
+        carriedObjects.includes(id)
+      );
+    }
+
+    // Piece-based conditions
+    if ('sourcePieceType' in condition) {
+      return context.sourcePiece?.type === condition.sourcePieceType;
+    }
+
+    if ('sourcePieceColor' in condition) {
+      return context.sourcePiece?.color === condition.sourcePieceColor;
+    }
+
+    if ('sourcePieceIsObject' in condition) {
+      return (
+        context.sourcePiece?.is_object_piece === condition.sourcePieceIsObject
+      );
+    }
+
+    if ('targetPieceType' in condition) {
+      return context.targetPiece?.type === condition.targetPieceType;
+    }
+
+    if ('targetPieceColor' in condition) {
+      return context.targetPiece?.color === condition.targetPieceColor;
+    }
+
+    if ('targetPieceIsObject' in condition) {
+      return (
+        context.targetPiece?.is_object_piece === condition.targetPieceIsObject
+      );
+    }
+
+    // Game state conditions
+    if ('gameStatus' in condition) {
+      return context.gameState?.metadata?.gameStatus === condition.gameStatus;
+    }
+
+    if ('currentTurn' in condition) {
+      return context.gameState?.metadata?.currentTurn === condition.currentTurn;
+    }
+
+    // Position-based conditions
+    if ('sourceSquare' in condition) {
+      return context.sourceSquare === condition.sourceSquare;
+    }
+
+    if ('targetSquare' in condition) {
+      return context.targetSquare === condition.targetSquare;
+    }
+
+    // Custom condition
+    if ('custom' in condition) {
+      return condition.custom(context);
+    }
+
+    return false;
+  } catch (error) {
+    console.error('Error evaluating condition:', error);
+    return false;
+  }
+}
+
+/**
+ * Evaluate multiple conditions with AND logic
+ */
+export function evaluateConditions(
+  conditions: Condition[],
+  context: ConditionContext
+): boolean {
+  return conditions.every(condition => evaluateCondition(condition, context));
+}
+
+/**
+ * Evaluate multiple conditions with OR logic
+ */
+export function evaluateConditionsOr(
+  conditions: Condition[],
+  context: ConditionContext
+): boolean {
+  return conditions.some(condition => evaluateCondition(condition, context));
+}

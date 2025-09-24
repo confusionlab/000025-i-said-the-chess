@@ -62,7 +62,7 @@ export interface PersistedPieceType {
     name: string;
     trigger: {
       event: string;
-      when?: any;
+      condition?: any;
     };
     commands: Array<{
       command: string;

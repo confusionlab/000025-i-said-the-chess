@@ -15,7 +15,7 @@ import {
 
 export interface EffectTrigger {
   event: EffectEvent;
-  when?: EffectCondition;
+  condition?: EffectCondition;
   priority: number;
 }
 
@@ -306,8 +306,8 @@ export class EffectsEngine {
     for (const effect of this.effects.values()) {
       if (effect.plan.trigger.event === event) {
         // Check trigger condition if present
-        if (effect.plan.trigger.when) {
-          if (this.evaluateCondition(effect.plan.trigger.when, context)) {
+        if (effect.plan.trigger.condition) {
+          if (this.evaluateCondition(effect.plan.trigger.condition, context)) {
             triggeredEffects.push(effect);
           }
         } else {
@@ -940,7 +940,7 @@ export function createExampleEffects(): Effect[] {
       plan: {
         trigger: {
           event: 'OnTurnStart',
-          when: {
+          condition: {
             type: 'RandomChance',
             params: { chance: 0.1 },
           },

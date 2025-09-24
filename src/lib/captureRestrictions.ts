@@ -11,6 +11,11 @@ import {
   squareToCoords,
   coordsToSquare,
 } from './serialization';
+import {
+  evaluateCondition as evaluateConditionShared,
+  Condition,
+  ConditionContext,
+} from './conditions';
 
 /**
  * Condition types for capture restrictions
@@ -113,41 +118,45 @@ export function evaluateCondition(
   condition: CaptureRestrictionCondition,
   carriedObjects: string[]
 ): boolean {
+  // Convert to shared condition format
+  const conditionContext: ConditionContext = {
+    sourcePiece: {
+      id: '',
+      type: '',
+      metadata: {
+        carriedObjects: carriedObjects,
+      },
+    },
+  };
+
+  // Convert legacy condition to shared condition format
+  let sharedCondition: Condition;
+
   if ('hasCarriedObject' in condition) {
-    return carriedObjects.includes(condition.hasCarriedObject.pieceTypeId);
+    sharedCondition = { hasCarriedObject: condition.hasCarriedObject };
+  } else if ('hasAnyOfObjects' in condition) {
+    sharedCondition = { hasAnyOfObjects: condition.hasAnyOfObjects };
+  } else if ('lacksCarriedObject' in condition) {
+    sharedCondition = { lacksCarriedObject: condition.lacksCarriedObject };
+  } else if ('hasMoreThanNumberOfCarriedObjects' in condition) {
+    sharedCondition = {
+      hasMoreThanNumberOfCarriedObjects:
+        condition.hasMoreThanNumberOfCarriedObjects,
+    };
+  } else if ('doesntHaveMoreThanNumberOfObjects' in condition) {
+    sharedCondition = {
+      doesntHaveMoreThanNumberOfObjects:
+        condition.doesntHaveMoreThanNumberOfObjects,
+    };
+  } else if ('doesntHaveAnyOfObjects' in condition) {
+    sharedCondition = {
+      doesntHaveAnyOfObjects: condition.doesntHaveAnyOfObjects,
+    };
+  } else {
+    return false;
   }
 
-  if ('hasAnyOfObjects' in condition) {
-    return condition.hasAnyOfObjects.pieceTypeIds.some(id =>
-      carriedObjects.includes(id)
-    );
-  }
-
-  if ('lacksCarriedObject' in condition) {
-    return !carriedObjects.includes(condition.lacksCarriedObject.pieceTypeId);
-  }
-
-  if ('hasMoreThanNumberOfCarriedObjects' in condition) {
-    const count = carriedObjects.filter(
-      id => id === condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId
-    ).length;
-    return count > condition.hasMoreThanNumberOfCarriedObjects.number;
-  }
-
-  if ('doesntHaveMoreThanNumberOfObjects' in condition) {
-    const count = carriedObjects.filter(
-      id => id === condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId
-    ).length;
-    return count <= condition.doesntHaveMoreThanNumberOfObjects.number;
-  }
-
-  if ('doesntHaveAnyOfObjects' in condition) {
-    return !condition.doesntHaveAnyOfObjects.pieceTypeIds.some(id =>
-      carriedObjects.includes(id)
-    );
-  }
-
-  return false;
+  return evaluateConditionShared(sharedCondition, conditionContext);
 }
 
 /**

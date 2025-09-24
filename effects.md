@@ -76,6 +76,6 @@ name: "Pick Up Treasure",
 priority: 100,
 trigger: {
 event: "OnCaptured",
-when: { capturedPieceIsObject: true },
+condition: { targetPieceIsObject: true },
 },
 }
