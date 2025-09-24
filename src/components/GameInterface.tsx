@@ -236,7 +236,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       );
     }
 
-    if (!board || !pieces || gameCoreState) {
+    if (!board || !pieces) {
       console.log('Early return:', {
         noBoard: !board,
         noPieces: !pieces,

@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
 import BoardSelector from '@/components/BoardSelector';
 import GameInterface from '@/components/GameInterface';
+import { useGameStore } from '@/store/useGameStore';
 
 export default function PlayPage() {
   const [selectedBoardId, setSelectedBoardId] = useState<Id<'boards'> | null>(
     null
   );
   const [showBoardSelector, setShowBoardSelector] = useState(true);
+  const { resetGame } = useGameStore();
 
   const handleBoardSelected = (boardId: Id<'boards'>) => {
     setSelectedBoardId(boardId);
@@ -17,6 +19,8 @@ export default function PlayPage() {
   };
 
   const handleExitGame = () => {
+    // Reset the game store to clear any previous game state
+    resetGame();
     setSelectedBoardId(null);
     setShowBoardSelector(true);
   };
