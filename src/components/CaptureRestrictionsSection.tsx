@@ -6,6 +6,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Card } from './ui/card';
 import { Badge } from './ui/badge';
+import PiecesLibraryDrawer from './PiecesLibraryDrawer';
 import {
   CaptureRestrictionRule,
   CaptureRestrictionCondition,
@@ -74,6 +75,13 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
       hasCarriedObject: { pieceTypeId: '' },
     },
   });
+
+  // State for pieces library drawer
+  const [showPiecesDrawer, setShowPiecesDrawer] = useState(false);
+  const [drawerContext, setDrawerContext] = useState<{
+    ruleIndex: number;
+    conditionType: 'hasAnyOfObjects' | 'doesntHaveAnyOfObjects';
+  } | null>(null);
 
   const addRule = () => {
     if (!newRule.condition || !newRule.subject || !newRule.opponentPieceType) {
@@ -211,6 +219,48 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
       default:
         return getPieceName(opponentPieceType);
     }
+  };
+
+  const openPiecesDrawer = (
+    ruleIndex: number,
+    conditionType: 'hasAnyOfObjects' | 'doesntHaveAnyOfObjects'
+  ) => {
+    setDrawerContext({ ruleIndex, conditionType });
+    setShowPiecesDrawer(true);
+  };
+
+  const handlePiecesSelection = (selectedPieceIds: Id<'piece_types'>[]) => {
+    if (!drawerContext || !captureBlock) return;
+
+    const { ruleIndex, conditionType } = drawerContext;
+    let newCondition: CaptureRestrictionCondition;
+
+    if (conditionType === 'hasAnyOfObjects') {
+      newCondition = {
+        hasAnyOfObjects: { pieceTypeIds: selectedPieceIds },
+      };
+    } else {
+      newCondition = {
+        doesntHaveAnyOfObjects: { pieceTypeIds: selectedPieceIds },
+      };
+    }
+
+    updateRuleCondition(ruleIndex, newCondition);
+    setShowPiecesDrawer(false);
+    setDrawerContext(null);
+  };
+
+  const getSelectedPiecesForCondition = (
+    condition: CaptureRestrictionCondition
+  ): Id<'piece_types'>[] => {
+    if ('hasAnyOfObjects' in condition) {
+      return condition.hasAnyOfObjects.pieceTypeIds as Id<'piece_types'>[];
+    }
+    if ('doesntHaveAnyOfObjects' in condition) {
+      return condition.doesntHaveAnyOfObjects
+        .pieceTypeIds as Id<'piece_types'>[];
+    }
+    return [];
   };
 
   return (
@@ -439,26 +489,37 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
               }
 
               if (conditionType === 'hasAnyOfObjects') {
+                const selectedPieces = getSelectedPiecesForCondition(condition);
                 return (
                   <div key="hasAnyOfObjects">
-                    <Label className="text-xs">
-                      Object Types (comma-separated)
-                    </Label>
-                    <Input
-                      value={condition.hasAnyOfObjects.pieceTypeIds.join(', ')}
-                      onChange={e => {
-                        const pieceTypeIds = e.target.value
-                          .split(',')
-                          .map(s => s.trim())
-                          .filter(Boolean);
-                        const newCondition = {
-                          hasAnyOfObjects: { pieceTypeIds },
-                        };
-                        updateRuleCondition(index, newCondition);
-                      }}
-                      placeholder="sword, axe, mace"
-                      className="text-sm"
-                    />
+                    <Label className="text-xs">Object Types</Label>
+                    <div className="space-y-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          openPiecesDrawer(index, 'hasAnyOfObjects')
+                        }
+                        className="w-full justify-start text-sm"
+                      >
+                        {selectedPieces.length > 0
+                          ? `${selectedPieces.length} piece${selectedPieces.length === 1 ? '' : 's'} selected`
+                          : 'Select pieces...'}
+                      </Button>
+                      {selectedPieces.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {selectedPieces.map(pieceId => (
+                            <Badge
+                              key={pieceId}
+                              variant="secondary"
+                              className="text-xs"
+                            >
+                              {getPieceName(pieceId)}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               }
@@ -609,28 +670,37 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
               }
 
               if (conditionType === 'doesntHaveAnyOfObjects') {
+                const selectedPieces = getSelectedPiecesForCondition(condition);
                 return (
                   <div key="doesntHaveAnyOfObjects">
-                    <Label className="text-xs">
-                      Object Types (comma-separated)
-                    </Label>
-                    <Input
-                      value={condition.doesntHaveAnyOfObjects.pieceTypeIds.join(
-                        ', '
+                    <Label className="text-xs">Object Types</Label>
+                    <div className="space-y-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          openPiecesDrawer(index, 'doesntHaveAnyOfObjects')
+                        }
+                        className="w-full justify-start text-sm"
+                      >
+                        {selectedPieces.length > 0
+                          ? `${selectedPieces.length} piece${selectedPieces.length === 1 ? '' : 's'} selected`
+                          : 'Select pieces...'}
+                      </Button>
+                      {selectedPieces.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {selectedPieces.map(pieceId => (
+                            <Badge
+                              key={pieceId}
+                              variant="secondary"
+                              className="text-xs"
+                            >
+                              {getPieceName(pieceId)}
+                            </Badge>
+                          ))}
+                        </div>
                       )}
-                      onChange={e => {
-                        const pieceTypeIds = e.target.value
-                          .split(',')
-                          .map(s => s.trim())
-                          .filter(Boolean);
-                        const newCondition = {
-                          doesntHaveAnyOfObjects: { pieceTypeIds },
-                        };
-                        updateRuleCondition(index, newCondition);
-                      }}
-                      placeholder="sword, axe, mace"
-                      className="text-sm"
-                    />
+                    </div>
                   </div>
                 );
               }
@@ -774,6 +844,25 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
             No capture restrictions configured
           </div>
         )}
+
+      {/* Pieces Library Drawer */}
+      {drawerContext && captureBlock && (
+        <PiecesLibraryDrawer
+          isOpen={showPiecesDrawer}
+          onClose={() => {
+            setShowPiecesDrawer(false);
+            setDrawerContext(null);
+          }}
+          selectedPieces={getSelectedPiecesForCondition(
+            captureBlock.blockRules[drawerContext.ruleIndex]?.condition || {
+              hasCarriedObject: { pieceTypeId: '' },
+            }
+          )}
+          onSelectionChange={handlePiecesSelection}
+          title={`Select Object Types for ${drawerContext.conditionType === 'hasAnyOfObjects' ? 'Has Any Of Objects' : "Doesn't Have Any Of Objects"}`}
+          description="Choose which object types this condition should check for."
+        />
+      )}
     </div>
   );
 };
