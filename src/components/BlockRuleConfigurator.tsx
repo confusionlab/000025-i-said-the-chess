@@ -45,6 +45,19 @@ const conditionOptions = [
   },
 ];
 
+const blockOptions = [
+  {
+    value: 'attacker',
+    label: 'Me from capturing',
+    displayLabel: 'Me from capturing',
+  },
+  {
+    value: 'defender',
+    label: 'Me from getting captured by',
+    displayLabel: 'Me from getting captured by',
+  },
+];
+
 export function BlockRuleConfigurator({
   value,
   onValueChange,
@@ -56,6 +69,7 @@ export function BlockRuleConfigurator({
     Id<'piece_types'>[]
   >([]);
   const [numberValue, setNumberValue] = useState<string>('');
+  const [blockValue, setBlockValue] = useState<string>('');
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {
@@ -137,10 +151,10 @@ export function BlockRuleConfigurator({
       <div className="flex items-center justify-start gap-4">
         <p className="text-lg font-semibold whitespace-nowrap">Then block</p>
         <SelectWithVariable
-          value={value}
-          onValueChange={onValueChange}
-          placeholder={conditionOptions[0]?.label || 'Select condition'}
-          options={conditionOptions}
+          value={blockValue}
+          onValueChange={setBlockValue}
+          placeholder={blockOptions[0]?.label || 'Select block type'}
+          options={blockOptions}
           variant="bright"
         >
           <Input type="number" variant="prop" />
