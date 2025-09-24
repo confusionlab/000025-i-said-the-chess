@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 const selectVariants = cva(
-  'flex h-10 w-fit items-center justify-between rounded-md px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+  'flex h-10 w-fit items-center justify-between rounded-md px-3 py-2 text-lg focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -78,7 +78,7 @@ const SelectWithVariable = React.forwardRef<
     ref
   ) => {
     return (
-      <div className="flex h-full w-full items-center justify-center gap-4 rounded-full bg-stone-100 p-4">
+      <div className="flex h-full w-full items-center justify-center gap-4 rounded-full bg-stone-100 px-2 py-1.5">
         <Select value={value} onValueChange={onValueChange} disabled={disabled}>
           <SelectTrigger
             ref={ref}
