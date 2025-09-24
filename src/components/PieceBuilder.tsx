@@ -787,16 +787,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         sectionCheckboxes={[]}
         sectionContent={
           <div className="space-y-4">
-            <div>
-              <h4 className="mb-2 text-lg font-medium text-gray-900">
-                Promotion Options
-              </h4>
-              <p className="mb-4 text-sm text-gray-600">
-                Select which pieces this piece can promote to when reaching the
-                opposite side of the board.
-              </p>
-            </div>
-
             <PieceSelectorButton
               selectedPieces={promotionOptions}
               onSelectionChange={pieceIds => {
@@ -814,15 +804,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               buttonSize="md"
               className="w-full"
             />
-
-            {!canPromote && (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                <p className="text-center text-sm text-gray-500">
-                  No promotion options selected. This piece will not be able to
-                  promote.
-                </p>
-              </div>
-            )}
           </div>
         }
       />

@@ -11,7 +11,6 @@ import PieceCheckbox from './shared/PieceCheckbox';
 import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
-import PieceImage from './PieceImage';
 
 interface MovementPattern {
   pattern: number[][];
@@ -264,39 +263,23 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
       {/* Promotion Section */}
       <PiecePropertySection
         sectionTitle="Promotion"
-        sectionCheckboxes={[
-          <PieceCheckbox
-            key="can-promote"
-            id="can-promote"
-            checked={(piece.promotion_options?.length ?? 0) > 0}
-            label="Can Promote"
-            disabled={true}
-          />,
-        ]}
+        sectionCheckboxes={[]}
         sectionContent={
-          <div className="space-y-2">
-            {piece.promotion_options && piece.promotion_options.length > 0 ? (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-700">
-                    Can promote to:
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {piece.promotion_options.map(pieceId => (
-                    <div
-                      key={pieceId}
-                      className="flex items-center gap-2 rounded-lg bg-blue-100 px-3 py-2 text-sm text-blue-800"
-                    >
-                      <PieceImage pieceTypeId={pieceId} color="white" />
-                      <span>{pieceId}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">Cannot promote</p>
-            )}
+          <div className="space-y-4">
+            <PieceSelectorButton
+              selectedPieces={piece.promotion_options || []}
+              onSelectionChange={() => {}} // No-op for read-only mode
+              allowMultiple={true}
+              placeholder="No promotion options"
+              title="Promotion Options"
+              description="Pieces this piece can promote to"
+              filterByKings={false}
+              disableBulkSelections={true}
+              buttonVariant="outline"
+              buttonSize="md"
+              className="w-full"
+              disabled={true} // Make it read-only
+            />
           </div>
         }
       />
