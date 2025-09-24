@@ -33,7 +33,88 @@ export default defineSchema({
           name: v.string(),
           trigger: v.object({
             event: v.string(),
-            condition: v.optional(v.any()),
+            condition: v.optional(
+              v.union(
+                // Carrying object conditions
+                v.object({
+                  hasCarriedObject: v.object({
+                    pieceTypeId: v.string(),
+                  }),
+                }),
+                v.object({
+                  hasAnyOfObjects: v.object({
+                    pieceTypeIds: v.array(v.string()),
+                  }),
+                }),
+                v.object({
+                  lacksCarriedObject: v.object({
+                    pieceTypeId: v.string(),
+                  }),
+                }),
+                v.object({
+                  hasMoreThanNumberOfCarriedObjects: v.object({
+                    pieceTypeId: v.string(),
+                    number: v.number(),
+                  }),
+                }),
+                v.object({
+                  doesntHaveMoreThanNumberOfObjects: v.object({
+                    pieceTypeId: v.string(),
+                    number: v.number(),
+                  }),
+                }),
+                v.object({
+                  doesntHaveAnyOfObjects: v.object({
+                    pieceTypeIds: v.array(v.string()),
+                  }),
+                }),
+                // Piece-based conditions
+                v.object({
+                  sourcePieceType: v.string(),
+                }),
+                v.object({
+                  sourcePieceColor: v.union(
+                    v.literal('white'),
+                    v.literal('black'),
+                    v.literal('neutral')
+                  ),
+                }),
+                v.object({
+                  sourcePieceIsObject: v.boolean(),
+                }),
+                v.object({
+                  targetPieceType: v.string(),
+                }),
+                v.object({
+                  targetPieceColor: v.union(
+                    v.literal('white'),
+                    v.literal('black'),
+                    v.literal('neutral')
+                  ),
+                }),
+                v.object({
+                  targetPieceIsObject: v.boolean(),
+                }),
+                // Game state conditions
+                v.object({
+                  gameStatus: v.string(),
+                }),
+                v.object({
+                  currentTurn: v.string(),
+                }),
+                // Position-based conditions
+                v.object({
+                  sourceSquare: v.string(),
+                }),
+                v.object({
+                  targetSquare: v.string(),
+                }),
+                // Custom condition
+                v.object({
+                  custom: v.any(), // Function or complex object
+                })
+              )
+            ),
           }),
           commands: v.array(
             v.object({
@@ -63,12 +144,6 @@ export default defineSchema({
                     }),
                   }),
                   v.object({
-                    hasNumberOfCarriedObjects: v.object({
-                      pieceTypeId: v.string(),
-                      number: v.number(),
-                    }),
-                  }),
-                  v.object({
                     hasAnyOfObjects: v.object({
                       pieceTypeIds: v.array(v.string()),
                     }),
@@ -76,6 +151,23 @@ export default defineSchema({
                   v.object({
                     lacksCarriedObject: v.object({
                       pieceTypeId: v.string(),
+                    }),
+                  }),
+                  v.object({
+                    hasMoreThanNumberOfCarriedObjects: v.object({
+                      pieceTypeId: v.string(),
+                      number: v.number(),
+                    }),
+                  }),
+                  v.object({
+                    doesntHaveMoreThanNumberOfObjects: v.object({
+                      pieceTypeId: v.string(),
+                      number: v.number(),
+                    }),
+                  }),
+                  v.object({
+                    doesntHaveAnyOfObjects: v.object({
+                      pieceTypeIds: v.array(v.string()),
                     }),
                   })
                 ),
