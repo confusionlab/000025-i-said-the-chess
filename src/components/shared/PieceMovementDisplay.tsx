@@ -106,7 +106,7 @@ const PieceMovementDisplay: React.FC<PieceMovementDisplayProps> = ({
       {/* First Move - Always visible, conditionally enabled */}
       <div className={!movement.specialFirstMovement ? 'opacity-50' : ''}>
         {isEditing && (
-          <div className="mb-2 flex items-center justify-center gap-2">
+          <div className="mb-2 flex items-center justify-center">
             <Checkbox
               checked={!!movement.specialFirstMovement}
               onCheckedChange={checked =>
@@ -137,7 +137,7 @@ const PieceMovementDisplay: React.FC<PieceMovementDisplayProps> = ({
       {/* Capture Move - Always visible, conditionally enabled */}
       <div className={!movement.specialCaptureMovement ? 'opacity-50' : ''}>
         {isEditing && (
-          <div className="mb-2 flex items-center justify-center gap-2">
+          <div className="mb-2 flex items-center justify-center">
             <Checkbox
               checked={!!movement.specialCaptureMovement}
               onCheckedChange={checked =>

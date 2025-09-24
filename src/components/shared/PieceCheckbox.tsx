@@ -22,7 +22,7 @@ const PieceCheckbox: React.FC<PieceCheckboxProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex items-center ${className}`}>
       <Checkbox
         id={id}
         checked={checked}

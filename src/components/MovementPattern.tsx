@@ -377,7 +377,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       </div>
 
       {/* Can Jump Option */}
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center">
         <Checkbox
           id={`can-jump-${uniqueId}`}
           checked={data.canJump}

@@ -172,7 +172,7 @@ const TintingDemo: React.FC = () => {
           </h2>
 
           <div className="mb-4">
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center">
               <Checkbox
                 id="show-mime-validation"
                 checked={showMimeValidation}
