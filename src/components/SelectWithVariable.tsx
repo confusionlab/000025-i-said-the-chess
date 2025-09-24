@@ -9,17 +9,50 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { cva, type VariantProps } from 'class-variance-authority';
 
-interface SelectWithVariableProps {
+const selectVariants = cva(
+  'flex h-10 w-fit items-center justify-between rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        transparent: 'bg-transparent border-none',
+        bright: 'bg-white border-gray-200 hover:bg-gray-50 focus:ring-ring',
+        dark: 'bg-gray-900 border-gray-700 text-white hover:bg-gray-800 focus:ring-ring',
+      },
+    },
+    defaultVariants: {
+      variant: 'bright',
+    },
+  }
+);
+
+const contentVariants = cva(
+  'relative z-50 max-h-[--radix-select-content-available-height] min-w-[8rem] origin-[--radix-select-content-transform-origin] overflow-x-hidden overflow-y-auto rounded-md border shadow-md',
+  {
+    variants: {
+      variant: {
+        default: 'bg-popover text-popover-foreground',
+        bright: 'bg-white border-gray-200',
+        dark: 'bg-gray-900 border-gray-700 text-white',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+    },
+  }
+);
+
+interface SelectWithVariableProps
+  extends React.ComponentPropsWithoutRef<typeof SelectTrigger>,
+    VariantProps<typeof selectVariants> {
   value?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
   options: Array<{ value: string; label: string }>;
-  className?: string;
   triggerClassName?: string;
   contentClassName?: string;
   disabled?: boolean;
-  variant?: 'default' | 'bright' | 'dark';
   children?: React.ReactNode;
 }
 
@@ -37,42 +70,19 @@ const SelectWithVariable = React.forwardRef<
       triggerClassName,
       contentClassName,
       disabled = false,
-      variant = 'default',
+      variant,
       children,
       ...props
     },
     ref
   ) => {
-    const getVariantClasses = () => {
-      switch (variant) {
-        case 'bright':
-          return {
-            trigger: 'bg-white border-gray-200 hover:bg-gray-50',
-            content: 'bg-white border-gray-200',
-          };
-        case 'dark':
-          return {
-            trigger: 'bg-gray-900 border-gray-700 text-white hover:bg-gray-800',
-            content: 'bg-gray-900 border-gray-700 text-white',
-          };
-        default:
-          return {
-            trigger: 'bg-background',
-            content: 'bg-popover text-popover-foreground',
-          };
-      }
-    };
-
-    const variantClasses = getVariantClasses();
-
     return (
-      <div className="flex h-full w-full items-center justify-center bg-blue-500">
+      <div className="flex h-full w-full items-center justify-center gap-4 rounded-full bg-stone-100 p-4">
         <Select value={value} onValueChange={onValueChange} disabled={disabled}>
           <SelectTrigger
             ref={ref}
             className={cn(
-              'w-fit',
-              variantClasses.trigger,
+              selectVariants({ variant }),
               triggerClassName,
               className
             )}
@@ -81,7 +91,7 @@ const SelectWithVariable = React.forwardRef<
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent
-            className={cn(variantClasses.content, contentClassName)}
+            className={cn(contentVariants({ variant }), contentClassName)}
           >
             {options.map(option => (
               <SelectItem key={option.value} value={option.value}>
@@ -90,7 +100,7 @@ const SelectWithVariable = React.forwardRef<
             ))}
           </SelectContent>
         </Select>
-        <div className="flex h-full w-full items-center justify-center bg-red-500">
+        <div className="flex h-full w-full items-center justify-start">
           {children}
         </div>
       </div>
