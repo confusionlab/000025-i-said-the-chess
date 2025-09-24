@@ -24,9 +24,7 @@ export default function SelectTestPage() {
         value={variableValue}
         onValueChange={setVariableValue}
         variant="bright"
-      >
-        <Input type="text" className="w-12 bg-amber-950 text-white" />
-      </BlockRuleConfigurator>
+      />
     </div>
   );
 }

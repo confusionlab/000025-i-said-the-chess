@@ -12,7 +12,7 @@ interface BlockRuleConfiguratorProps {
   onValueChange: (value: string) => void;
   children?: ReactNode;
   className?: string;
-  variant?: 'bright' | 'default';
+  variant?: 'bright' | 'transparent' | 'dark';
 }
 
 export function BlockRuleConfigurator({
@@ -23,14 +23,46 @@ export function BlockRuleConfigurator({
   onValueChange,
   children,
   className = '',
-  variant = 'bright',
+  variant = 'transparent',
 }: BlockRuleConfiguratorProps) {
   return (
     <div
       className={`gap-4 space-y-4 rounded-4xl bg-stone-400 p-9 ${className}`}
     >
       <div className="flex items-center justify-start gap-4">
-        <h3 className="mb-2 text-lg font-semibold">{title}</h3>
+        <p className="text-lg font-semibold">If</p>
+        <SelectWithVariable
+          value={value}
+          onValueChange={onValueChange}
+          placeholder={placeholder}
+          options={options}
+          variant={variant}
+        >
+          {children || (
+            <>
+              <Input type="text" className="w-12 bg-amber-950 text-white" />
+            </>
+          )}
+        </SelectWithVariable>
+      </div>
+      <div className="flex items-center justify-start gap-4">
+        <p className="w-fit text-lg font-semibold">Then block</p>
+        <SelectWithVariable
+          value={value}
+          onValueChange={onValueChange}
+          placeholder={placeholder}
+          options={options}
+          variant={variant}
+        >
+          {children || (
+            <>
+              <Input type="text" className="w-12 bg-amber-950 text-white" />
+            </>
+          )}
+        </SelectWithVariable>
+      </div>
+      <div className="flex items-center justify-start gap-4">
+        <p className="text-lg font-semibold">Except</p>
         <SelectWithVariable
           value={value}
           onValueChange={onValueChange}
