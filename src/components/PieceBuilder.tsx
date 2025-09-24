@@ -657,6 +657,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           tempAssetId={tempAssetId}
           isEditing={true}
           onEditClick={() => setShowAssetDrawer(true)}
+          isObjectPiece={isObjectPiece}
         />
         <PieceTagsDisplay
           tags={tags}

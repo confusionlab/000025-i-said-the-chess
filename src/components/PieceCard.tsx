@@ -30,6 +30,7 @@ interface PieceType {
     priority?: number;
   }>;
   is_king: boolean;
+  is_object_piece: boolean;
   tags?: string[];
   metadata?: Record<string, unknown>;
 }
@@ -43,7 +44,10 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
   return (
     <div onClick={onView} className="h-fit w-36 cursor-pointer p-3">
       {/* Piece Visual */}
-      <PieceImage pieceTypeId={piece._id} color="white" />
+      <PieceImage
+        pieceTypeId={piece._id}
+        color={piece.is_object_piece ? 'neutral' : 'white'}
+      />
 
       {/* Piece Info */}
       <div className="mt-2 flex w-full flex-col items-center justify-center gap-1">

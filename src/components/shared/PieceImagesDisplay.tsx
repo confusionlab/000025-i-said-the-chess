@@ -10,6 +10,7 @@ interface PieceImagesDisplayProps {
   isEditing?: boolean;
   onEditClick?: () => void;
   className?: string;
+  isObjectPiece?: boolean;
 }
 
 const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
@@ -18,23 +19,40 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
   isEditing = false,
   onEditClick,
   className = '',
+  isObjectPiece = false,
 }) => {
   const imageContainer = (
-    <div className={`flex w-96 items-center justify-center gap-8 ${className}`}>
-      <div className="flex-1">
-        <PieceImage
-          pieceTypeId={pieceTypeId}
-          color="white"
-          tempAssetId={tempAssetId}
-        />
-      </div>
-      <div className="flex-1">
-        <PieceImage
-          pieceTypeId={pieceTypeId}
-          color="black"
-          tempAssetId={tempAssetId}
-        />
-      </div>
+    <div
+      className={`flex h-fit w-fit items-center justify-center gap-8 ${className}`}
+    >
+      {isObjectPiece ? (
+        // For object pieces, show only neutral color
+        <div className="flex-1">
+          <PieceImage
+            pieceTypeId={pieceTypeId}
+            color="neutral"
+            tempAssetId={tempAssetId}
+          />
+        </div>
+      ) : (
+        // For regular pieces, show both white and black
+        <>
+          <div className="flex-1">
+            <PieceImage
+              pieceTypeId={pieceTypeId}
+              color="white"
+              tempAssetId={tempAssetId}
+            />
+          </div>
+          <div className="flex-1">
+            <PieceImage
+              pieceTypeId={pieceTypeId}
+              color="black"
+              tempAssetId={tempAssetId}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 

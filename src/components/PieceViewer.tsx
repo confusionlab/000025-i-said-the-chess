@@ -7,7 +7,6 @@ import { Button } from './ui/button';
 import PiecePropertySection from './PiecePropertySection';
 import PieceNameDisplay from './shared/PieceNameDisplay';
 import PieceImagesDisplay from './shared/PieceImagesDisplay';
-import PieceCheckbox from './shared/PieceCheckbox';
 import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
@@ -201,7 +200,10 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
       {/* Title and Images */}
       <div className="flex flex-col items-center justify-center gap-8 pt-16">
         <PieceNameDisplay name={piece.name} />
-        <PieceImagesDisplay pieceTypeId={piece._id} />
+        <PieceImagesDisplay
+          pieceTypeId={piece._id}
+          isObjectPiece={piece.is_object_piece}
+        />
         <PieceTagsDisplay tags={piece.tags || []} />
       </div>
 
