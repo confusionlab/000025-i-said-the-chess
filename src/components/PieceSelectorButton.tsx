@@ -1,0 +1,161 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
+import { useQuery } from 'convex/react';
+import { api } from '@/convex/_generated/api';
+import PiecesLibraryDrawer from './PiecesLibraryDrawer';
+import PieceImage from './PieceImage';
+import { Button } from './ui/button';
+import { cn } from '@/lib/utils';
+
+interface PieceSelectorButtonProps {
+  selectedPieces: Id<'piece_types'>[];
+  onSelectionChange: (pieceIds: Id<'piece_types'>[]) => void;
+  allowMultiple?: boolean;
+  placeholder?: string;
+  buttonVariant?: 'default' | 'outline' | 'ghost';
+  buttonSize?: 'sm' | 'md' | 'lg';
+  className?: string;
+  title?: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
+  selectedPieces,
+  onSelectionChange,
+  allowMultiple = true,
+  placeholder = 'Select pieces',
+  buttonVariant = 'outline',
+  buttonSize = 'md',
+  className,
+  title = 'Select Pieces',
+  description = 'Choose pieces for this configuration',
+  disabled = false,
+}) => {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Get piece data for display
+  const pieces = useQuery(api.pieces.list);
+  const selectedPiecesData =
+    pieces?.filter(piece => selectedPieces.includes(piece._id)) || [];
+
+  const handleOpenDrawer = () => {
+    if (!disabled) {
+      setIsDrawerOpen(true);
+    }
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
+  };
+
+  const handleSelectionChange = (pieceIds: Id<'piece_types'>[]) => {
+    if (!allowMultiple && pieceIds.length > 1) {
+      // If single selection mode, only keep the last selected piece
+      const lastPiece = pieceIds[pieceIds.length - 1];
+      if (lastPiece) {
+        onSelectionChange([lastPiece]);
+      }
+    } else {
+      onSelectionChange(pieceIds);
+    }
+  };
+
+  const getButtonText = () => {
+    if (selectedPieces.length === 0) {
+      return placeholder;
+    }
+
+    if (selectedPieces.length === 1) {
+      const piece = selectedPiecesData[0];
+      return piece?.name || 'Selected piece';
+    }
+
+    return `${selectedPieces.length} pieces selected`;
+  };
+
+  const getButtonSizeClasses = () => {
+    switch (buttonSize) {
+      case 'sm':
+        return 'h-8 px-3 text-sm';
+      case 'lg':
+        return 'h-12 px-6 text-lg';
+      default:
+        return 'h-10 px-4 text-base';
+    }
+  };
+
+  const getButtonStyleClasses = () => {
+    return 'bg-paper-grey border-transparent text-stone-950 rounded-full text-center';
+  };
+
+  return (
+    <>
+      <Button
+        onClick={handleOpenDrawer}
+        variant={buttonVariant}
+        disabled={disabled}
+        className={cn(
+          'flex min-w-0 items-center gap-2',
+          getButtonSizeClasses(),
+          getButtonStyleClasses(),
+          className
+        )}
+      >
+        {/* Display selected pieces */}
+        {selectedPieces.length > 0 && (
+          <div className="flex items-center gap-1">
+            {selectedPiecesData.slice(0, 3).map(piece => (
+              <div key={piece._id} className="flex-shrink-0">
+                <div className="h-6 w-6">
+                  <PieceImage
+                    pieceTypeId={piece._id}
+                    color="white"
+                    className="h-full w-full"
+                  />
+                </div>
+              </div>
+            ))}
+            {selectedPieces.length > 3 && (
+              <span className="text-xs text-gray-500">
+                +{selectedPieces.length - 3}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Button text */}
+        <span className="truncate">{getButtonText()}</span>
+
+        {/* Dropdown arrow */}
+        <svg
+          className="h-4 w-4 flex-shrink-0"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </Button>
+
+      {/* Pieces Library Drawer */}
+      <PiecesLibraryDrawer
+        isOpen={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        selectedPieces={selectedPieces}
+        onSelectionChange={handleSelectionChange}
+        title={title}
+        description={description}
+      />
+    </>
+  );
+};
+
+export default PieceSelectorButton;
