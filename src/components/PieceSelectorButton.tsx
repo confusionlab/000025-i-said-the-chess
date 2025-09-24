@@ -31,6 +31,11 @@ interface PieceSelectorButtonProps {
   filterByKings?: boolean | null; // null = show all, true = kings only, false = non-kings only
   filterByObjects?: boolean | null; // null = show all, true = objects only, false = non-objects only
   disableBulkSelections?: boolean; // If true, only allow specific piece selections
+  selectionType?:
+    | 'all'
+    | 'all_player_pieces'
+    | 'all_object_pieces'
+    | 'specific'; // Override auto-detection
 }
 
 const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
@@ -47,6 +52,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   filterByKings = null,
   filterByObjects = null,
   disableBulkSelections = false,
+  selectionType,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -68,6 +74,11 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   const getSelectionType = (
     pieceIds: Id<'piece_types'>[]
   ): 'all' | 'all_player_pieces' | 'all_object_pieces' | 'specific' => {
+    // If override selectionType is provided AND no actual selected pieces, use it
+    if (selectionType && pieceIds.length === 0) {
+      return selectionType;
+    }
+
     if (!pieces || pieceIds.length === 0) return 'specific';
 
     // If bulk selections are disabled, always return specific
@@ -116,6 +127,15 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   };
 
   const isSpecialSelection = () => {
+    // If we have a selectionType override AND no actual selected pieces, use it to determine special selection
+    if (selectionType && selectedPieces.length === 0) {
+      return (
+        selectionType === 'all' ||
+        selectionType === 'all_player_pieces' ||
+        selectionType === 'all_object_pieces'
+      );
+    }
+
     if (!pieces || selectedPieces.length === 0) return false;
 
     // Check if all pieces are selected
@@ -145,6 +165,21 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   };
 
   const getButtonText = () => {
+    // If we have a selectionType override AND no actual selected pieces, use it to determine the display text
+    if (selectionType && selectedPieces.length === 0) {
+      switch (selectionType) {
+        case 'all':
+          return 'All pieces';
+        case 'all_player_pieces':
+          return 'All player pieces';
+        case 'all_object_pieces':
+          return 'All object pieces';
+        case 'specific':
+        default:
+          break;
+      }
+    }
+
     if (selectedPieces.length === 0) {
       return placeholder;
     }
@@ -264,6 +299,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         initialShowKings={filterByKings}
         initialShowObjects={filterByObjects}
         disableBulkSelections={disableBulkSelections}
+        selectionType={selectionType}
       />
     </>
   );

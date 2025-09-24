@@ -28,6 +28,11 @@ interface BlockRuleConfiguratorProps {
       | 'all_object_pieces'
       | 'specific'
   ) => void;
+  blockSelectionType?:
+    | 'all'
+    | 'all_player_pieces'
+    | 'all_object_pieces'
+    | 'specific';
   selectedExceptPieces?: Id<'piece_types'>[];
   onSelectedExceptPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
 }
@@ -97,6 +102,7 @@ export function BlockRuleConfigurator({
   onBlockValueChange,
   selectedBlockPieces: externalSelectedBlockPieces,
   onSelectedBlockPiecesChange,
+  blockSelectionType,
   selectedExceptPieces: externalSelectedExceptPieces,
   onSelectedExceptPiecesChange,
 }: BlockRuleConfiguratorProps) {
@@ -131,6 +137,7 @@ export function BlockRuleConfigurator({
   const setBlockValue = onBlockValueChange ?? setInternalBlockValue;
   const selectedBlockPieces =
     externalSelectedBlockPieces ?? internalSelectedBlockPieces;
+
   const setSelectedBlockPieces = (
     pieces: Id<'piece_types'>[],
     selectionType?:
@@ -250,6 +257,7 @@ export function BlockRuleConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose multiple pieces for this block rule."
+            selectionType={blockSelectionType}
           />
         </SelectWithVariable>
       </div>

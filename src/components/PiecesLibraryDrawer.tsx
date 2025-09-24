@@ -20,6 +20,11 @@ interface PiecesLibraryDrawerProps {
   initialShowKings?: boolean | null;
   initialShowObjects?: boolean | null;
   disableBulkSelections?: boolean;
+  selectionType?:
+    | 'all'
+    | 'all_player_pieces'
+    | 'all_object_pieces'
+    | 'specific';
 }
 
 const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
@@ -32,6 +37,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   initialShowKings = null,
   initialShowObjects = null,
   disableBulkSelections = false,
+  selectionType,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -40,6 +46,37 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     initialShowObjects
   ); // null = show all, true = objects only, false = non-objects only
   const pieces = useQuery(api.pieces.list);
+
+  // Handle initial bulk selection when drawer opens
+  React.useEffect(() => {
+    if (isOpen && pieces && selectionType && selectedPieces.length === 0) {
+      let piecesToSelect: Id<'piece_types'>[] = [];
+
+      switch (selectionType) {
+        case 'all':
+          piecesToSelect = pieces.map(piece => piece._id);
+          break;
+        case 'all_player_pieces':
+          piecesToSelect = pieces
+            .filter(piece => !piece.is_object_piece)
+            .map(piece => piece._id);
+          break;
+        case 'all_object_pieces':
+          piecesToSelect = pieces
+            .filter(piece => piece.is_object_piece)
+            .map(piece => piece._id);
+          break;
+        case 'specific':
+        default:
+          // No automatic selection for specific type
+          break;
+      }
+
+      if (piecesToSelect.length > 0) {
+        onSelectionChange(piecesToSelect);
+      }
+    }
+  }, [isOpen, pieces, selectionType, selectedPieces.length, onSelectionChange]);
 
   // Get all unique tags from pieces
   const allTags = useMemo(() => {

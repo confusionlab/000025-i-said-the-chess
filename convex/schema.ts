@@ -180,6 +180,7 @@ export default defineSchema({
                     v.literal('specific')
                   ),
                   specificPieceTypeId: v.optional(v.string()),
+                  specificPieceTypeIds: v.optional(v.array(v.string())),
                   except: v.optional(v.array(v.string())),
                 }),
               })

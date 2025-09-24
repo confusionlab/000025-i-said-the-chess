@@ -2,6 +2,8 @@
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
+import { useQuery } from 'convex/react';
+import { api } from '@/convex/_generated/api';
 import { NavHeader } from './NavHeader';
 import PiecePropertySection from './PiecePropertySection';
 import PieceNameDisplay from './shared/PieceNameDisplay';
@@ -135,6 +137,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   });
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [showPromotionDrawer, setShowPromotionDrawer] = useState(false);
+  const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
+
+  // Get pieces data for conversion logic
+  const pieces = useQuery(api.pieces.list);
 
   // Helper function to convert captureBlock back to blockRuleConfig
   const convertCaptureBlockToBlockRuleConfig = useCallback(
@@ -211,15 +217,41 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
 
       if (rule.opponentPieceType) {
         const opponentType = rule.opponentPieceType;
+        console.log('Found opponentPieceType:', opponentType);
         blockSelectionType = opponentType.type;
+        console.log('Set blockSelectionType to:', blockSelectionType);
 
         if (
           opponentType.type === 'specific' &&
-          opponentType.specificPieceTypeId
+          (opponentType.specificPieceTypeId ||
+            opponentType.specificPieceTypeIds)
         ) {
-          blockPieces = [opponentType.specificPieceTypeId];
+          if (
+            opponentType.specificPieceTypeIds &&
+            opponentType.specificPieceTypeIds.length > 0
+          ) {
+            blockPieces = opponentType.specificPieceTypeIds;
+            console.log('Multiple specific pieces selected:', blockPieces);
+          } else if (opponentType.specificPieceTypeId) {
+            blockPieces = [opponentType.specificPieceTypeId];
+            console.log('Single specific piece selected:', blockPieces);
+          }
+        } else if (
+          opponentType.type === 'all' ||
+          opponentType.type === 'all_player_pieces' ||
+          opponentType.type === 'all_object_pieces'
+        ) {
+          // For bulk selections, we need to get all pieces and filter them
+          // This will be handled by the PieceSelectorButton component when it detects the selectionType
+          blockPieces = []; // Empty array, the component will handle the bulk selection display
+          console.log(
+            'Bulk selection detected, blockPieces set to empty array'
+          );
         }
         exceptPieces = (opponentType.except || []) as Id<'piece_types'>[];
+        console.log('Except pieces:', exceptPieces);
+      } else {
+        console.log('No opponentPieceType found in rule');
       }
 
       return {
@@ -238,6 +270,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     },
     []
   );
+
+  // Update blockRuleConfig when piece data changes (only once per piece)
+  useEffect(() => {
+    if (piece && piece.metadata?.['captureBlock'] && !hasLoadedInitialData) {
+      const convertedConfig = convertCaptureBlockToBlockRuleConfig(
+        piece.metadata['captureBlock']
+      );
+      setBlockRuleConfig(convertedConfig);
+      setHasLoadedInitialData(true);
+    } else if (!piece) {
+      // Reset when no piece is selected
+      setHasLoadedInitialData(false);
+    }
+  }, [piece, convertCaptureBlockToBlockRuleConfig, hasLoadedInitialData]);
 
   // Initialize form state from piece data or defaults
   const formState = useMemo(() => {
@@ -416,14 +462,85 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         | 'all_object_pieces'
         | 'specific'
     ) => {
-      return {
-        type: selectionType,
-        ...(selectionType === 'specific' &&
-          blockPieces.length > 0 && { specificPieceTypeId: blockPieces[0] }),
+      // If we have multiple specific pieces, try to convert to a bulk selection
+      let finalType = selectionType;
+      let specificPieceTypeId = undefined;
+
+      console.log('convertBlockPiecesToOpponentType input:', {
+        blockPieces,
+        exceptPieces,
+        selectionType,
+        piecesCount: pieces?.length || 0,
+      });
+
+      if (selectionType === 'specific' && blockPieces.length > 0) {
+        // Get all pieces to check if we can convert to bulk selection
+        const allPieces = pieces || [];
+
+        if (blockPieces.length === allPieces.length) {
+          // All pieces selected
+          finalType = 'all';
+        } else {
+          // Check if all selected pieces are player pieces
+          const selectedPiecesData = allPieces.filter(piece =>
+            blockPieces.includes(piece._id)
+          );
+          const allPlayerPieces = allPieces.filter(
+            piece => !piece.is_object_piece
+          );
+          const allObjectPieces = allPieces.filter(
+            piece => piece.is_object_piece
+          );
+
+          console.log('Checking bulk selection conversion:', {
+            selectedPiecesData: selectedPiecesData.map(p => ({
+              id: p._id,
+              name: p.name,
+              is_object_piece: p.is_object_piece,
+            })),
+            allPlayerPieces: allPlayerPieces.length,
+            allObjectPieces: allObjectPieces.length,
+            selectedCount: selectedPiecesData.length,
+          });
+
+          if (
+            selectedPiecesData.length === allPlayerPieces.length &&
+            selectedPiecesData.every(piece => !piece.is_object_piece)
+          ) {
+            // All player pieces selected
+            console.log('Converting to all_player_pieces');
+            finalType = 'all_player_pieces';
+          } else if (
+            selectedPiecesData.length === allObjectPieces.length &&
+            selectedPiecesData.every(piece => piece.is_object_piece)
+          ) {
+            // All object pieces selected
+            console.log('Converting to all_object_pieces');
+            finalType = 'all_object_pieces';
+          } else {
+            // Multiple specific pieces that don't form a bulk selection
+            // Use the first piece as the representative
+            console.log('Using first piece as representative:', blockPieces[0]);
+            specificPieceTypeId = blockPieces[0];
+          }
+        }
+      } else if (selectionType === 'specific' && blockPieces.length === 1) {
+        // Single specific piece
+        specificPieceTypeId = blockPieces[0];
+      }
+
+      const result = {
+        type: finalType,
+        ...(specificPieceTypeId && { specificPieceTypeId }),
+        ...(blockPieces.length > 1 &&
+          finalType === 'specific' && { specificPieceTypeIds: blockPieces }),
         ...(exceptPieces.length > 0 && { except: exceptPieces }),
       };
+
+      console.log('convertBlockPiecesToOpponentType output:', result);
+      return result;
     },
-    []
+    [pieces]
   );
 
   // Helper function to convert blockRuleConfig condition to captureBlock format
@@ -472,6 +589,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   // Notify parent of data changes
   useEffect(() => {
     if (onDataChange) {
+      console.log('Saving blockRuleConfig state:', blockRuleConfig);
+
       // Convert blockRuleConfig to captureBlock format
       const convertedCaptureBlock = blockRuleConfig
         ? {
@@ -645,13 +764,18 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               setBlockRuleConfig(prev => ({ ...prev, blockType: value }))
             }
             selectedBlockPieces={blockRuleConfig.blockPieces}
-            onSelectedBlockPiecesChange={(pieces, selectionType) =>
+            blockSelectionType={blockRuleConfig.blockSelectionType}
+            onSelectedBlockPiecesChange={(pieces, selectionType) => {
+              console.log('User changed block pieces:', {
+                pieces,
+                selectionType,
+              });
               setBlockRuleConfig(prev => ({
                 ...prev,
                 blockPieces: pieces,
                 blockSelectionType: selectionType || 'specific',
-              }))
-            }
+              }));
+            }}
             selectedExceptPieces={blockRuleConfig.exceptPieces}
             onSelectedExceptPiecesChange={pieces =>
               setBlockRuleConfig(prev => ({
