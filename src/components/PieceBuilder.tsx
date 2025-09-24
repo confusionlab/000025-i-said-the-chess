@@ -107,8 +107,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     []
   );
   const [tags, setTags] = useState<string[]>([]);
-  const [newTag, setNewTag] = useState('');
-  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
   const [captureBlock, setCaptureBlock] = useState<any>(undefined);
   const [blockRuleConfig, setBlockRuleConfig] = useState<{
@@ -431,14 +429,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     );
   }, [formState]);
 
-  // Filter available tags based on current input and existing tags
-  const availableTagsFiltered =
-    availableTags?.filter(tag => {
-      const matchesInput =
-        newTag.length === 0 || tag.toLowerCase().includes(newTag.toLowerCase());
-      const notAlreadyAdded = !tags.includes(tag);
-      return matchesInput && notAlreadyAdded;
-    }) || [];
+  // Pass all available tags - the tags component will handle filtering internally
+  const availableTagsFiltered = availableTags || [];
 
   // Helper function to convert effect names to effect objects
   const convertEffectNamesToObjects = useCallback((_effectNames: string[]) => {
@@ -691,13 +683,9 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           <PieceTagsDisplay
             tags={tags}
             isEditing={true}
-            newTag={newTag}
             availableTags={availableTagsFiltered}
-            showSuggestions={showTagSuggestions}
             onTagAdd={tag => setTags([...tags, tag])}
             onTagRemove={index => setTags(tags.filter((_, i) => i !== index))}
-            onNewTagChange={setNewTag}
-            onShowSuggestionsChange={setShowTagSuggestions}
           />
         }
       />

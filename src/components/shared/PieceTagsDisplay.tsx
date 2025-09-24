@@ -1,49 +1,68 @@
 'use client';
 
-import React from 'react';
-import { Button } from '../ui/button';
+import React, { useState } from 'react';
+import {
+  Tags,
+  TagsContent,
+  TagsEmpty,
+  TagsGroup,
+  TagsInput,
+  TagsItem,
+  TagsList,
+  TagsTrigger,
+  TagsValue,
+} from '@/components/ui/tags';
+import { CheckIcon, PlusIcon } from 'lucide-react';
 
 interface PieceTagsDisplayProps {
   tags: string[];
   isEditing?: boolean;
-  newTag?: string;
   availableTags?: string[];
-  showSuggestions?: boolean;
   onTagAdd?: (tag: string) => void;
   onTagRemove?: (index: number) => void;
-  onNewTagChange?: (tag: string) => void;
-  onShowSuggestionsChange?: (show: boolean) => void;
   className?: string;
 }
 
 const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
   tags,
   isEditing = false,
-  newTag = '',
   availableTags = [],
-  showSuggestions = false,
   onTagAdd,
   onTagRemove,
-  onNewTagChange,
-  onShowSuggestionsChange,
   className = '',
 }) => {
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (newTag.trim() && !tags.includes(newTag.trim())) {
-        onTagAdd?.(newTag.trim());
-      }
+  const [newTag, setNewTag] = useState<string>('');
+
+  // Create tag options from available tags, excluding already selected ones
+  const tagOptions = availableTags
+    .filter(tag => !tags.includes(tag))
+    .map(tag => ({ id: tag, label: tag }));
+
+  const handleRemove = (value: string) => {
+    if (!tags.includes(value)) {
+      return;
     }
+    const index = tags.indexOf(value);
+    onTagRemove?.(index);
   };
 
-  const handleTagInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onNewTagChange?.(e.target.value);
-    onShowSuggestionsChange?.(true);
+  const handleSelect = (value: string) => {
+    if (tags.includes(value)) {
+      handleRemove(value);
+      return;
+    }
+    onTagAdd?.(value);
   };
 
-  const handleTagInputBlur = () => {
-    setTimeout(() => onShowSuggestionsChange?.(false), 150);
+  const handleCreateTag = () => {
+    if (
+      newTag.trim() &&
+      !tags.includes(newTag.trim()) &&
+      !availableTags.includes(newTag.trim())
+    ) {
+      onTagAdd?.(newTag.trim());
+      setNewTag('');
+    }
   };
 
   if (isEditing) {
@@ -56,111 +75,42 @@ const PieceTagsDisplay: React.FC<PieceTagsDisplayProps> = ({
           </p>
         </div>
 
-        {/* Tag Input */}
-        <div className="space-y-4">
-          <div className="relative">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={newTag}
-                  onChange={handleTagInputChange}
-                  onFocus={() => onShowSuggestionsChange?.(true)}
-                  onBlur={handleTagInputBlur}
-                  placeholder="Enter a tag name"
-                  onKeyPress={handleKeyPress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-stone-500 focus:outline-none"
-                />
-
-                {/* Tag Suggestions Dropdown */}
-                {showSuggestions && (
-                  <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-md border border-gray-300 bg-white shadow-lg">
-                    <div className="border-b border-gray-200 px-3 py-2 text-xs text-gray-500">
-                      {newTag.length === 0
-                        ? `All available tags (${availableTags.length})`
-                        : `${availableTags.length} suggestion${availableTags.length !== 1 ? 's' : ''} available`}
-                    </div>
-                    {availableTags.length > 0 ? (
-                      availableTags.slice(0, 10).map(tag => (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => {
-                            onTagAdd?.(tag);
-                            onNewTagChange?.('');
-                            onShowSuggestionsChange?.(false);
-                          }}
-                          className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
-                        >
-                          {tag}
-                        </button>
-                      ))
-                    ) : (
-                      <div className="px-3 py-2 text-sm text-gray-500">
-                        No matching tags found. Type to create a new tag.
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              <Button
-                onClick={() => {
-                  if (newTag.trim() && !tags.includes(newTag.trim())) {
-                    onTagAdd?.(newTag.trim());
-                    onNewTagChange?.('');
-                    onShowSuggestionsChange?.(false);
-                  }
-                }}
-                disabled={!newTag.trim() || tags.includes(newTag.trim())}
-                variant="outline"
-                size="sm"
-              >
-                Add Tag
-              </Button>
-            </div>
-          </div>
-
-          {/* Current Tags */}
-          {tags.length > 0 && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
-                Current Tags ({tags.length})
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {tags.map((tag, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800"
+        <Tags className="max-w-full">
+          <TagsTrigger>
+            {tags.map(tag => (
+              <TagsValue key={tag} onRemove={() => handleRemove(tag)}>
+                {tag}
+              </TagsValue>
+            ))}
+          </TagsTrigger>
+          <TagsContent>
+            <TagsInput onValueChange={setNewTag} placeholder="Search tag..." />
+            <TagsList>
+              <TagsEmpty>
+                {newTag.trim() && (
+                  <button
+                    className="mx-auto flex cursor-pointer items-center gap-2"
+                    onClick={handleCreateTag}
+                    type="button"
                   >
-                    <span>{tag}</span>
-                    <button
-                      onClick={() => onTagRemove?.(index)}
-                      className="ml-1 text-blue-600 hover:text-blue-800"
-                      type="button"
-                    >
-                      ×
-                    </button>
-                  </div>
+                    <PlusIcon className="text-muted-foreground" size={14} />
+                    Create new tag: {newTag}
+                  </button>
+                )}
+              </TagsEmpty>
+              <TagsGroup>
+                {tagOptions.map(tag => (
+                  <TagsItem key={tag.id} onSelect={handleSelect} value={tag.id}>
+                    {tag.label}
+                    {tags.includes(tag.id) && (
+                      <CheckIcon className="text-muted-foreground" size={14} />
+                    )}
+                  </TagsItem>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {tags.length === 0 && (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <p className="text-center text-sm text-gray-500">
-                No tags added yet. Add tags to help organize and filter this
-                piece.
-              </p>
-              {availableTags && availableTags.length > 0 && (
-                <p className="mt-2 text-center text-xs text-gray-400">
-                  Available tags from other pieces will appear as suggestions
-                  when you start typing.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+              </TagsGroup>
+            </TagsList>
+          </TagsContent>
+        </Tags>
       </div>
     );
   }
