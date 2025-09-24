@@ -75,6 +75,10 @@ export function BlockRuleConfigurator({
   >([]);
   const [numberValue, setNumberValue] = useState<string>('1');
   const [blockValue, setBlockValue] = useState<string>('');
+  // Separate state for "Then block" section
+  const [selectedBlockPieces, setSelectedBlockPieces] = useState<
+    Id<'piece_types'>[]
+  >([]);
 
   // Function to render appropriate children based on selection
   const renderConditionChildren = () => {
@@ -165,8 +169,8 @@ export function BlockRuleConfigurator({
           variant="bright"
         >
           <PieceSelectorButton
-            selectedPieces={selectedPiece}
-            onSelectionChange={setSelectedPiece}
+            selectedPieces={selectedBlockPieces}
+            onSelectionChange={setSelectedBlockPieces}
             allowMultiple={true}
             placeholder="Select pieces"
             title="Select Pieces"
