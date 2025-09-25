@@ -213,12 +213,12 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           {/* Filters */}
           <div className="space-y-4 border-gray-200 px-4 pt-4">
             {/* Filter Toggle Buttons */}
-            <div className="flex">
+            <div className="flex gap-2">
               {/* Search Button */}
               <Button
                 variant={activeFilter === 'search' ? 'dark' : 'link'}
                 onClick={toggleSearch}
-                className="flex items-center"
+                className="flex !aspect-auto min-w-[44px] items-center gap-2 px-3 py-2"
               >
                 <Icon name="search" alt="Search" />
               </Button>
@@ -227,7 +227,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               <Button
                 variant={activeFilter === 'tags' ? 'dark' : 'link'}
                 onClick={toggleTags}
-                className="flex items-center"
+                className="flex !aspect-auto min-w-[44px] items-center gap-2 px-3 py-2"
               >
                 <Icon name="tag" alt="Tags" />
               </Button>

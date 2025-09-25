@@ -26,12 +26,12 @@ interface IconProps {
   alt?: string;
 }
 
-const Icon: React.FC<IconProps> = ({ name, className = 'h-5 w-5', alt }) => {
+const Icon: React.FC<IconProps> = ({ name, className = 'h-6 w-6', alt }) => {
   return (
     <img
       src={`/assets/${name}.png`}
       alt={alt || name}
-      className={className + 'aspect-square'}
+      className={`${className} aspect-square object-contain`}
     />
   );
 };
