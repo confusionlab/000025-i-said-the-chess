@@ -46,6 +46,9 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   const [userFilterObjects, setUserFilterObjects] = useState<boolean | null>(
     null
   ); // User's object filter
+  const [activeFilter, setActiveFilter] = useState<'none' | 'search' | 'tags'>(
+    'none'
+  );
 
   const pieces = useQuery(api.pieces.list);
 
@@ -143,6 +146,27 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     setSelectedTags([]);
     setUserFilterKings(null);
     setUserFilterObjects(null);
+    setActiveFilter('none');
+  };
+
+  const toggleSearch = () => {
+    if (activeFilter === 'search') {
+      setActiveFilter('none');
+      setSearchTerm('');
+    } else {
+      setActiveFilter('search');
+      setSelectedTags([]); // Clear tags when switching to search
+    }
+  };
+
+  const toggleTags = () => {
+    if (activeFilter === 'tags') {
+      setActiveFilter('none');
+      setSelectedTags([]);
+    } else {
+      setActiveFilter('tags');
+      setSearchTerm(''); // Clear search when switching to tags
+    }
   };
 
   const handlePieceToggle = (pieceId: Id<'piece_types'>) => {
@@ -210,118 +234,76 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* Filters */}
           <div className="space-y-4 border-b border-gray-200 p-4">
-            {/* Search */}
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                placeholder="Search pieces..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
-              {(searchTerm ||
-                selectedTags.length > 0 ||
-                userFilterKings !== null ||
-                userFilterObjects !== null) && (
-                <Button variant="outline" onClick={clearFilters} size="sm">
-                  Clear
-                </Button>
-              )}
+            {/* Filter Toggle Buttons */}
+            <div className="flex">
+              {/* Search Button */}
+              <Button
+                variant={activeFilter === 'search' ? 'dark' : 'link'}
+                onClick={toggleSearch}
+                className="flex items-center"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </Button>
+
+              {/* Tags Button */}
+              <Button
+                variant={activeFilter === 'tags' ? 'dark' : 'link'}
+                onClick={toggleTags}
+                className="flex items-center"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                  />
+                </svg>
+              </Button>
             </div>
 
-            {/* Type Filters */}
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Filter by type:
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {/* King filter - only show if not restricted by givenFilter */}
-                  {givenFilter?.kings === null && (
-                    <>
-                      <button
-                        onClick={() =>
-                          setUserFilterKings(
-                            userFilterKings === true ? null : true
-                          )
-                        }
-                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                          userFilterKings === true
-                            ? 'bg-purple-500 text-white'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        }`}
-                      >
-                        Kings Only
-                      </button>
-                      <button
-                        onClick={() =>
-                          setUserFilterKings(
-                            userFilterKings === false ? null : false
-                          )
-                        }
-                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                          userFilterKings === false
-                            ? 'bg-purple-500 text-white'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        }`}
-                      >
-                        Non-Kings Only
-                      </button>
-                    </>
-                  )}
-
-                  {/* Object filter - only show if not restricted by givenFilter */}
-                  {givenFilter?.objects === null && (
-                    <>
-                      <button
-                        onClick={() =>
-                          setUserFilterObjects(
-                            userFilterObjects === true ? null : true
-                          )
-                        }
-                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                          userFilterObjects === true
-                            ? 'bg-orange-500 text-white'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        }`}
-                      >
-                        Objects Only
-                      </button>
-                      <button
-                        onClick={() =>
-                          setUserFilterObjects(
-                            userFilterObjects === false ? null : false
-                          )
-                        }
-                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                          userFilterObjects === false
-                            ? 'bg-orange-500 text-white'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        }`}
-                      >
-                        Non-Objects Only
-                      </button>
-                    </>
-                  )}
-                </div>
+            {/* Search Input - only show when search is active */}
+            {activeFilter === 'search' && (
+              <div>
+                <Input
+                  type="text"
+                  placeholder="Search pieces..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="bg-paper-grey text-md w-full border-none text-black outline-none"
+                />
               </div>
-            </div>
+            )}
 
-            {/* Tags */}
-            {allTags.length > 0 && (
+            {/* Tags Filter - only show when tags is active */}
+            {activeFilter === 'tags' && allTags.length > 0 && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Filter by tags:
-                </label>
                 <div className="flex flex-wrap gap-2">
                   {allTags.map(tag => (
                     <button
                       key={tag}
                       onClick={() => handleTagToggle(tag)}
-                      className={`rounded-full px-2 py-1 text-xs transition-colors ${
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
                         selectedTags.includes(tag)
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                          ? 'bg-paper-dark text-white'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
                       }`}
                     >
                       {tag}
@@ -330,6 +312,79 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Type Filters - always visible */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {/* King filter - only show if not restricted by givenFilter */}
+                {givenFilter?.kings === null && (
+                  <>
+                    <button
+                      onClick={() =>
+                        setUserFilterKings(
+                          userFilterKings === true ? null : true
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                        userFilterKings === true
+                          ? 'bg-paper-dark text-white'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      Kings Only
+                    </button>
+                    <button
+                      onClick={() =>
+                        setUserFilterKings(
+                          userFilterKings === false ? null : false
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                        userFilterKings === false
+                          ? 'bg-paper-dark text-white'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      Non-Kings Only
+                    </button>
+                  </>
+                )}
+
+                {/* Object filter - only show if not restricted by givenFilter */}
+                {givenFilter?.objects === null && (
+                  <>
+                    <button
+                      onClick={() =>
+                        setUserFilterObjects(
+                          userFilterObjects === true ? null : true
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                        userFilterObjects === true
+                          ? 'bg-paper-dark text-white'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      Objects Only
+                    </button>
+                    <button
+                      onClick={() =>
+                        setUserFilterObjects(
+                          userFilterObjects === false ? null : false
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                        userFilterObjects === false
+                          ? 'bg-paper-dark text-white'
+                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      Non-Objects Only
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Controls */}
@@ -389,16 +444,21 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           {/* Pieces Grid */}
           <div className="flex-1 overflow-y-auto p-6">
             {filteredPieces && filteredPieces.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              <div
+                className="grid justify-items-center gap-4"
+                style={{
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(144px, 1fr))',
+                }}
+              >
                 {filteredPieces.map(piece => {
                   const isSelected = selectedPieces.includes(piece._id);
                   return (
                     <div
                       key={piece._id}
-                      className={`relative flex h-48 cursor-pointer flex-col rounded-lg border-2 p-4 transition-all duration-200 ${
+                      className={`relative flex h-48 w-full cursor-pointer flex-col rounded-lg border-2 p-4 transition-all duration-200 ${
                         isSelected
                           ? 'border-stone-500 bg-stone-50'
-                          : 'border-gray-200'
+                          : 'border-gray-200 bg-white'
                       }`}
                       onClick={() => handlePieceToggle(piece._id)}
                     >
@@ -433,19 +493,19 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                         </div>
 
                         {/* Piece name */}
-                        <h4 className="mb-2 text-sm font-medium text-gray-900">
+                        <h4 className="text-md mb-2 font-medium text-gray-900">
                           {piece.name}
                         </h4>
 
                         {/* Piece type indicator */}
-                        <div className="flex flex-wrap items-center justify-center gap-1 text-xs text-gray-500">
+                        <div className="flex flex-wrap items-center justify-center gap-1">
                           {piece.is_king && (
-                            <span className="rounded bg-purple-100 px-2 py-1 text-purple-700">
+                            <span className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700">
                               King
                             </span>
                           )}
                           {piece.can_promote && (
-                            <span className="rounded bg-blue-100 px-2 py-1 text-blue-700">
+                            <span className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700">
                               Promotable
                             </span>
                           )}
@@ -453,13 +513,13 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                             piece.tags.slice(0, 2).map((tag, index) => (
                               <span
                                 key={index}
-                                className="rounded bg-green-100 px-2 py-1 text-green-700"
+                                className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700"
                               >
                                 {tag}
                               </span>
                             ))}
                           {piece.tags && piece.tags.length > 2 && (
-                            <span className="rounded bg-gray-100 px-2 py-1 text-gray-600">
+                            <span className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700">
                               +{piece.tags.length - 2}
                             </span>
                           )}
@@ -471,35 +531,33 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               </div>
             ) : (
               <div className="py-12 text-center">
-                <div className="mb-4 text-gray-400">
-                  <svg
-                    className="mx-auto h-16 w-16"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1}
-                      d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                    />
-                  </svg>
+                <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
+                  <span className="text-4xl">♟️</span>
                 </div>
                 <h3 className="mb-2 text-lg font-medium text-gray-900">
                   {pieces && pieces.length > 0
                     ? 'No pieces match your filters'
                     : 'No Pieces Available'}
                 </h3>
-                <p className="mb-4 text-gray-500">
+                <p className="mb-6 text-gray-600">
                   {pieces && pieces.length > 0
                     ? 'Try adjusting your search term or selected tags'
                     : 'Create some pieces first to set up promotion options.'}
                 </p>
-                {pieces && pieces.length > 0 && (
-                  <Button onClick={clearFilters} variant="outline">
+                {pieces && pieces.length > 0 ? (
+                  <button
+                    onClick={clearFilters}
+                    className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
+                  >
                     Clear Filters
-                  </Button>
+                  </button>
+                ) : (
+                  <button
+                    onClick={onClose}
+                    className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
+                  >
+                    Close
+                  </button>
                 )}
               </div>
             )}

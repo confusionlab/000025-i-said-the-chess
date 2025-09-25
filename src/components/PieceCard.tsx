@@ -51,12 +51,12 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
 
       {/* Piece Info */}
       <div className="mt-2 flex w-full flex-col items-center justify-center gap-1">
-        <h3 className="w-full truncate text-center text-lg font-medium text-gray-900">
+        <h3 className="text-md w-full truncate text-center font-medium text-gray-900">
           {piece.name}
         </h3>
         <div className="flex flex-wrap justify-center gap-1">
           {piece.is_king && (
-            <span className="bg-paper-grey text-foreground rounded-full px-2 py-0.5 text-xs">
+            <span className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700">
               King
             </span>
           )}
@@ -64,13 +64,13 @@ const PieceCard: React.FC<PieceCardProps> = ({ piece, onView }) => {
             piece.tags.slice(0, 2).map((tag, index) => (
               <span
                 key={index}
-                className="bg-paper-grey text-foreground rounded-full px-2 py-0.5 text-xs"
+                className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700"
               >
                 {tag}
               </span>
             ))}
           {piece.tags && piece.tags.length > 2 && (
-            <span className="text-foreground px-2 py-0.5 text-xs">
+            <span className="bg-paper-grey rounded-full px-3 py-1 text-xs text-gray-700">
               +{piece.tags.length - 2}
             </span>
           )}
