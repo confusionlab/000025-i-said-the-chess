@@ -149,11 +149,10 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
           </button>
         }
         rightButton={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center">
             <Button
               onClick={onDuplicate}
               variant="link"
-              className="text-blue-600 hover:text-blue-700"
               title="Duplicate piece"
             >
               <svg
@@ -170,12 +169,7 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
                 />
               </svg>
             </Button>
-            <Button
-              onClick={onDelete}
-              variant="link"
-              className="text-red-600 hover:text-red-700"
-              title="Delete piece"
-            >
+            <Button onClick={onDelete} variant="link" title="Delete piece">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -190,8 +184,25 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
                 />
               </svg>
             </Button>
-            <Button onClick={onEdit} variant="link">
-              Edit Piece
+            <Button
+              onClick={onEdit}
+              variant="link"
+              className="text-gray-600 hover:text-gray-700"
+              title="Edit piece"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                />
+              </svg>
             </Button>
           </div>
         }

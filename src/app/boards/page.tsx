@@ -71,7 +71,7 @@ export default function BoardsPage() {
   return (
     <Library
       title="Boards Library"
-      actionLabel="Create New Board"
+      actionLabel="Create New"
       type="boards"
       items={boards}
       onViewItem={handleViewBoard}
