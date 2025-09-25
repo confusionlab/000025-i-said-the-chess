@@ -212,7 +212,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       <div className="flex flex-1 items-center justify-center px-4 py-8">
         <div className="grid w-full max-w-7xl grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Left Side - Board Configuration and Renderer */}
-          <div className="flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center">
             {/* Board Configuration */}
             <Card className="w-full">
               <CardContent className="space-y-4 pt-6">
