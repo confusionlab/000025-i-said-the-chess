@@ -189,7 +189,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   }, []);
 
   return (
-    <div className={className}>
+    <div className={`flex h-screen flex-col overflow-hidden ${className}`}>
       <NavHeader
         leftButton={
           <Button onClick={onCancel} variant="link">
@@ -209,46 +209,36 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       </div>
 
       {/* Board Builder - Full Screen */}
-      <div className="flex flex-1 items-center justify-center px-4 py-8">
-        <div className="grid w-full max-w-7xl grid-cols-1 gap-8 lg:grid-cols-2">
+      <div className="flex h-full min-h-0 w-full items-start justify-center px-4 py-8">
+        <div className="flex h-full min-h-0 w-full gap-8">
           {/* Left Side - Board Configuration and Renderer */}
-          <div className="flex flex-col items-center">
+          <div className="flex h-full w-full flex-1 flex-col items-center">
             {/* Board Configuration */}
-            <Card className="w-full">
-              <CardContent className="space-y-4 pt-6">
-                <BoardSizeDisplay
-                  size={boardSize}
-                  onChange={setBoardSize}
-                  isEditing={true}
-                />
 
-                <ValidationErrorsDisplay errors={validationErrors} />
-              </CardContent>
-            </Card>
+            <BoardSizeDisplay
+              size={boardSize}
+              onChange={setBoardSize}
+              isEditing={true}
+            />
 
-            {/* Board Renderer */}
-            <Card className="w-full">
-              <CardContent className="pt-6">
-                <BoardRendererDisplay
-                  boardSize={boardSize}
-                  layout={layout}
-                  isEditing={true}
-                  squareSize={48}
-                  highlightedSquares={highlightedSquares}
-                  onSquareClick={handleSquareClick}
-                  enableAnimations={false}
-                />
-              </CardContent>
-            </Card>
+            <ValidationErrorsDisplay errors={validationErrors} />
+            <BoardRendererDisplay
+              boardSize={boardSize}
+              layout={layout}
+              isEditing={true}
+              highlightedSquares={highlightedSquares}
+              onSquareClick={handleSquareClick}
+              enableAnimations={false}
+            />
           </div>
 
           {/* Right Side - Pieces Library */}
-          <div className="flex flex-col">
-            <Card className="h-fit w-full">
-              <CardHeader>
+          <div className="flex h-full min-h-0 w-80 flex-col">
+            <Card className="flex h-full w-full flex-col">
+              <CardHeader className="flex-shrink-0">
                 <CardTitle>Pieces Library</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-h-0 flex-1 overflow-y-auto">
                 {!availablePieces || availablePieces.length === 0 ? (
                   <div className="py-8 text-center">
                     <div className="text-muted-foreground">
