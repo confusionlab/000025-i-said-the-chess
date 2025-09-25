@@ -29,7 +29,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
     >
       {isObjectPiece ? (
         // For object pieces, show only neutral color
-        <div className="flex-1">
+        <div className="h-48 w-48 flex-1">
           <PieceImage
             pieceTypeId={pieceTypeId}
             color="neutral"
@@ -40,7 +40,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
       ) : (
         // For regular pieces, show both white and black
         <>
-          <div className="flex-1">
+          <div className="h-48 w-48 flex-1">
             <PieceImage
               pieceTypeId={pieceTypeId}
               color="white"
@@ -48,7 +48,7 @@ const PieceImagesDisplay: React.FC<PieceImagesDisplayProps> = ({
               isKing={isKing}
             />
           </div>
-          <div className="flex-1">
+          <div className="h-48 w-48 flex-1">
             <PieceImage
               pieceTypeId={pieceTypeId}
               color="black"
