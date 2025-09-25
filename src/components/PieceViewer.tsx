@@ -10,6 +10,7 @@ import PieceImagesDisplay from './shared/PieceImagesDisplay';
 import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
+import Icon from './Icon';
 
 interface MovementPattern {
   pattern: number[][];
@@ -133,19 +134,7 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
             className="rounded-lg p-2 transition-colors"
             title="Back to pieces library"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+            <Icon name="back" alt="Back" />
           </button>
         }
         rightButton={
@@ -155,34 +144,10 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
               variant="link"
               title="Duplicate piece"
             >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                />
-              </svg>
+              <Icon name="duplicate" alt="Duplicate" />
             </Button>
             <Button onClick={onDelete} variant="link" title="Delete piece">
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                />
-              </svg>
+              <Icon name="trash" alt="Delete" />
             </Button>
             <Button
               onClick={onEdit}
@@ -190,19 +155,7 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
               className="text-gray-600 hover:text-gray-700"
               title="Edit piece"
             >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                />
-              </svg>
+              <Icon name="edit" alt="Edit" />
             </Button>
           </div>
         }
