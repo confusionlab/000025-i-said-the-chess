@@ -175,14 +175,14 @@ export function EffectConfigurator({
   const setSelectedThenPiece =
     onThenPieceChange ?? setInternalSelectedThenPiece;
 
-  // Clear then piece selection when action type changes
+  // Force reset selection when action type changes
   const prevThenValueRef = useRef(thenValue);
   useEffect(() => {
     if (prevThenValueRef.current !== thenValue) {
       setSelectedThenPiece([]);
       prevThenValueRef.current = thenValue;
     }
-  }, [thenValue]);
+  }, [thenValue, setSelectedThenPiece]);
 
   // Function to render appropriate children based on when selection
   const renderWhenChildren = () => {
@@ -197,7 +197,7 @@ export function EffectConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose which pieces trigger this effect."
-            filterByObjects={false}
+            givenFilter={{ objects: false }}
           />
         );
       case 'OnMove':
@@ -222,7 +222,7 @@ export function EffectConfigurator({
             placeholder="Select piece"
             title="Select Piece"
             description="Choose a single piece for this condition."
-            filterByObjects={true}
+            givenFilter={{ objects: true }}
           />
         );
 
@@ -244,7 +244,7 @@ export function EffectConfigurator({
               placeholder="Select piece"
               title="Select Piece"
               description="Choose a single piece for this condition."
-              filterByObjects={true}
+              givenFilter={{ objects: true }}
             />
           </>
         );
@@ -259,7 +259,7 @@ export function EffectConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose multiple pieces for this condition."
-            filterByObjects={true}
+            givenFilter={{ objects: true }}
           />
         );
 
@@ -280,8 +280,7 @@ export function EffectConfigurator({
             placeholder="Select piece"
             title="Select Piece"
             description="Choose which piece type to transform into."
-            filterByObjects={false}
-            filterByKings={false}
+            givenFilter={{ objects: false, kings: false }}
           />
         );
       case 'AddCarriedObject':
@@ -294,7 +293,7 @@ export function EffectConfigurator({
             placeholder="Select piece"
             title="Select Piece"
             description="Choose which object to add/remove."
-            filterByObjects={true}
+            givenFilter={{ objects: true }}
           />
         );
       case 'SendMessage':

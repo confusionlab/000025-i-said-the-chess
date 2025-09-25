@@ -27,9 +27,11 @@ interface PieceSelectorButtonProps {
   title?: string;
   description?: string;
   disabled?: boolean;
-  // Filter options
-  filterByKings?: boolean | null; // null = show all, true = kings only, false = non-kings only
-  filterByObjects?: boolean | null; // null = show all, true = objects only, false = non-objects only
+  // Given filter (non-overridable by user)
+  givenFilter?: {
+    kings?: boolean | null; // null = no restriction, true = kings only, false = non-kings only
+    objects?: boolean | null; // null = no restriction, true = objects only, false = non-objects only
+  };
   disableBulkSelections?: boolean; // If true, only allow specific piece selections
   selectionType?:
     | 'all'
@@ -49,8 +51,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   title = 'Select Pieces',
   description = 'Choose pieces for this configuration',
   disabled = false,
-  filterByKings = null,
-  filterByObjects = null,
+  givenFilter,
   disableBulkSelections = false,
   selectionType,
 }) => {
@@ -296,8 +297,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         onSelectionChange={handleSelectionChange}
         title={title}
         description={description}
-        initialShowKings={filterByKings}
-        initialShowObjects={filterByObjects}
+        givenFilter={givenFilter}
         disableBulkSelections={disableBulkSelections}
         selectionType={selectionType}
       />

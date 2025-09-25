@@ -523,6 +523,11 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
             pieces || []
           )}
           pieceMetadata={createPieceMetadataMap(gameCoreState)}
+          squareToIsKing={createSquareToIsKingMap(
+            gameBoard,
+            gameCoreState.position,
+            pieces || []
+          )}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           onSquareClick={handleSquareClick}
@@ -646,6 +651,42 @@ function createSquareToPieceTypeMap(
         const [, id] = cell.split(':');
         if (id) {
           map.set(square, id as Id<'piece_types'>);
+        }
+      }
+    }
+  }
+
+  return map;
+}
+
+// Helper function to create square-to-is-king mapping
+function createSquareToIsKingMap(
+  _board: any,
+  position: any,
+  pieces: any[]
+): Map<string, boolean> {
+  const map = new Map<string, boolean>();
+
+  // Create a lookup map for piece types by ID
+  const pieceTypeMap = new Map<string, any>();
+  pieces.forEach((piece: any) => {
+    const id = piece._id || piece.id;
+    if (id) {
+      pieceTypeMap.set(id, piece);
+    }
+  });
+
+  // Iterate through the board and check if each piece is a king
+  for (let row = 0; row < position.board.length; row++) {
+    for (let col = 0; col < position.board[row].length; col++) {
+      const cell = position.board[row][col] as string | null;
+      if (cell && typeof cell === 'string' && cell.includes(':')) {
+        const square = coordsToSquare(row, col);
+        const [, pieceTypeId] = cell.split(':');
+        if (pieceTypeId) {
+          const pieceType = pieceTypeMap.get(pieceTypeId as string);
+          const isKing = pieceType?.is_king || pieceType?.isKing || false;
+          map.set(square, isKing);
         }
       }
     }

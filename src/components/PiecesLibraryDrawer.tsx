@@ -16,9 +16,11 @@ interface PiecesLibraryDrawerProps {
   onSelectionChange: (pieceIds: Id<'piece_types'>[]) => void;
   title?: string;
   description?: string;
-  // Initial filter values
-  initialShowKings?: boolean | null;
-  initialShowObjects?: boolean | null;
+  // Given filter (non-overridable by user)
+  givenFilter?: {
+    kings?: boolean | null; // null = no restriction, true = kings only, false = non-kings only
+    objects?: boolean | null; // null = no restriction, true = objects only, false = non-objects only
+  };
   disableBulkSelections?: boolean;
   selectionType?:
     | 'all'
@@ -34,17 +36,17 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   onSelectionChange,
   title = 'Select Promotion Pieces',
   description = 'Choose which pieces this piece can promote to when reaching the opposite side of the board.',
-  initialShowKings = null,
-  initialShowObjects = null,
+  givenFilter,
   disableBulkSelections = false,
   selectionType,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [showKings, setShowKings] = useState<boolean | null>(initialShowKings); // null = show all, true = kings only, false = non-kings only
-  const [showObjects, setShowObjects] = useState<boolean | null>(
-    initialShowObjects
-  ); // null = show all, true = objects only, false = non-objects only
+  const [userFilterKings, setUserFilterKings] = useState<boolean | null>(null); // User's king filter
+  const [userFilterObjects, setUserFilterObjects] = useState<boolean | null>(
+    null
+  ); // User's object filter
+
   const pieces = useQuery(api.pieces.list);
 
   // Handle initial bulk selection when drawer opens
@@ -105,21 +107,30 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
         selectedTags.length === 0 ||
         (piece.tags && selectedTags.some(tag => piece.tags?.includes(tag)));
 
-      // King filter
+      // Combined king filter (givenFilter + userFilter)
+      const effectiveKingFilter = givenFilter?.kings ?? userFilterKings;
       const matchesKing =
-        showKings === null ||
-        (showKings === true && piece.is_king) ||
-        (showKings === false && !piece.is_king);
+        effectiveKingFilter === null ||
+        (effectiveKingFilter === true && piece.is_king) ||
+        (effectiveKingFilter === false && !piece.is_king);
 
-      // Object filter
+      // Combined object filter (givenFilter + userFilter)
+      const effectiveObjectFilter = givenFilter?.objects ?? userFilterObjects;
       const matchesObject =
-        showObjects === null ||
-        (showObjects === true && piece.is_object_piece) ||
-        (showObjects === false && !piece.is_object_piece);
+        effectiveObjectFilter === null ||
+        (effectiveObjectFilter === true && piece.is_object_piece) ||
+        (effectiveObjectFilter === false && !piece.is_object_piece);
 
       return matchesSearch && matchesTags && matchesKing && matchesObject;
     });
-  }, [pieces, searchTerm, selectedTags, showKings, showObjects]);
+  }, [
+    pieces,
+    searchTerm,
+    selectedTags,
+    givenFilter,
+    userFilterKings,
+    userFilterObjects,
+  ]);
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags(prev =>
@@ -130,8 +141,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedTags([]);
-    setShowKings(null);
-    setShowObjects(null);
+    setUserFilterKings(null);
+    setUserFilterObjects(null);
   };
 
   const handlePieceToggle = (pieceId: Id<'piece_types'>) => {
@@ -210,8 +221,8 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
               />
               {(searchTerm ||
                 selectedTags.length > 0 ||
-                showKings !== null ||
-                showObjects !== null) && (
+                userFilterKings !== null ||
+                userFilterObjects !== null) && (
                 <Button variant="outline" onClick={clearFilters} size="sm">
                   Clear
                 </Button>
@@ -225,57 +236,73 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                   Filter by type:
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {/* King filter */}
-                  <button
-                    onClick={() =>
-                      setShowKings(showKings === true ? null : true)
-                    }
-                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                      showKings === true
-                        ? 'bg-purple-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    Kings Only
-                  </button>
-                  <button
-                    onClick={() =>
-                      setShowKings(showKings === false ? null : false)
-                    }
-                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                      showKings === false
-                        ? 'bg-purple-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    Non-Kings Only
-                  </button>
+                  {/* King filter - only show if not restricted by givenFilter */}
+                  {givenFilter?.kings === null && (
+                    <>
+                      <button
+                        onClick={() =>
+                          setUserFilterKings(
+                            userFilterKings === true ? null : true
+                          )
+                        }
+                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                          userFilterKings === true
+                            ? 'bg-purple-500 text-white'
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        Kings Only
+                      </button>
+                      <button
+                        onClick={() =>
+                          setUserFilterKings(
+                            userFilterKings === false ? null : false
+                          )
+                        }
+                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                          userFilterKings === false
+                            ? 'bg-purple-500 text-white'
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        Non-Kings Only
+                      </button>
+                    </>
+                  )}
 
-                  {/* Object filter */}
-                  <button
-                    onClick={() =>
-                      setShowObjects(showObjects === true ? null : true)
-                    }
-                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                      showObjects === true
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    Objects Only
-                  </button>
-                  <button
-                    onClick={() =>
-                      setShowObjects(showObjects === false ? null : false)
-                    }
-                    className={`rounded-full px-3 py-1 text-xs transition-colors ${
-                      showObjects === false
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
-                  >
-                    Non-Objects Only
-                  </button>
+                  {/* Object filter - only show if not restricted by givenFilter */}
+                  {givenFilter?.objects === null && (
+                    <>
+                      <button
+                        onClick={() =>
+                          setUserFilterObjects(
+                            userFilterObjects === true ? null : true
+                          )
+                        }
+                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                          userFilterObjects === true
+                            ? 'bg-orange-500 text-white'
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        Objects Only
+                      </button>
+                      <button
+                        onClick={() =>
+                          setUserFilterObjects(
+                            userFilterObjects === false ? null : false
+                          )
+                        }
+                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
+                          userFilterObjects === false
+                            ? 'bg-orange-500 text-white'
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        Non-Objects Only
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
