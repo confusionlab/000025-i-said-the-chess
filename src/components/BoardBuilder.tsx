@@ -215,10 +215,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
           <div className="flex flex-col items-center gap-6">
             {/* Board Configuration */}
             <Card className="w-full">
-              <CardHeader>
-                <CardTitle>Board Configuration</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-6">
                 <BoardSizeDisplay
                   size={boardSize}
                   onChange={setBoardSize}
@@ -231,10 +228,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
 
             {/* Board Renderer */}
             <Card className="w-full">
-              <CardHeader>
-                <CardTitle>Board Layout</CardTitle>
-              </CardHeader>
-              <CardContent>
+              <CardContent className="pt-6">
                 <BoardRendererDisplay
                   boardSize={boardSize}
                   layout={layout}

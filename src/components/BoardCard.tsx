@@ -51,7 +51,7 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onView }) => {
   return (
     <div onClick={onView} className="group h-60 w-48 cursor-pointer p-4">
       {/* Board Visual */}
-      <div className="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-50 transition-colors">
+      <div className="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg transition-colors">
         <div className="origin-center scale-[0.3]">
           <BoardRenderer
             boardSize={board.size}

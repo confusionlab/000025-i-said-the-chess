@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
+import { Button } from '../ui/button';
+import Icon from '../Icon';
 
 interface BoardSize {
   rows: number;
@@ -23,47 +23,78 @@ const BoardSizeDisplay: React.FC<BoardSizeDisplayProps> = ({
   className = '',
 }) => {
   if (isEditing && onChange) {
+    const handleRowsChange = (delta: number) => {
+      const newRows = Math.max(4, Math.min(12, size.rows + delta));
+      onChange({ ...size, rows: newRows });
+    };
+
+    const handleColsChange = (delta: number) => {
+      const newCols = Math.max(4, Math.min(12, size.cols + delta));
+      onChange({ ...size, cols: newCols });
+    };
+
     return (
       <div className={`space-y-4 ${className}`}>
-        <Label>Board Size</Label>
-        <div className="mt-2 grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="rows" className="text-muted-foreground text-xs">
-              Rows
-            </Label>
-            <Input
-              id="rows"
-              type="number"
-              min="4"
-              max="12"
-              value={size.rows}
-              onChange={e =>
-                onChange({
-                  ...size,
-                  rows: parseInt(e.target.value) || 8,
-                })
-              }
-              className="mt-1"
-            />
+        <div className="flex items-center justify-center gap-4">
+          {/* Rows */}
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleRowsChange(1)}
+              className="h-6 w-6 p-0"
+              disabled={size.rows >= 12}
+            >
+              <Icon name="arrow-up" className="h-4 w-4" alt="Increase rows" />
+            </Button>
+            <div className="text-lg font-medium">{size.rows}</div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleRowsChange(-1)}
+              className="h-6 w-6 p-0"
+              disabled={size.rows <= 4}
+            >
+              <Icon
+                name="arrow-up"
+                className="h-4 w-4 rotate-180"
+                alt="Decrease rows"
+              />
+            </Button>
           </div>
-          <div>
-            <Label htmlFor="cols" className="text-muted-foreground text-xs">
-              Columns
-            </Label>
-            <Input
-              id="cols"
-              type="number"
-              min="4"
-              max="12"
-              value={size.cols}
-              onChange={e =>
-                onChange({
-                  ...size,
-                  cols: parseInt(e.target.value) || 8,
-                })
-              }
-              className="mt-1"
-            />
+
+          {/* "by" text */}
+          <div className="text-lg font-medium text-gray-500">by</div>
+
+          {/* Columns */}
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleColsChange(1)}
+              className="h-6 w-6 p-0"
+              disabled={size.cols >= 12}
+            >
+              <Icon
+                name="arrow-up"
+                className="h-4 w-4"
+                alt="Increase columns"
+              />
+            </Button>
+            <div className="text-lg font-medium">{size.cols}</div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleColsChange(-1)}
+              className="h-6 w-6 p-0"
+              disabled={size.cols <= 4}
+            >
+              <Icon
+                name="arrow-up"
+                className="h-4 w-4 rotate-180"
+                alt="Decrease columns"
+              />
+            </Button>
           </div>
         </div>
       </div>

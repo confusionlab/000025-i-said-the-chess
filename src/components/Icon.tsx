@@ -2,9 +2,9 @@
 
 import React from 'react';
 
-export type IconName =
+export type IconName = 
   | 'trash'
-  | 'duplicate'
+  | 'duplicate' 
   | 'edit'
   | 'search'
   | 'tag'
@@ -18,7 +18,9 @@ export type IconName =
   | 'checkbox-uncheck'
   | 'horizontal-line'
   | 'boards'
-  | 'pieces';
+  | 'pieces'
+  | 'arrow-up'
+  | 'arrow-down';
 
 interface IconProps {
   name: IconName;
