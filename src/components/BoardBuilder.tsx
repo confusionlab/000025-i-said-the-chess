@@ -1,15 +1,23 @@
 'use client';
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+} from 'react';
 import { Id } from '@/convex/_generated/dataModel';
 import { NavHeader } from './NavHeader';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 import BoardNameDisplay from './shared/BoardNameDisplay';
 import BoardSizeDisplay from './shared/BoardSizeDisplay';
 import BoardRendererDisplay from './shared/BoardRendererDisplay';
 import PiecesLibraryDisplay from './shared/PiecesLibraryDisplay';
 import ValidationErrorsDisplay from './shared/ValidationErrorsDisplay';
+import Icon from './Icon';
 
 interface BoardLayout {
   square: string;
@@ -62,6 +70,13 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     pieceTypeId: Id<'piece_types'>;
     color: 'white' | 'black' | 'neutral';
   } | null>(null);
+
+  // Filter state for pieces library
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [activeFilter, setActiveFilter] = useState<'none' | 'search' | 'tags'>(
+    'none'
+  );
 
   // Use refs to maintain state across re-renders
   const draggedPieceRef = useRef<{
@@ -181,6 +196,111 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
     }
   }, [name, boardSize, layout, onDataChange]);
 
+  // Get all unique tags from pieces
+  const allTags = useMemo(() => {
+    if (!availablePieces) return [];
+    const tags = new Set<string>();
+    availablePieces.forEach((piece: any) => {
+      if (piece.tags) {
+        piece.tags.forEach((tag: string) => tags.add(tag));
+      }
+    });
+    return Array.from(tags).sort();
+  }, [availablePieces]);
+
+  // Get special type filters (king, object, player)
+  const specialTypeFilters = useMemo(() => {
+    if (!availablePieces) return [];
+    const filters = [];
+
+    // Check if any pieces are kings
+    if (availablePieces.some((piece: any) => piece.is_king)) {
+      filters.push('king');
+    }
+
+    // Check if any pieces are object pieces
+    if (availablePieces.some((piece: any) => piece.is_object_piece)) {
+      filters.push('object');
+    }
+
+    // Check if any pieces are player pieces (not object pieces)
+    if (availablePieces.some((piece: any) => !piece.is_object_piece)) {
+      filters.push('player');
+    }
+
+    return filters;
+  }, [availablePieces]);
+
+  // Filter pieces based on search term and selected tags
+  const filteredPieces = useMemo(() => {
+    if (!availablePieces) return [];
+
+    return availablePieces.filter((piece: any) => {
+      // Search term filter
+      const matchesSearch =
+        searchTerm === '' ||
+        piece.name.toLowerCase().includes(searchTerm.toLowerCase());
+
+      // Separate regular tags from special type filters
+      const regularTags = selectedTags.filter(
+        tag => tag !== 'king' && tag !== 'object' && tag !== 'player'
+      );
+      const specialTypes = selectedTags.filter(
+        tag => tag === 'king' || tag === 'object' || tag === 'player'
+      );
+
+      // Regular tag filter
+      const matchesRegularTags =
+        regularTags.length === 0 ||
+        (piece.tags && regularTags.some(tag => piece.tags?.includes(tag)));
+
+      // Special type filter
+      const matchesSpecialTypes =
+        specialTypes.length === 0 ||
+        specialTypes.some(tag => {
+          if (tag === 'king') return piece.is_king;
+          if (tag === 'object') return piece.is_object_piece;
+          if (tag === 'player') return !piece.is_object_piece;
+          return false;
+        });
+
+      return matchesSearch && matchesRegularTags && matchesSpecialTypes;
+    });
+  }, [availablePieces, searchTerm, selectedTags]);
+
+  // Filter helper functions
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags(prev =>
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedTags([]);
+    setActiveFilter('none');
+  };
+
+  const toggleSearch = () => {
+    if (activeFilter === 'search') {
+      setActiveFilter('none');
+      setSearchTerm('');
+    } else {
+      setActiveFilter('search');
+      setSelectedTags([]); // Clear tags when switching to search
+    }
+  };
+
+  const toggleTags = () => {
+    if (activeFilter === 'tags') {
+      setActiveFilter('none');
+      setSelectedTags([]);
+    } else {
+      setActiveFilter('tags');
+      setSearchTerm(''); // Clear search when switching to tags
+    }
+  };
+
   // Get highlighted squares for visual feedback
   const highlightedSquares = React.useMemo(() => {
     const squares: string[] = [];
@@ -246,6 +366,79 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
             <Card className="flex h-full w-full flex-col">
               <CardHeader className="flex-shrink-0">
                 <CardTitle>Pieces Library</CardTitle>
+                {/* Filter Controls */}
+                <div className="space-y-4">
+                  {/* Filter Toggle Buttons */}
+                  <div className="flex gap-2">
+                    {/* Search Button */}
+                    <Button
+                      variant={activeFilter === 'search' ? 'dark' : 'link'}
+                      onClick={toggleSearch}
+                      className="flex !aspect-auto min-w-[44px] items-center gap-2 px-3 py-2"
+                    >
+                      <Icon name="search" alt="Search" />
+                    </Button>
+
+                    {/* Tags Button */}
+                    <Button
+                      variant={activeFilter === 'tags' ? 'dark' : 'link'}
+                      onClick={toggleTags}
+                      className="flex !aspect-auto min-w-[44px] items-center gap-2 px-3 py-2"
+                    >
+                      <Icon name="tag" alt="Tags" />
+                    </Button>
+                  </div>
+
+                  {/* Search Input - only show when search is active */}
+                  {activeFilter === 'search' && (
+                    <div>
+                      <Input
+                        type="text"
+                        placeholder="Search pieces..."
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className="bg-paper-grey text-md w-full border-none text-black outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Tags Filter - only show when tags is active */}
+                  {activeFilter === 'tags' &&
+                    (allTags.length > 0 || specialTypeFilters.length > 0) && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2">
+                          {/* Special type filters */}
+                          {specialTypeFilters.map(filter => (
+                            <button
+                              key={filter}
+                              onClick={() => handleTagToggle(filter)}
+                              className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                                selectedTags.includes(filter)
+                                  ? 'bg-paper-dark text-white'
+                                  : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                              }`}
+                            >
+                              {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                            </button>
+                          ))}
+                          {/* Regular tags */}
+                          {allTags.map(tag => (
+                            <button
+                              key={tag}
+                              onClick={() => handleTagToggle(tag)}
+                              className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                                selectedTags.includes(tag)
+                                  ? 'bg-paper-dark text-white'
+                                  : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                </div>
               </CardHeader>
               <CardContent className="min-h-0 flex-1 overflow-y-auto">
                 {!availablePieces || availablePieces.length === 0 ? (
@@ -255,11 +448,40 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <PiecesLibraryDisplay
-                    pieces={availablePieces}
-                    draggedPiece={draggedPiece}
-                    onPieceDragStart={handlePieceDragStart}
-                  />
+                  <div className="space-y-4">
+                    {/* Filtered Pieces Display */}
+                    {filteredPieces && filteredPieces.length > 0 ? (
+                      <PiecesLibraryDisplay
+                        pieces={filteredPieces}
+                        draggedPiece={draggedPiece}
+                        onPieceDragStart={handlePieceDragStart}
+                      />
+                    ) : (
+                      <div className="py-8 text-center">
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-lg bg-gray-100">
+                          <span className="text-2xl">♟️</span>
+                        </div>
+                        <h3 className="mb-2 text-sm font-medium text-gray-900">
+                          {availablePieces && availablePieces.length > 0
+                            ? 'No pieces match your filters'
+                            : 'No pieces available'}
+                        </h3>
+                        <p className="mb-4 text-xs text-gray-600">
+                          {availablePieces && availablePieces.length > 0
+                            ? 'Try adjusting your search term or selected tags'
+                            : 'No pieces are available'}
+                        </p>
+                        {availablePieces && availablePieces.length > 0 && (
+                          <button
+                            onClick={clearFilters}
+                            className="rounded-lg bg-stone-600 px-4 py-1 text-xs font-medium text-white transition-colors"
+                          >
+                            Clear Filters
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </CardContent>
             </Card>
