@@ -189,7 +189,9 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   }, []);
 
   return (
-    <div className={`flex h-screen flex-col overflow-hidden ${className}`}>
+    <div
+      className={`flex h-screen w-screen flex-col overflow-hidden ${className}`}
+    >
       <NavHeader
         leftButton={
           <Button onClick={onCancel} variant="link">
@@ -212,7 +214,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       <div className="flex min-h-0 w-full flex-1 items-start justify-center px-4 py-8">
         <div className="flex h-full min-h-0 w-full gap-8">
           {/* Left Side - Board Configuration and Renderer */}
-          <div className="flex h-full w-full flex-1 flex-col items-center">
+          <div className="flex h-full min-w-0 flex-1 flex-col items-center">
             {/* Board Configuration */}
             <div className="flex-shrink-0">
               <BoardSizeDisplay
@@ -227,7 +229,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
             </div>
 
             {/* Board Renderer - Takes remaining space */}
-            <div className="min-h-0 w-full flex-1">
+            <div className="min-h-0 w-full min-w-0 flex-1">
               <BoardRendererDisplay
                 boardSize={boardSize}
                 layout={layout}
@@ -240,7 +242,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
           </div>
 
           {/* Right Side - Pieces Library */}
-          <div className="flex h-full min-h-0 w-80 flex-col">
+          <div className="flex h-full min-h-0 w-80 min-w-80 flex-col">
             <Card className="flex h-full w-full flex-col">
               <CardHeader className="flex-shrink-0">
                 <CardTitle>Pieces Library</CardTitle>
