@@ -236,6 +236,7 @@ export function EffectConfigurator({
               value={numberValue}
               onChange={e => setNumberValue(e.target.value)}
               placeholder="Number"
+              className="w-14 text-center"
             />
             <PieceSelectorButton
               selectedPieces={selectedPiece}
