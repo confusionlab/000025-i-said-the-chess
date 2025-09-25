@@ -32,6 +32,7 @@ interface PieceType {
     priority?: number;
   }>;
   is_king: boolean;
+  is_object_piece: boolean;
   tags?: string[];
 }
 
@@ -89,6 +90,29 @@ const Library = <T extends 'pieces' | 'boards'>({
     return Array.from(tags).sort();
   }, [items, type]);
 
+  // Get special type filters (king, object, player)
+  const specialTypeFilters = useMemo(() => {
+    if (type !== 'pieces' || !items) return [];
+    const filters = [];
+
+    // Check if any pieces are kings
+    if (items.some((item: any) => item.is_king)) {
+      filters.push('king');
+    }
+
+    // Check if any pieces are object pieces
+    if (items.some((item: any) => item.is_object_piece)) {
+      filters.push('object');
+    }
+
+    // Check if any pieces are player pieces (not object pieces)
+    if (items.some((item: any) => !item.is_object_piece)) {
+      filters.push('player');
+    }
+
+    return filters;
+  }, [items, type]);
+
   // Filter items based on search term and selected tags
   const filteredItems = useMemo(() => {
     if (!items) return [];
@@ -99,12 +123,30 @@ const Library = <T extends 'pieces' | 'boards'>({
         searchTerm === '' ||
         item.name.toLowerCase().includes(searchTerm.toLowerCase());
 
-      // Tag filter
-      const matchesTags =
-        selectedTags.length === 0 ||
-        (item.tags && selectedTags.some(tag => item.tags?.includes(tag)));
+      // Separate regular tags from special type filters
+      const regularTags = selectedTags.filter(
+        tag => tag !== 'king' && tag !== 'object' && tag !== 'player'
+      );
+      const specialTypes = selectedTags.filter(
+        tag => tag === 'king' || tag === 'object' || tag === 'player'
+      );
 
-      return matchesSearch && matchesTags;
+      // Regular tag filter
+      const matchesRegularTags =
+        regularTags.length === 0 ||
+        (item.tags && regularTags.some(tag => item.tags?.includes(tag)));
+
+      // Special type filter
+      const matchesSpecialTypes =
+        specialTypes.length === 0 ||
+        specialTypes.some(tag => {
+          if (tag === 'king') return item.is_king;
+          if (tag === 'object') return item.is_object_piece;
+          if (tag === 'player') return !item.is_object_piece;
+          return false;
+        });
+
+      return matchesSearch && matchesRegularTags && matchesSpecialTypes;
     });
   }, [items, searchTerm, selectedTags]);
 
@@ -157,12 +199,12 @@ const Library = <T extends 'pieces' | 'boards'>({
         {type === 'pieces' && items && items.length > 0 && (
           <div className="mb-6 space-y-4">
             {/* Filter Toggle Buttons */}
-            <div className="flex gap-3">
+            <div className="flex">
               {/* Search Button */}
               <Button
-                variant={activeFilter === 'search' ? 'default' : 'outline'}
+                variant={activeFilter === 'search' ? 'dark' : 'link'}
                 onClick={toggleSearch}
-                className="flex items-center gap-2"
+                className="flex items-center"
               >
                 <svg
                   className="h-4 w-4"
@@ -177,14 +219,13 @@ const Library = <T extends 'pieces' | 'boards'>({
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                   />
                 </svg>
-                Search
               </Button>
 
               {/* Tags Button */}
               <Button
-                variant={activeFilter === 'tags' ? 'default' : 'outline'}
+                variant={activeFilter === 'tags' ? 'dark' : 'link'}
                 onClick={toggleTags}
-                className="flex items-center gap-2"
+                className="flex items-center"
               >
                 <svg
                   className="h-4 w-4"
@@ -199,19 +240,7 @@ const Library = <T extends 'pieces' | 'boards'>({
                     d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
                   />
                 </svg>
-                Tags
               </Button>
-
-              {/* Clear Button - only show when filters are active */}
-              {activeFilter !== 'none' && (
-                <Button
-                  variant="outline"
-                  onClick={clearFilters}
-                  className="whitespace-nowrap"
-                >
-                  Clear
-                </Button>
-              )}
             </div>
 
             {/* Search Input - only show when search is active */}
@@ -222,34 +251,47 @@ const Library = <T extends 'pieces' | 'boards'>({
                   placeholder="Search pieces..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full"
+                  className="bg-paper-grey text-md w-full border-none text-black outline-none"
                 />
               </div>
             )}
 
             {/* Tags Filter - only show when tags is active */}
-            {activeFilter === 'tags' && allTags.length > 0 && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Filter by tags:
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {allTags.map(tag => (
-                    <button
-                      key={tag}
-                      onClick={() => handleTagToggle(tag)}
-                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
-                        selectedTags.includes(tag)
-                          ? 'bg-paper-grey text-foreground'
-                          : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
-                      }`}
-                    >
-                      {tag}
-                    </button>
-                  ))}
+            {activeFilter === 'tags' &&
+              (allTags.length > 0 || specialTypeFilters.length > 0) && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {/* Special type filters */}
+                    {specialTypeFilters.map(filter => (
+                      <button
+                        key={filter}
+                        onClick={() => handleTagToggle(filter)}
+                        className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                          selectedTags.includes(filter)
+                            ? 'bg-paper-dark text-white'
+                            : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                      </button>
+                    ))}
+                    {/* Regular tags */}
+                    {allTags.map(tag => (
+                      <button
+                        key={tag}
+                        onClick={() => handleTagToggle(tag)}
+                        className={`rounded-full px-3 py-1 text-sm transition-colors ${
+                          selectedTags.includes(tag)
+                            ? 'bg-paper-dark text-white'
+                            : 'bg-paper-grey text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
         )}
 

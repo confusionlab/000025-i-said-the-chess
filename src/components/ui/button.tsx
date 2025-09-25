@@ -15,6 +15,7 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground',
         ghost: '',
         link: 'text-primary text-xl underline-offset-4',
+        dark: 'bg-paper-grey rounded-full text-xl aspect-square',
       },
       size: {
         default: 'h-10 px-4 py-2',

@@ -45,8 +45,8 @@
     background-repeat: repeat;
     background-size: initial;
   }
-  .bg-paper-black {
-    background-image: url('/assets/felt-paper-black.jpg');
+  .bg-paper-dark {
+    background-image: url('/assets/felt-paper-dark.jpg');
     background-repeat: repeat;
     background-size: initial;
   }
