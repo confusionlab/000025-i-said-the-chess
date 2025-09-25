@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
 import { SelectWithVariable } from '@/components/SelectWithVariable';
 import { Input } from '@/components/ui/input';
@@ -174,6 +174,15 @@ export function EffectConfigurator({
     externalSelectedThenPiece ?? internalSelectedThenPiece;
   const setSelectedThenPiece =
     onThenPieceChange ?? setInternalSelectedThenPiece;
+
+  // Clear then piece selection when action type changes
+  const prevThenValueRef = useRef(thenValue);
+  useEffect(() => {
+    if (prevThenValueRef.current !== thenValue) {
+      setSelectedThenPiece([]);
+      prevThenValueRef.current = thenValue;
+    }
+  }, [thenValue]);
 
   // Function to render appropriate children based on when selection
   const renderWhenChildren = () => {
