@@ -204,32 +204,39 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
       />
 
       {/* Title */}
-      <div className="flex flex-col items-center justify-center gap-8 pt-16">
+      <div className="flex flex-shrink-0 flex-col items-center justify-center gap-8 pt-16">
         <BoardNameDisplay name={name} onChange={setName} isEditing={true} />
       </div>
 
       {/* Board Builder - Full Screen */}
-      <div className="flex h-full min-h-0 w-full items-start justify-center px-4 py-8">
+      <div className="flex min-h-0 w-full flex-1 items-start justify-center px-4 py-8">
         <div className="flex h-full min-h-0 w-full gap-8">
           {/* Left Side - Board Configuration and Renderer */}
           <div className="flex h-full w-full flex-1 flex-col items-center">
             {/* Board Configuration */}
+            <div className="flex-shrink-0">
+              <BoardSizeDisplay
+                size={boardSize}
+                onChange={setBoardSize}
+                isEditing={true}
+              />
+            </div>
 
-            <BoardSizeDisplay
-              size={boardSize}
-              onChange={setBoardSize}
-              isEditing={true}
-            />
+            <div className="flex-shrink-0">
+              <ValidationErrorsDisplay errors={validationErrors} />
+            </div>
 
-            <ValidationErrorsDisplay errors={validationErrors} />
-            <BoardRendererDisplay
-              boardSize={boardSize}
-              layout={layout}
-              isEditing={true}
-              highlightedSquares={highlightedSquares}
-              onSquareClick={handleSquareClick}
-              enableAnimations={false}
-            />
+            {/* Board Renderer - Takes remaining space */}
+            <div className="min-h-0 w-full flex-1">
+              <BoardRendererDisplay
+                boardSize={boardSize}
+                layout={layout}
+                isEditing={true}
+                highlightedSquares={highlightedSquares}
+                onSquareClick={handleSquareClick}
+                enableAnimations={false}
+              />
+            </div>
           </div>
 
           {/* Right Side - Pieces Library */}

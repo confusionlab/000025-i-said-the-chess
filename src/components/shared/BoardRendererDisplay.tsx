@@ -49,9 +49,14 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
       const containerWidth = container.clientWidth;
       const containerHeight = container.clientHeight;
 
+      // Add some padding to ensure the board doesn't touch the edges
+      const padding = 20;
+      const availableWidth = containerWidth - padding;
+      const availableHeight = containerHeight - padding;
+
       // Calculate maximum square size that fits in both dimensions
-      const maxWidthSquareSize = Math.floor(containerWidth / boardSize.cols);
-      const maxHeightSquareSize = Math.floor(containerHeight / boardSize.rows);
+      const maxWidthSquareSize = Math.floor(availableWidth / boardSize.cols);
+      const maxHeightSquareSize = Math.floor(availableHeight / boardSize.rows);
 
       // Use the smaller dimension to ensure the board fits completely
       const optimalSquareSize = Math.min(
@@ -101,7 +106,7 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   }, [layout]);
 
   return (
-    <div className={`flex justify-center ${className}`}>
+    <div className={`flex h-full w-full justify-center ${className}`}>
       <div
         ref={containerRef}
         className="flex h-full w-full items-center justify-center"
