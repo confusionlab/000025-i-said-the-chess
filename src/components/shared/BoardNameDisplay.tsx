@@ -24,7 +24,7 @@ const BoardNameDisplay: React.FC<BoardNameDisplayProps> = ({
         value={name}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full max-w-md rounded-lg border-2 border-dashed border-gray-300 bg-transparent px-4 py-2 text-center text-7xl font-bold hover:border-gray-400 focus:border-blue-500 focus:outline-none ${className}`}
+        className={`w-full max-w-md rounded-lg border-2 border-dashed border-gray-300 bg-transparent px-4 py-2 text-center text-3xl font-bold hover:border-gray-400 focus:border-blue-500 focus:outline-none ${className}`}
         autoFocus
       />
     );

@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogOverlay,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ProcessedAsset, AssetManager } from '@/lib/assetManager';
@@ -302,9 +303,10 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-h-[80vh] max-w-4xl overflow-hidden">
+      <DialogOverlay className="bg-black/80" />
+      <DialogContent className="bg-paper max-h-[80vh] max-w-4xl overflow-hidden">
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-8">
             <DialogTitle>Select Asset</DialogTitle>
             <div className="flex items-center gap-2">
               {isUploading && (
