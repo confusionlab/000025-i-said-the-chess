@@ -12,11 +12,14 @@ import PieceCheckbox from './shared/PieceCheckbox';
 import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
-import EffectsSection from './EffectsSection';
 import {
   MultipleBlockRulesConfigurator,
   BlockRule,
 } from './MultipleBlockRulesConfigurator';
+import {
+  MultipleEffectsConfigurator,
+  EffectRule,
+} from './MultipleEffectsConfigurator';
 import AssetDrawer from './AssetDrawer';
 import { Button } from './ui/button';
 
@@ -112,6 +115,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const [tags, setTags] = useState<string[]>([]);
   const [tempAssetId, setTempAssetId] = useState<Id<'assets'> | null>(null);
   const [blockRules, setBlockRules] = useState<BlockRule[]>([]);
+  const [effectRules, setEffectRules] = useState<EffectRule[]>([]);
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
 
@@ -230,7 +234,109 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     []
   );
 
-  // Update blockRules when piece data changes (only once per piece)
+  // Helper function to convert effects back to effect rules
+  const convertEffectsToEffectRules = useCallback(
+    (effects: any[]): EffectRule[] => {
+      if (!effects || effects.length === 0) return [];
+
+      return effects.map((effect, index) => {
+        const trigger = effect.trigger || {};
+        const commands = effect.commands || [];
+
+        // Extract when value
+        let whenValue = trigger.event || 'OnCaptured';
+        let selectedWhenPieces: Id<'piece_types'>[] = [];
+
+        // Extract condition
+        let conditionValue = 'always';
+        let selectedPiece: Id<'piece_types'>[] = [];
+        let selectedPiecesMultiple: Id<'piece_types'>[] = [];
+        let numberValue = '1';
+
+        if (trigger.condition) {
+          const condition = trigger.condition;
+          const conditionType = Object.keys(condition)[0];
+
+          switch (conditionType) {
+            case 'hasCarriedObject':
+              conditionValue = 'hasCarriedObject';
+              selectedPiece = condition.hasCarriedObject.pieceTypeId
+                ? [condition.hasCarriedObject.pieceTypeId]
+                : [];
+              break;
+            case 'lacksCarriedObject':
+              conditionValue = 'lacksCarriedObject';
+              selectedPiece = condition.lacksCarriedObject.pieceTypeId
+                ? [condition.lacksCarriedObject.pieceTypeId]
+                : [];
+              break;
+            case 'hasMoreThanNumberOfCarriedObjects':
+              conditionValue = 'hasMoreThanNumberOfCarriedObjects';
+              selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
+                .pieceTypeId
+                ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+                : [];
+              numberValue = (
+                condition.hasMoreThanNumberOfCarriedObjects.number || 1
+              ).toString();
+              break;
+            case 'doesntHaveMoreThanNumberOfObjects':
+              conditionValue = 'doesntHaveMoreThanNumberOfObjects';
+              selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
+                .pieceTypeId
+                ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+                : [];
+              numberValue = (
+                condition.doesntHaveMoreThanNumberOfObjects.number || 1
+              ).toString();
+              break;
+            case 'hasAnyOfObjects':
+              conditionValue = 'hasAnyOfObjects';
+              selectedPiecesMultiple =
+                condition.hasAnyOfObjects.pieceTypeIds || [];
+              break;
+            case 'doesntHaveAnyOfObjects':
+              conditionValue = 'doesntHaveAnyOfObjects';
+              selectedPiecesMultiple =
+                condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+              break;
+          }
+        }
+
+        // Extract then value and piece
+        let thenValue = 'TransformPiece';
+        let selectedThenPiece: Id<'piece_types'>[] = [];
+
+        if (commands.length > 0) {
+          const command = commands[0];
+          thenValue = command.command || 'TransformPiece';
+
+          if (command.params) {
+            if (command.params.newType) {
+              selectedThenPiece = [command.params.newType];
+            } else if (command.params.object) {
+              selectedThenPiece = [command.params.object];
+            }
+          }
+        }
+
+        return {
+          id: `effect-${index + 1}`,
+          whenValue,
+          selectedWhenPieces,
+          conditionValue,
+          selectedPiece,
+          selectedPiecesMultiple,
+          numberValue,
+          thenValue,
+          selectedThenPiece,
+        };
+      });
+    },
+    []
+  );
+
+  // Update blockRules and effectRules when piece data changes (only once per piece)
   useEffect(() => {
     if (piece && !hasLoadedInitialData) {
       if (piece.metadata?.['captureBlock']) {
@@ -242,13 +348,29 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         // Piece exists but has no captureBlock metadata - set empty rules
         setBlockRules([]);
       }
+
+      // Handle effects
+      if (piece.effects && piece.effects.length > 0) {
+        const convertedEffectRules = convertEffectsToEffectRules(piece.effects);
+        setEffectRules(convertedEffectRules);
+      } else {
+        // Piece exists but has no effects - set empty rules
+        setEffectRules([]);
+      }
+
       setHasLoadedInitialData(true);
     } else if (!piece) {
       // Reset when no piece is selected
       setHasLoadedInitialData(false);
       setBlockRules([]);
+      setEffectRules([]);
     }
-  }, [piece, convertCaptureBlockToBlockRules, hasLoadedInitialData]);
+  }, [
+    piece,
+    convertCaptureBlockToBlockRules,
+    convertEffectsToEffectRules,
+    hasLoadedInitialData,
+  ]);
 
   // Initialize form state from piece data or defaults
   const formState = useMemo(() => {
@@ -544,6 +666,122 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     [convertBlockPiecesToOpponentType]
   );
 
+  // Helper function to convert effect rules to effects format
+  const convertEffectRulesToEffects = useCallback(
+    (effectRules: EffectRule[]) => {
+      if (effectRules.length === 0) return [];
+
+      return effectRules.map((rule, index) => {
+        // Build trigger
+        let trigger: any = {
+          event: rule.whenValue,
+        };
+
+        // Add condition if not 'always'
+        if (rule.conditionValue !== 'always') {
+          let condition: any = {};
+          switch (rule.conditionValue) {
+            case 'hasCarriedObject':
+              condition = {
+                hasCarriedObject: { pieceTypeId: rule.selectedPiece[0] || '' },
+              };
+              break;
+            case 'lacksCarriedObject':
+              condition = {
+                lacksCarriedObject: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                },
+              };
+              break;
+            case 'hasMoreThanNumberOfCarriedObjects':
+              condition = {
+                hasMoreThanNumberOfCarriedObjects: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                  number: parseInt(rule.numberValue) || 1,
+                },
+              };
+              break;
+            case 'doesntHaveMoreThanNumberOfObjects':
+              condition = {
+                doesntHaveMoreThanNumberOfObjects: {
+                  pieceTypeId: rule.selectedPiece[0] || '',
+                  number: parseInt(rule.numberValue) || 1,
+                },
+              };
+              break;
+            case 'hasAnyOfObjects':
+              condition = {
+                hasAnyOfObjects: { pieceTypeIds: rule.selectedPiecesMultiple },
+              };
+              break;
+            case 'doesntHaveAnyOfObjects':
+              condition = {
+                doesntHaveAnyOfObjects: {
+                  pieceTypeIds: rule.selectedPiecesMultiple,
+                },
+              };
+              break;
+          }
+          if (Object.keys(condition).length > 0) {
+            trigger.condition = condition;
+          }
+        }
+
+        // Build commands
+        let commands: any[] = [];
+        switch (rule.thenValue) {
+          case 'TransformPiece':
+            commands.push({
+              command: 'TransformPiece',
+              params: {
+                piece: 'source_piece',
+                newType: rule.selectedThenPiece[0] || '',
+                preserveInstance: true,
+              },
+            });
+            break;
+          case 'AddCarriedObject':
+            commands.push({
+              command: 'AddCarriedObject',
+              params: {
+                object: rule.selectedThenPiece[0] || '',
+                piece: 'source_piece',
+                sourceSquare: 'capture_location',
+              },
+            });
+            break;
+          case 'RemoveCarriedObject':
+            commands.push({
+              command: 'RemoveCarriedObject',
+              params: {
+                object: rule.selectedThenPiece[0] || '',
+                piece: 'source_piece',
+              },
+            });
+            break;
+          case 'SendMessage':
+            commands.push({
+              command: 'SendMessage',
+              params: {
+                message: 'Effect triggered!',
+                toConsole: true,
+              },
+            });
+            break;
+        }
+
+        return {
+          id: `effect-${index + 1}`,
+          name: `${rule.thenValue} Effect`,
+          trigger,
+          commands,
+          priority: 100,
+        };
+      });
+    },
+    []
+  );
+
   // Notify parent of data changes
   useEffect(() => {
     if (onDataChange) {
@@ -556,12 +794,15 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         ...(convertedCaptureBlock && { captureBlock: convertedCaptureBlock }),
       };
 
+      // Convert effectRules to effects format
+      const convertedEffects = convertEffectRulesToEffects(effectRules);
+
       const pieceData = {
         name,
         is_king: isKing,
         is_object_piece: isObjectPiece,
         movement,
-        effects: convertEffectNamesToObjects(effectTriggers),
+        effects: convertedEffects,
         can_promote: canPromote,
         promotion_options: promotionOptions,
         tags: tags,
@@ -582,8 +823,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     tags,
     tempAssetId,
     blockRules,
+    effectRules,
     convertEffectNamesToObjects,
     convertBlockRulesToCaptureBlock,
+    convertEffectRulesToEffects,
     onDataChange,
   ]);
 
@@ -662,9 +905,11 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         sectionTitle="Effects"
         sectionCheckboxes={[]}
         sectionContent={
-          <EffectsSection
-            selectedEffects={effectTriggers}
-            onEffectsChange={setEffectTriggers}
+          <MultipleEffectsConfigurator
+            className="w-full"
+            effectRules={effectRules}
+            onEffectRulesChange={setEffectRules}
+            maxRules={5}
           />
         }
       />
