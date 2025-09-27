@@ -209,7 +209,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   // Validate move
   const gameStateWithMetadata = {
     position: state.position,
-    metadata: state.metadata,
+    metadata: JSON.parse(JSON.stringify(state.metadata || {})),
   };
 
   console.log('🔍 [GAME CORE] Game state metadata:', state.metadata);
@@ -285,7 +285,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
     timestamp: new Date(),
     gameStatus: newGameStatus,
     legalMoves: newLegalMoves,
-    metadata: state.metadata,
+    metadata: JSON.parse(JSON.stringify(state.metadata || {})),
   };
 
   // Update history (remove any future history if we're not at the end)
@@ -386,6 +386,7 @@ export function handleRedoMove(state: GameCoreState): GameCoreState {
     legalMoves: nextSnapshot.legalMoves,
     capturedPieces: newCapturedPieces,
     selectedSquare: undefined,
+    metadata: nextSnapshot.metadata,
     winner:
       nextSnapshot.gameStatus === 'checkmate'
         ? nextSnapshot.position.currentTurn === 'white'
@@ -494,7 +495,7 @@ export function handleLoadPosition(
     timestamp: new Date(),
     gameStatus,
     legalMoves,
-    metadata: state.metadata,
+    metadata: JSON.parse(JSON.stringify(state.metadata || {})),
   };
 
   return {

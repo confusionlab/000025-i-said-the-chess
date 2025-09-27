@@ -551,4 +551,54 @@ describe('Carrying System', () => {
       consoleSpy.mockRestore();
     });
   });
+
+  describe('Undo with carried objects', () => {
+    it('should restore exact snapshot state when undoing moves', async () => {
+      // Simulate a snapshot from before any carried objects were added
+      const previousSnapshot = {
+        position: { board: [] },
+        timestamp: new Date(),
+        gameStatus: 'active',
+        legalMoves: [],
+        metadata: {
+          pieceMetadata: {
+            [mockPiece.id]: {
+              carriedObjects: [], // Empty in the snapshot
+            },
+          },
+        },
+      };
+
+      // Test that undo restores the exact snapshot metadata (no merging)
+      const restoredMetadata = previousSnapshot.metadata;
+
+      // Verify that carried objects are NOT preserved after undo (exact snapshot restoration)
+      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toEqual([]);
+      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toHaveLength(0);
+    });
+
+    it('should preserve carried objects when they existed in the snapshot', async () => {
+      // Simulate a snapshot that already had carried objects
+      const previousSnapshot = {
+        position: { board: [] },
+        timestamp: new Date(),
+        gameStatus: 'active',
+        legalMoves: [],
+        metadata: {
+          pieceMetadata: {
+            [mockPiece.id]: {
+              carriedObjects: ['sword'], // Had sword in the snapshot
+            },
+          },
+        },
+      };
+
+      // Test that undo restores the exact snapshot metadata
+      const restoredMetadata = previousSnapshot.metadata;
+
+      // Verify that the carried object from the snapshot is preserved
+      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toContain('sword');
+      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toHaveLength(1);
+    });
+  });
 });

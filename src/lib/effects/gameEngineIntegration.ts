@@ -192,6 +192,7 @@ export async function handleMakeMoveWithEffects(
           timestamp: new Date(),
           gameStatus: newGameStatus,
           legalMoves: newLegalMoves,
+          metadata: JSON.parse(JSON.stringify(stateAfterMutations.metadata || {})),
         },
       ],
       currentHistoryIndex: state.history.length,
