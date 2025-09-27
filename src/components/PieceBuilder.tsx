@@ -254,7 +254,59 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         let numberValue = '1';
 
         if (trigger.condition) {
-          const condition = trigger.condition;
+          const condition = { ...trigger.condition }; // Create a copy to modify
+
+          // Extract targetPieceType if present (legacy format)
+          if (condition.targetPieceType) {
+            selectedWhenPieces = [condition.targetPieceType];
+            delete condition.targetPieceType;
+          }
+
+          // Extract from custom wrapper if present
+          if (condition.custom && condition.custom.type === 'targetPieceIn') {
+            selectedWhenPieces = condition.custom.pieceTypeIds || [];
+            delete condition.custom;
+          } else if (
+            condition.custom &&
+            condition.custom.type === 'and' &&
+            condition.custom.conditions
+          ) {
+            // Handle custom 'and' wrapper - extract targetPieceType from conditions
+            const conditions = condition.custom.conditions;
+            const targetPieceCondition = conditions.find(
+              (c: any) => c.targetPieceType
+            );
+            if (targetPieceCondition) {
+              selectedWhenPieces = [targetPieceCondition.targetPieceType];
+              // Remove the targetPieceType condition and keep the rest
+              const remainingConditions = conditions.filter(
+                (c: any) => !c.targetPieceType
+              );
+              if (remainingConditions.length === 1) {
+                Object.assign(condition, remainingConditions[0]);
+              } else if (remainingConditions.length > 1) {
+                condition.custom = {
+                  type: 'and',
+                  conditions: remainingConditions,
+                };
+              } else {
+                // No remaining conditions, set to always
+                conditionValue = 'always';
+                return {
+                  id: `effect-${index + 1}`,
+                  whenValue,
+                  selectedWhenPieces,
+                  conditionValue,
+                  selectedPiece,
+                  selectedPiecesMultiple,
+                  numberValue,
+                  thenValue: 'TransformPiece',
+                  selectedThenPiece: [],
+                };
+              }
+            }
+          }
+
           const conditionType = Object.keys(condition)[0];
 
           switch (conditionType) {
@@ -705,9 +757,28 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           event: rule.whenValue,
         };
 
-        // Add condition if not 'always'
+        // Add when pieces selection based on event type
+        let whenCondition: Record<string, unknown> | null = null;
+        const isCaptureEvent =
+          rule.whenValue === 'OnCaptured' || rule.whenValue === 'OnCapture';
+        if (isCaptureEvent && rule.selectedWhenPieces.length > 0) {
+          if (rule.selectedWhenPieces.length === 1) {
+            whenCondition = {
+              targetPieceType: rule.selectedWhenPieces[0],
+            };
+          } else {
+            whenCondition = {
+              custom: {
+                type: 'targetPieceIn',
+                pieceTypeIds: rule.selectedWhenPieces,
+              },
+            };
+          }
+        }
+
+        // Build additional condition if selected
+        let condition: Record<string, unknown> | null = null;
         if (rule.conditionValue !== 'always') {
-          let condition: any = {};
           switch (rule.conditionValue) {
             case 'hasCarriedObject':
               condition = {
@@ -750,9 +821,18 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               };
               break;
           }
-          if (Object.keys(condition).length > 0) {
-            trigger.condition = condition;
-          }
+        }
+
+        const combinedConditions = [whenCondition, condition].filter(Boolean);
+        if (combinedConditions.length === 1) {
+          trigger.condition = combinedConditions[0];
+        } else if (combinedConditions.length > 1) {
+          trigger.condition = {
+            custom: {
+              type: 'and',
+              conditions: combinedConditions,
+            },
+          };
         }
 
         // Build commands

@@ -38,7 +38,19 @@ interface PieceType {
   is_king: boolean;
   is_object_piece: boolean;
   movement: any; // The raw movement data from the database
-  effects?: Array<{ name: string }>;
+  effects?: Array<{
+    id: string;
+    name: string;
+    trigger: {
+      event: string;
+      condition?: any;
+    };
+    commands: Array<{
+      command: string;
+      params?: any;
+    }>;
+    priority?: number;
+  }>;
   can_promote?: boolean;
   promotion_options?: Id<'piece_types'>[];
   tags?: string[];
@@ -152,7 +164,58 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
       let numberValue = '1';
 
       if (trigger.condition) {
-        const condition = trigger.condition;
+        const condition = { ...trigger.condition }; // Create a copy to modify
+
+        // Extract targetPieceType if present (legacy format)
+        if (condition.targetPieceType) {
+          selectedWhenPieces = [condition.targetPieceType];
+          delete condition.targetPieceType;
+        }
+
+        // Extract from custom wrapper if present
+        if (condition.custom && condition.custom.type === 'targetPieceIn') {
+          selectedWhenPieces = condition.custom.pieceTypeIds || [];
+          delete condition.custom;
+        } else if (
+          condition.custom &&
+          condition.custom.type === 'and' &&
+          condition.custom.conditions
+        ) {
+          // Handle custom 'and' wrapper - extract targetPieceType from conditions
+          const conditions = condition.custom.conditions;
+          const targetPieceCondition = conditions.find(
+            (c: any) => c.targetPieceType
+          );
+          if (targetPieceCondition) {
+            selectedWhenPieces = [targetPieceCondition.targetPieceType];
+            // Remove the targetPieceType condition and keep the rest
+            const remainingConditions = conditions.filter(
+              (c: any) => !c.targetPieceType
+            );
+            if (remainingConditions.length === 1) {
+              Object.assign(condition, remainingConditions[0]);
+            } else if (remainingConditions.length > 1) {
+              condition.custom = {
+                type: 'and',
+                conditions: remainingConditions,
+              };
+            } else {
+              // No remaining conditions, set to always
+              conditionValue = 'always';
+              return {
+                id: `effect-${index + 1}`,
+                whenValue,
+                selectedWhenPieces,
+                conditionValue,
+                selectedPiece,
+                selectedPiecesMultiple,
+                numberValue,
+                thenValue: 'TransformPiece',
+                selectedThenPiece: [],
+              };
+            }
+          }
+        }
         const conditionType = Object.keys(condition)[0];
 
         switch (conditionType) {
@@ -207,13 +270,15 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
 
       if (commands.length > 0) {
         const command = commands[0];
-        thenValue = command.command || 'TransformPiece';
+        if (command) {
+          thenValue = command.command || 'TransformPiece';
 
-        if (command.params) {
-          if (command.params.newType) {
-            selectedThenPiece = [command.params.newType];
-          } else if (command.params.object) {
-            selectedThenPiece = [command.params.object];
+          if (command.params) {
+            if (command.params.newType) {
+              selectedThenPiece = [command.params.newType];
+            } else if (command.params.object) {
+              selectedThenPiece = [command.params.object];
+            }
           }
         }
       }
@@ -442,7 +507,7 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
                 placeholder="No promotion options"
                 title="Promotion Options"
                 description="Pieces this piece can promote to"
-                filterByKings={false}
+                givenFilter={{ kings: false }} // Don't allow kings as promotion options
                 disableBulkSelections={true}
                 buttonVariant="outline"
                 buttonSize="md"
