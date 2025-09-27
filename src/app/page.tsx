@@ -9,20 +9,20 @@ export default function Home() {
     >
       <div
         id="home-content"
-        className="w-content h-content flex flex-col items-center justify-center"
+        className="w-content h-content flex flex-col items-center justify-center gap-8"
       >
         <h1 id="home-title" className="mb-4 text-6xl font-bold text-stone-800">
           I Said The Chess
         </h1>
-        <div className="mb-12 flex flex-row gap-8">
-          <Card className="group h-content w-60 cursor-pointer">
+        <div className="mb-12 flex flex-row">
+          <Card className="group h-content w-content cursor-pointer">
             <Link href="/pieces" className="block">
               <CardHeader className="text-center">
-                <div className="w-content h-content mx-auto mb-4 flex items-center justify-center rounded-full bg-stone-100">
+                <div className="h-content mx-auto mb-4 flex w-[350px] items-center justify-center">
                   <img
-                    src="/assets/pieces.png"
+                    src="/assets/home-pieces.jpg"
                     alt="Pieces"
-                    className="h-full w-full object-cover"
+                    className="multiple-images h-full w-full mix-blend-multiply"
                   />
                 </div>
                 <CardTitle className="text-5xl">Pieces</CardTitle>
@@ -30,14 +30,14 @@ export default function Home() {
             </Link>
           </Card>
 
-          <Card className="group h-content w-60 cursor-pointer">
+          <Card className="group h-content w-content cursor-pointer">
             <Link href="/boards" className="block">
               <CardHeader className="text-center">
-                <div className="w-content h-content mx-auto mb-4 flex items-center justify-center rounded-full bg-stone-100">
+                <div className="h-content mx-auto mb-4 flex w-[350px] items-center justify-center">
                   <img
-                    src="/assets/boards.png"
+                    src="/assets/home-boards.jpg"
                     alt="Boards"
-                    className="h-full w-full object-cover"
+                    className="multiple-images h-full w-full mix-blend-multiply"
                   />
                 </div>
                 <CardTitle className="text-5xl">Boards</CardTitle>
