@@ -458,16 +458,18 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       </div>
 
       {/* Undo Button - Fixed bottom right */}
-      <div className="fixed right-4 bottom-4 z-10">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleUndo}
-          disabled={!isGameActive || gameCoreState.currentHistoryIndex <= 0}
-        >
-          Undo
-        </Button>
-      </div>
+      {isGameActive && gameCoreState.currentHistoryIndex > 0 && (
+        <div className="fixed right-8 bottom-8 z-10">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleUndo}
+            className="h-12 w-12 border-0 p-0 shadow-none"
+          >
+            <img src="/assets/undo.png" alt="Undo" className="h-6 w-6" />
+          </Button>
+        </div>
+      )}
 
       {/* Checkmate Dialog */}
       <Dialog open={showCheckmateDialog} onOpenChange={setShowCheckmateDialog}>
