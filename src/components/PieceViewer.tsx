@@ -171,12 +171,16 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         <PieceTagsDisplay tags={piece.tags || []} />
       </div>
 
-      {/* Movement Section */}
-      <PiecePropertySection
-        sectionTitle="Movement"
-        sectionCheckboxes={[]}
-        sectionContent={<PieceMovementDisplay movement={normalizedMovement} />}
-      />
+      {/* Movement Section - Hidden for object pieces */}
+      {!piece.is_object_piece && (
+        <PiecePropertySection
+          sectionTitle="Movement"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <PieceMovementDisplay movement={normalizedMovement} />
+          }
+        />
+      )}
 
       {/* Effects Section */}
       <PiecePropertySection
@@ -292,29 +296,31 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         }
       />
 
-      {/* Promotion Section */}
-      <PiecePropertySection
-        sectionTitle="Promotion"
-        sectionCheckboxes={[]}
-        sectionContent={
-          <div className="space-y-4">
-            <PieceSelectorButton
-              selectedPieces={piece.promotion_options || []}
-              onSelectionChange={() => {}} // No-op for read-only mode
-              allowMultiple={true}
-              placeholder="No promotion options"
-              title="Promotion Options"
-              description="Pieces this piece can promote to"
-              filterByKings={false}
-              disableBulkSelections={true}
-              buttonVariant="outline"
-              buttonSize="md"
-              className="w-full"
-              disabled={true} // Make it read-only
-            />
-          </div>
-        }
-      />
+      {/* Promotion Section - Hidden for kings and object pieces */}
+      {!piece.is_king && !piece.is_object_piece && (
+        <PiecePropertySection
+          sectionTitle="Promotion"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <div className="space-y-4">
+              <PieceSelectorButton
+                selectedPieces={piece.promotion_options || []}
+                onSelectionChange={() => {}} // No-op for read-only mode
+                allowMultiple={true}
+                placeholder="No promotion options"
+                title="Promotion Options"
+                description="Pieces this piece can promote to"
+                filterByKings={false}
+                disableBulkSelections={true}
+                buttonVariant="outline"
+                buttonSize="md"
+                className="w-full"
+                disabled={true} // Make it read-only
+              />
+            </div>
+          }
+        />
+      )}
     </div>
   );
 };
