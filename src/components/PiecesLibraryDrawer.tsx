@@ -116,11 +116,32 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     return filters;
   }, [pieces]);
 
-  // Filter pieces based on search term and selected tags
+  // Filter pieces based on search term, selected tags, and given filter
   const filteredPieces = useMemo(() => {
     if (!pieces) return [];
 
     return pieces.filter(piece => {
+      // Given filter (non-overridable by user) - applied first
+      const matchesGivenFilter = (() => {
+        if (!givenFilter) return true;
+
+        // Kings filter
+        if (givenFilter.kings !== null) {
+          if (givenFilter.kings && !piece.is_king) return false;
+          if (!givenFilter.kings && piece.is_king) return false;
+        }
+
+        // Objects filter
+        if (givenFilter.objects !== null) {
+          if (givenFilter.objects && !piece.is_object_piece) return false;
+          if (!givenFilter.objects && piece.is_object_piece) return false;
+        }
+
+        return true;
+      })();
+
+      if (!matchesGivenFilter) return false;
+
       // Search term filter
       const matchesSearch =
         searchTerm === '' ||
@@ -151,7 +172,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
       return matchesSearch && matchesRegularTags && matchesSpecialTypes;
     });
-  }, [pieces, searchTerm, selectedTags]);
+  }, [pieces, searchTerm, selectedTags, givenFilter]);
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags(prev =>
@@ -194,21 +215,45 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     }
   };
 
+  // Helper function to apply given filter to pieces
+  const applyGivenFilter = (piecesToFilter: typeof pieces) => {
+    if (!piecesToFilter || !givenFilter) return piecesToFilter;
+
+    return piecesToFilter.filter(piece => {
+      // Kings filter
+      if (givenFilter.kings !== null) {
+        if (givenFilter.kings && !piece.is_king) return false;
+        if (!givenFilter.kings && piece.is_king) return false;
+      }
+
+      // Objects filter
+      if (givenFilter.objects !== null) {
+        if (givenFilter.objects && !piece.is_object_piece) return false;
+        if (!givenFilter.objects && piece.is_object_piece) return false;
+      }
+
+      return true;
+    });
+  };
+
   const handleSelectAll = () => {
     if (!pieces) return;
-    onSelectionChange(pieces.map(piece => piece._id));
+    const filteredPieces = applyGivenFilter(pieces);
+    onSelectionChange(filteredPieces.map(piece => piece._id));
   };
 
   const handleSelectAllPlayerPieces = () => {
     if (!pieces) return;
     const playerPieces = pieces.filter(piece => !piece.is_object_piece);
-    onSelectionChange(playerPieces.map(piece => piece._id));
+    const filteredPlayerPieces = applyGivenFilter(playerPieces);
+    onSelectionChange(filteredPlayerPieces.map(piece => piece._id));
   };
 
   const handleSelectAllObjectPieces = () => {
     if (!pieces) return;
     const objectPieces = pieces.filter(piece => piece.is_object_piece);
-    onSelectionChange(objectPieces.map(piece => piece._id));
+    const filteredObjectPieces = applyGivenFilter(objectPieces);
+    onSelectionChange(filteredObjectPieces.map(piece => piece._id));
   };
 
   const handleSelectAllFiltered = () => {
@@ -302,55 +347,100 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           </div>
 
           {/* Bulk Selection Buttons - only show when bulk selections are enabled */}
-          {!disableBulkSelections && pieces && pieces.length > 0 && (
-            <div className="border-gray-200 px-4 pb-4">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSelectAll}
-                  className="bg-paper-grey text-gray-700 hover:bg-gray-300"
-                >
-                  All Pieces
-                </Button>
-                {pieces.some(piece => !piece.is_object_piece) && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSelectAllPlayerPieces}
-                    className="bg-paper-grey text-gray-700 hover:bg-gray-300"
-                  >
-                    All Player Pieces
-                  </Button>
-                )}
-                {pieces.some(piece => piece.is_object_piece) && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSelectAllObjectPieces}
-                    className="bg-paper-grey text-gray-700 hover:bg-gray-300"
-                  >
-                    All Object Pieces
-                  </Button>
-                )}
-                {/* Show "Select All Filtered" when there are active filters */}
-                {(searchTerm || selectedTags.length > 0) &&
-                  filteredPieces &&
-                  filteredPieces.length > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleSelectAllFiltered}
-                      className="bg-blue-100 text-blue-700 hover:bg-blue-200"
-                    >
-                      {selectedPieces.length === filteredPieces.length
-                        ? 'Deselect Filtered'
-                        : `Select All Filtered (${filteredPieces.length})`}
-                    </Button>
-                  )}
-              </div>
-            </div>
-          )}
+          {!disableBulkSelections &&
+            pieces &&
+            pieces.length > 0 &&
+            (() => {
+              // Determine which bulk selection buttons to show based on givenFilter
+              const hasObjectRestriction = givenFilter?.objects !== null;
+              const hasKingRestriction = givenFilter?.kings !== null;
+              const isObjectsOnly = givenFilter?.objects === true;
+              const isPlayerOnly = givenFilter?.objects === false;
+
+              // Helper function to check if pieces of a type exist after applying given filter
+              const hasPlayerPieces = pieces.some(
+                piece => !piece.is_object_piece
+              );
+              const hasObjectPieces = pieces.some(
+                piece => piece.is_object_piece
+              );
+
+              return (
+                <div className="border-gray-200 px-4 pb-4">
+                  <div className="flex flex-wrap gap-2">
+                    {/* Show "All Pieces" only when no specific restrictions are applied */}
+                    {!hasObjectRestriction && !hasKingRestriction && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSelectAll}
+                        className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                      >
+                        All Pieces
+                      </Button>
+                    )}
+
+                    {/* Show "All Player Pieces" only when no object restriction */}
+                    {!hasObjectRestriction && hasPlayerPieces && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSelectAllPlayerPieces}
+                        className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                      >
+                        All Player Pieces
+                      </Button>
+                    )}
+
+                    {/* Show "All Object Pieces" only when no object restriction */}
+                    {!hasObjectRestriction && hasObjectPieces && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSelectAllObjectPieces}
+                        className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                      >
+                        All Object Pieces
+                      </Button>
+                    )}
+
+                    {/* Show contextual "Select All" when there are specific restrictions */}
+                    {hasObjectRestriction && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={
+                          isObjectsOnly
+                            ? handleSelectAllObjectPieces
+                            : handleSelectAllPlayerPieces
+                        }
+                        className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                      >
+                        {isObjectsOnly
+                          ? 'All Object Pieces'
+                          : 'All Player Pieces'}
+                      </Button>
+                    )}
+
+                    {/* Show "Select All Filtered" when there are active filters */}
+                    {(searchTerm || selectedTags.length > 0) &&
+                      filteredPieces &&
+                      filteredPieces.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleSelectAllFiltered}
+                          className="bg-blue-100 text-blue-700 hover:bg-blue-200"
+                        >
+                          {selectedPieces.length === filteredPieces.length
+                            ? 'Deselect Filtered'
+                            : `Select All Filtered (${filteredPieces.length})`}
+                        </Button>
+                      )}
+                  </div>
+                </div>
+              );
+            })()}
 
           {/* Pieces Grid */}
           <div className="flex-1 overflow-y-auto p-6">
