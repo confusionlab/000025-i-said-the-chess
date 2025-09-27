@@ -63,9 +63,8 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
     pieces?.filter(piece => selectedPieces.includes(piece._id)) || [];
 
   const handleOpenDrawer = () => {
-    if (!disabled) {
-      setIsDrawerOpen(true);
-    }
+    if (disabled) return;
+    setIsDrawerOpen(true);
   };
 
   const handleCloseDrawer = () => {
@@ -238,7 +237,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
   return (
     <>
       <Button
-        onClick={handleOpenDrawer}
+        onClick={disabled ? undefined : handleOpenDrawer}
         variant={buttonVariant}
         disabled={disabled}
         className={cn(

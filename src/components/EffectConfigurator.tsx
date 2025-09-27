@@ -199,6 +199,7 @@ export function EffectConfigurator({
             selectedPieces={selectedWhenPieces}
             onSelectionChange={setSelectedWhenPieces}
             allowMultiple={true}
+            disabled={disabled}
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose which pieces trigger this effect."
@@ -224,6 +225,7 @@ export function EffectConfigurator({
             selectedPieces={selectedPiece}
             onSelectionChange={setSelectedPiece}
             allowMultiple={false}
+            disabled={disabled}
             placeholder="Select piece"
             title="Select Piece"
             description="Choose a single piece for this condition."
@@ -247,6 +249,7 @@ export function EffectConfigurator({
               selectedPieces={selectedPiece}
               onSelectionChange={setSelectedPiece}
               allowMultiple={false}
+              disabled={disabled}
               placeholder="Select piece"
               title="Select Piece"
               description="Choose a single piece for this condition."
@@ -262,6 +265,7 @@ export function EffectConfigurator({
             selectedPieces={selectedPiecesMultiple}
             onSelectionChange={setSelectedPiecesMultiple}
             allowMultiple={true}
+            disabled={disabled}
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose multiple pieces for this condition."
@@ -297,6 +301,7 @@ export function EffectConfigurator({
             selectedPieces={selectedThenPiece}
             onSelectionChange={setSelectedThenPiece}
             allowMultiple={false}
+            disabled={disabled}
             placeholder="Select piece"
             title="Select Piece"
             description="Choose which piece type to transform into."
@@ -310,6 +315,7 @@ export function EffectConfigurator({
             selectedPieces={selectedThenPiece}
             onSelectionChange={setSelectedThenPiece}
             allowMultiple={false}
+            disabled={disabled}
             placeholder="Select piece"
             title="Select Piece"
             description="Choose which object to add/remove."

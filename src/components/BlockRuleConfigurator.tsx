@@ -187,6 +187,7 @@ export function BlockRuleConfigurator({
             title="Select Piece"
             description="Choose a single piece for this condition."
             givenFilter={{ objects: true }}
+            disabled={disabled}
           />
         );
 
@@ -210,6 +211,7 @@ export function BlockRuleConfigurator({
               title="Select Piece"
               description="Choose a single piece for this condition."
               givenFilter={{ objects: true }}
+              disabled={disabled}
             />
           </>
         );
@@ -225,6 +227,7 @@ export function BlockRuleConfigurator({
             title="Select Pieces"
             description="Choose multiple pieces for this condition."
             givenFilter={{ objects: true }}
+            disabled={disabled}
           />
         );
 
@@ -280,6 +283,7 @@ export function BlockRuleConfigurator({
             title="Select Pieces"
             description="Choose multiple pieces for this block rule."
             selectionType={blockSelectionType}
+            disabled={disabled}
           />
         </SelectWithVariable>
       </div>
@@ -294,6 +298,7 @@ export function BlockRuleConfigurator({
             title="Select Pieces"
             description="Choose multiple pieces for exceptions to this block rule."
             disableBulkSelections={true}
+            disabled={disabled}
           />
         </div>
       </div>
