@@ -26,6 +26,7 @@ interface MultipleBlockRulesConfiguratorProps {
   blockRules?: BlockRule[];
   onBlockRulesChange?: (blockRules: BlockRule[]) => void;
   maxRules?: number;
+  disabled?: boolean;
 }
 
 const createDefaultBlockRule = (id: string): BlockRule => ({
@@ -44,6 +45,7 @@ export function MultipleBlockRulesConfigurator({
   blockRules: externalBlockRules,
   onBlockRulesChange,
   maxRules = 10,
+  disabled = false,
 }: MultipleBlockRulesConfiguratorProps) {
   // Internal state for when no external props are provided
   const [internalBlockRules, setInternalBlockRules] = useState<BlockRule[]>([]);
@@ -111,14 +113,15 @@ export function MultipleBlockRulesConfigurator({
               onSelectedExceptPiecesChange={pieces =>
                 updateBlockRule(rule.id, { selectedExceptPieces: pieces })
               }
-              showDeleteButton={true}
+              showDeleteButton={!disabled}
               onDelete={() => deleteBlockRule(rule.id)}
+              disabled={disabled}
             />
           </div>
         ))}
       </div>
 
-      {blockRules.length < maxRules && (
+      {blockRules.length < maxRules && !disabled && (
         <div className="flex justify-center">
           <Button
             onClick={addBlockRule}

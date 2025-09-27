@@ -291,7 +291,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
 
       {/* Pieces Library Drawer */}
       <PiecesLibraryDrawer
-        isOpen={isDrawerOpen}
+        isOpen={isDrawerOpen && !disabled}
         onClose={handleCloseDrawer}
         selectedPieces={selectedPieces}
         onSelectionChange={handleSelectionChange}

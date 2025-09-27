@@ -23,6 +23,7 @@ interface MultipleEffectsConfiguratorProps {
   onEffectRulesChange?: (effectRules: EffectRule[]) => void;
   maxRules?: number;
   isKing?: boolean;
+  disabled?: boolean;
 }
 
 const createDefaultEffectRule = (id: string): EffectRule => ({
@@ -43,6 +44,7 @@ export function MultipleEffectsConfigurator({
   onEffectRulesChange,
   maxRules = 10,
   isKing = false,
+  disabled = false,
 }: MultipleEffectsConfiguratorProps) {
   // Internal state for when no external props are provided
   const [internalEffectRules, setInternalEffectRules] = useState<EffectRule[]>(
@@ -112,15 +114,16 @@ export function MultipleEffectsConfigurator({
               onThenPieceChange={pieces =>
                 updateEffectRule(rule.id, { selectedThenPiece: pieces })
               }
-              showDeleteButton={true}
+              showDeleteButton={!disabled}
               onDelete={() => deleteEffectRule(rule.id)}
               isKing={isKing}
+              disabled={disabled}
             />
           </div>
         ))}
       </div>
 
-      {effectRules.length < maxRules && (
+      {effectRules.length < maxRules && !disabled && (
         <div className="flex justify-center">
           <Button
             onClick={addEffectRule}

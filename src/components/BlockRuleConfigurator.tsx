@@ -40,6 +40,7 @@ interface BlockRuleConfiguratorProps {
   // Delete functionality
   onDelete?: () => void;
   showDeleteButton?: boolean;
+  disabled?: boolean;
 }
 
 const conditionOptions = [
@@ -112,6 +113,7 @@ export function BlockRuleConfigurator({
   onSelectedExceptPiecesChange,
   onDelete,
   showDeleteButton = false,
+  disabled = false,
 }: BlockRuleConfiguratorProps) {
   // Internal state (used when no external props provided)
   const [internalConditionValue, setInternalConditionValue] =
@@ -255,6 +257,7 @@ export function BlockRuleConfigurator({
           placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
+          disabled={disabled}
         >
           {renderConditionChildren()}
         </SelectWithVariable>
@@ -267,6 +270,7 @@ export function BlockRuleConfigurator({
           placeholder={blockOptions[0]?.label || 'Select block type'}
           options={blockOptions}
           variant="bright"
+          disabled={disabled}
         >
           <PieceSelectorButton
             selectedPieces={selectedBlockPieces}

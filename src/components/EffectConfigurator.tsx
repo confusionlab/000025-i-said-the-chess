@@ -31,6 +31,7 @@ interface EffectConfiguratorProps {
   onDelete?: () => void;
   showDeleteButton?: boolean;
   isKing?: boolean;
+  disabled?: boolean;
 }
 
 const whenOptions = [
@@ -133,6 +134,7 @@ export function EffectConfigurator({
   onDelete,
   showDeleteButton = false,
   isKing = false,
+  disabled = false,
 }: EffectConfiguratorProps) {
   // Internal state (used when no external props provided)
   const [internalWhenValue, setInternalWhenValue] =
@@ -353,6 +355,7 @@ export function EffectConfigurator({
           placeholder={whenOptions[0]?.label || 'Select when'}
           options={whenOptions}
           variant="bright"
+          disabled={disabled}
         >
           {renderWhenChildren()}
         </SelectWithVariable>
@@ -365,6 +368,7 @@ export function EffectConfigurator({
           placeholder={conditionOptions[0]?.label || 'Select condition'}
           options={conditionOptions}
           variant="bright"
+          disabled={disabled}
         >
           {renderConditionChildren()}
         </SelectWithVariable>
@@ -377,6 +381,7 @@ export function EffectConfigurator({
           placeholder={filteredThenOptions[0]?.label || 'Select action'}
           options={filteredThenOptions}
           variant="bright"
+          disabled={disabled}
         >
           {renderThenChildren()}
         </SelectWithVariable>

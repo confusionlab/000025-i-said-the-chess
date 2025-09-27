@@ -11,6 +11,14 @@ import PieceTagsDisplay from './shared/PieceTagsDisplay';
 import PieceMovementDisplay from './shared/PieceMovementDisplay';
 import PieceSelectorButton from './PieceSelectorButton';
 import Icon from './Icon';
+import {
+  MultipleEffectsConfigurator,
+  EffectRule,
+} from './MultipleEffectsConfigurator';
+import {
+  MultipleBlockRulesConfigurator,
+  BlockRule,
+} from './MultipleBlockRulesConfigurator';
 
 interface MovementPattern {
   pattern: number[][];
@@ -125,6 +133,213 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
     return movementNormalized;
   }, [piece.movement]);
 
+  // Convert effects to EffectRule format for display
+  const effectRules = useMemo<EffectRule[]>(() => {
+    if (!piece.effects || piece.effects.length === 0) return [];
+
+    return piece.effects.map((effect, index) => {
+      const trigger = effect.trigger || {};
+      const commands = effect.commands || [];
+
+      // Extract when value
+      let whenValue = trigger.event || 'OnCaptured';
+      let selectedWhenPieces: Id<'piece_types'>[] = [];
+
+      // Extract condition
+      let conditionValue = 'always';
+      let selectedPiece: Id<'piece_types'>[] = [];
+      let selectedPiecesMultiple: Id<'piece_types'>[] = [];
+      let numberValue = '1';
+
+      if (trigger.condition) {
+        const condition = trigger.condition;
+        const conditionType = Object.keys(condition)[0];
+
+        switch (conditionType) {
+          case 'hasCarriedObject':
+            conditionValue = 'hasCarriedObject';
+            selectedPiece = condition.hasCarriedObject.pieceTypeId
+              ? [condition.hasCarriedObject.pieceTypeId]
+              : [];
+            break;
+          case 'lacksCarriedObject':
+            conditionValue = 'lacksCarriedObject';
+            selectedPiece = condition.lacksCarriedObject.pieceTypeId
+              ? [condition.lacksCarriedObject.pieceTypeId]
+              : [];
+            break;
+          case 'hasMoreThanNumberOfCarriedObjects':
+            conditionValue = 'hasMoreThanNumberOfCarriedObjects';
+            selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
+              .pieceTypeId
+              ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+              : [];
+            numberValue = (
+              condition.hasMoreThanNumberOfCarriedObjects.number || 1
+            ).toString();
+            break;
+          case 'doesntHaveMoreThanNumberOfObjects':
+            conditionValue = 'doesntHaveMoreThanNumberOfObjects';
+            selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
+              .pieceTypeId
+              ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+              : [];
+            numberValue = (
+              condition.doesntHaveMoreThanNumberOfObjects.number || 1
+            ).toString();
+            break;
+          case 'hasAnyOfObjects':
+            conditionValue = 'hasAnyOfObjects';
+            selectedPiecesMultiple =
+              condition.hasAnyOfObjects.pieceTypeIds || [];
+            break;
+          case 'doesntHaveAnyOfObjects':
+            conditionValue = 'doesntHaveAnyOfObjects';
+            selectedPiecesMultiple =
+              condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+            break;
+        }
+      }
+
+      // Extract then value and piece
+      let thenValue = 'TransformPiece';
+      let selectedThenPiece: Id<'piece_types'>[] = [];
+
+      if (commands.length > 0) {
+        const command = commands[0];
+        thenValue = command.command || 'TransformPiece';
+
+        if (command.params) {
+          if (command.params.newType) {
+            selectedThenPiece = [command.params.newType];
+          } else if (command.params.object) {
+            selectedThenPiece = [command.params.object];
+          }
+        }
+      }
+
+      return {
+        id: `effect-${index + 1}`,
+        whenValue,
+        selectedWhenPieces,
+        conditionValue,
+        selectedPiece,
+        selectedPiecesMultiple,
+        numberValue,
+        thenValue,
+        selectedThenPiece,
+      };
+    });
+  }, [piece.effects]);
+
+  // Convert block rules to BlockRule format for display
+  const blockRules = useMemo<BlockRule[]>(() => {
+    const captureBlock = piece.metadata?.['captureBlock'] as any;
+    if (!captureBlock?.blockRules || captureBlock.blockRules.length === 0)
+      return [];
+
+    return captureBlock.blockRules.map((rule: any, index: number) => {
+      const condition = rule.condition as any;
+      const conditionType = Object.keys(condition)[0];
+
+      let convertedCondition = 'always';
+      let selectedPiece: Id<'piece_types'>[] = [];
+      let selectedPiecesMultiple: Id<'piece_types'>[] = [];
+      let numberValue = '1';
+
+      switch (conditionType) {
+        case 'hasCarriedObject':
+          convertedCondition = 'hasCarriedObject';
+          selectedPiece = condition.hasCarriedObject.pieceTypeId
+            ? [condition.hasCarriedObject.pieceTypeId]
+            : [];
+          break;
+        case 'lacksCarriedObject':
+          convertedCondition = 'lacksCarriedObject';
+          selectedPiece = condition.lacksCarriedObject.pieceTypeId
+            ? [condition.lacksCarriedObject.pieceTypeId]
+            : [];
+          break;
+        case 'hasMoreThanNumberOfCarriedObjects':
+          convertedCondition = 'hasMoreThanNumberOfCarriedObjects';
+          selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
+            .pieceTypeId
+            ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+            : [];
+          numberValue = (
+            condition.hasMoreThanNumberOfCarriedObjects.number || 1
+          ).toString();
+          break;
+        case 'doesntHaveMoreThanNumberOfObjects':
+          convertedCondition = 'doesntHaveMoreThanNumberOfObjects';
+          selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
+            .pieceTypeId
+            ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+            : [];
+          numberValue = (
+            condition.doesntHaveMoreThanNumberOfObjects.number || 1
+          ).toString();
+          break;
+        case 'hasAnyOfObjects':
+          convertedCondition = 'hasAnyOfObjects';
+          selectedPiecesMultiple = condition.hasAnyOfObjects.pieceTypeIds || [];
+          break;
+        case 'doesntHaveAnyOfObjects':
+          convertedCondition = 'doesntHaveAnyOfObjects';
+          selectedPiecesMultiple =
+            condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+          break;
+      }
+
+      // Extract blockPieces and selection type from opponentPieceType
+      let selectedBlockPieces: Id<'piece_types'>[] = [];
+      let selectedExceptPieces: Id<'piece_types'>[] = [];
+      let blockSelectionType:
+        | 'all'
+        | 'all_player_pieces'
+        | 'all_object_pieces'
+        | 'specific' = 'specific';
+
+      if (rule.opponentPieceType) {
+        const opponentType = rule.opponentPieceType;
+        blockSelectionType = opponentType.type;
+
+        if (
+          opponentType.type === 'specific' &&
+          (opponentType.specificPieceTypeId ||
+            opponentType.specificPieceTypeIds)
+        ) {
+          if (
+            opponentType.specificPieceTypeIds &&
+            opponentType.specificPieceTypeIds.length > 0
+          ) {
+            selectedBlockPieces = opponentType.specificPieceTypeIds;
+          } else if (opponentType.specificPieceTypeId) {
+            selectedBlockPieces = [opponentType.specificPieceTypeId];
+          }
+        }
+        selectedExceptPieces = (opponentType.except ||
+          []) as Id<'piece_types'>[];
+      }
+
+      return {
+        id: `rule-${index + 1}`,
+        conditionValue: convertedCondition,
+        selectedPiece,
+        selectedPiecesMultiple,
+        numberValue,
+        blockValue: (rule.subject || 'attacker') as string,
+        selectedBlockPieces,
+        selectedExceptPieces,
+        blockSelectionType: (blockSelectionType || 'specific') as
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific',
+      };
+    });
+  }, [piece.metadata]);
+
   return (
     <div className={className}>
       <NavHeader
@@ -187,11 +402,14 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         sectionTitle="Effects"
         sectionCheckboxes={[]}
         sectionContent={
-          <div className="text-sm text-gray-600">
-            {piece.effects && piece.effects.length > 0
-              ? `Active effects: ${piece.effects.map(e => e.name).join(', ')}`
-              : 'No effects configured'}
-          </div>
+          <MultipleEffectsConfigurator
+            className="w-full"
+            effectRules={effectRules}
+            onEffectRulesChange={() => {}} // No-op for read-only mode
+            maxRules={5}
+            isKing={piece.is_king}
+            disabled={true}
+          />
         }
       />
 
@@ -200,99 +418,13 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         sectionTitle="Block Rules"
         sectionCheckboxes={[]}
         sectionContent={
-          <div className="space-y-4">
-            {(() => {
-              const captureBlock = piece.metadata?.['captureBlock'] as any;
-              if (!captureBlock?.blockRules?.[0]) {
-                return (
-                  <div className="text-sm text-gray-500">
-                    No capture restrictions configured
-                  </div>
-                );
-              }
-
-              const rule = captureBlock.blockRules[0];
-              const condition = rule.condition as any;
-              const conditionType = Object.keys(condition)[0];
-
-              return (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="font-medium text-gray-700">
-                        Condition:
-                      </span>
-                      <div className="mt-1 text-gray-600">
-                        {conditionType === 'always'
-                          ? 'Always'
-                          : conditionType === 'hasCarriedObject'
-                            ? 'Has Carried Object'
-                            : conditionType === 'lacksCarriedObject'
-                              ? 'Lacks Carried Object'
-                              : conditionType ===
-                                  'hasMoreThanNumberOfCarriedObjects'
-                                ? 'Has More Than N Carried Objects'
-                                : conditionType ===
-                                    'doesntHaveMoreThanNumberOfObjects'
-                                  ? "Doesn't Have More Than N Objects"
-                                  : conditionType}
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="font-medium text-gray-700">
-                        Subject:
-                      </span>
-                      <div className="mt-1 text-gray-600">
-                        {rule.subject === 'attacker'
-                          ? 'Attacker'
-                          : rule.subject === 'defender'
-                            ? 'Defender'
-                            : rule.subject}
-                      </div>
-                    </div>
-                  </div>
-
-                  {conditionType &&
-                    conditionType !== 'always' &&
-                    condition[conditionType]?.pieceTypeId && (
-                      <div>
-                        <span className="font-medium text-gray-700">
-                          Condition Piece:
-                        </span>
-                        <div className="mt-1 text-gray-600">
-                          {condition[conditionType].pieceTypeId}
-                        </div>
-                      </div>
-                    )}
-
-                  {conditionType &&
-                    conditionType.includes('MoreThan') &&
-                    condition[conditionType]?.number && (
-                      <div>
-                        <span className="font-medium text-gray-700">
-                          Number:
-                        </span>
-                        <div className="mt-1 text-gray-600">
-                          {condition[conditionType].number}
-                        </div>
-                      </div>
-                    )}
-
-                  {rule.opponentPieceType && (
-                    <div>
-                      <span className="font-medium text-gray-700">
-                        Opponent Piece Type:
-                      </span>
-                      <div className="mt-1 text-gray-600">
-                        {JSON.stringify(rule.opponentPieceType, null, 2)}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
+          <MultipleBlockRulesConfigurator
+            className="w-full"
+            blockRules={blockRules}
+            onBlockRulesChange={() => {}} // No-op for read-only mode
+            maxRules={5}
+            disabled={true}
+          />
         }
       />
 
