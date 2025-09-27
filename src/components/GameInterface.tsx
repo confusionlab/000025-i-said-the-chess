@@ -48,6 +48,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     gameCoreState,
     board: gameBoard,
     // pieces: gamePieces,
+    selectedSquare,
     legalMoves,
     isGameActive,
     pendingPromotion,
@@ -460,9 +461,14 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           boardSize={gameBoard.size}
           layout={convertPositionToLayout(gameCoreState.position)}
           isEditing={false}
-          highlightedSquares={legalMoves}
+          highlightedSquares={[]}
+          legalMoves={legalMoves}
+          selectedSquare={selectedSquare}
           onSquareClick={handleSquareClick}
           enableAnimations={true}
+          highlightColor="#ffff00"
+          legalMoveColor="#00ff00"
+          selectionColor="#ff0000"
         />
       </div>
 

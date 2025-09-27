@@ -22,20 +22,29 @@ interface BoardRendererDisplayProps {
   isEditing?: boolean;
   squareSize?: number;
   highlightedSquares?: string[];
+  legalMoves?: string[];
+  selectedSquare?: string | null;
   onSquareClick?: (square: string) => void;
   enableAnimations?: boolean;
   className?: string;
+  highlightColor?: string;
+  legalMoveColor?: string;
+  selectionColor?: string;
 }
 
 const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   boardSize,
   layout,
-  isEditing = false,
   squareSize: propSquareSize = 80,
   highlightedSquares = [],
+  legalMoves = [],
+  selectedSquare = null,
   onSquareClick,
   enableAnimations = true,
   className = '',
+  highlightColor = '#ffff00',
+  legalMoveColor = '#00ff00',
+  selectionColor = '#ff0000',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dynamicSquareSize, setDynamicSquareSize] = useState(propSquareSize);
@@ -117,8 +126,13 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
           squareToPieceTypeId={squareToPieceTypeId}
           squareSize={finalSquareSize}
           highlightedSquares={highlightedSquares}
+          legalMoves={legalMoves}
+          selectedSquare={selectedSquare}
           onSquareClick={onSquareClick}
           enableAnimations={enableAnimations}
+          highlightColor={highlightColor}
+          legalMoveColor={legalMoveColor}
+          selectionColor={selectionColor}
         />
       </div>
     </div>
