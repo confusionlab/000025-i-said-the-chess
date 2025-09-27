@@ -55,7 +55,7 @@ const SimplePromotionPicker: React.FC<SimplePromotionPickerProps> = ({
               onClick={() => onSelect(piece._id)}
               className="flex w-[200px] flex-col items-center rounded-lg p-4"
             >
-              <div className="mb-2">
+              <div className="mb-2 flex h-32 w-32 items-center justify-center">
                 <PieceImage pieceTypeId={piece._id} color="white" />
               </div>
               <span className="text-sm font-medium text-gray-700">
