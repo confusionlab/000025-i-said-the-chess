@@ -155,6 +155,35 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     // Center square (3,3) is always unselectable
     if (row === 3 && col === 3) return;
 
+    // If jump is disabled, don't allow toggling straight/diagonal positions
+    if (!data.canJump) {
+      // Check if this is a straight or diagonal position in the inner 5x5 grid
+      if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
+        const patternRow = row - 1;
+        const patternCol = col - 1;
+
+        // Define the 8 restricted positions (straight and diagonal from center)
+        const restrictedPositions = [
+          [0, 1], // up
+          [0, 3], // up
+          [1, 0], // up-left
+          [1, 4], // up-right
+          [3, 0], // down-left
+          [3, 4], // down-right
+          [4, 1], // down
+          [4, 3], // down
+        ];
+
+        const isRestricted = restrictedPositions.some(
+          ([r, c]) => r === patternRow && c === patternCol
+        );
+
+        if (isRestricted) {
+          return; // Don't allow toggling restricted positions when jump is off
+        }
+      }
+    }
+
     // If jump is enabled, don't allow any ray toggling
     if (data.canJump) {
       const rayIndex = RAY_POSITIONS.findIndex(
@@ -242,6 +271,28 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       return `${baseClass} rounded-sm bg-gray-300 cursor-not-allowed opacity-0`;
     }
 
+    // Check if this is a restricted position when jump is off
+    let isRestricted = false;
+    if (!data.canJump && row >= 1 && row <= 5 && col >= 1 && col <= 5) {
+      const patternRow = row - 1;
+      const patternCol = col - 1;
+
+      const restrictedPositions = [
+        [0, 1], // up
+        [0, 3], // up
+        [1, 0], // up-left
+        [1, 4], // up-right
+        [3, 0], // down-left
+        [3, 4], // down-right
+        [4, 1], // down
+        [4, 3], // down
+      ];
+
+      isRestricted = restrictedPositions.some(
+        ([r, c]) => r === patternRow && c === patternCol
+      );
+    }
+
     // Check if square is in a ray direction and that ray is enabled
     const isInRayDirection = isSquareInRayDirection(row, col);
     const isRayLocked =
@@ -249,7 +300,7 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       typeof isInRayDirection === 'object' &&
       data.infiniteRays[isInRayDirection.rayIndex];
 
-    if (!isRayLocked) {
+    if (!isRayLocked && !isRestricted) {
       baseClass += ' cursor-pointer';
     } else {
       baseClass += ' cursor-not-allowed';
@@ -257,13 +308,18 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
 
     // Inner 5x5 cells (normal movement)
     if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
+      // Make restricted positions completely invisible
+      if (isRestricted) {
+        return `${baseClass} rounded-sm opacity-0 cursor-not-allowed`;
+      }
+
       return `${baseClass} rounded-sm ${
         cellValue === 1
           ? isRayLocked
-            ? 'bg-[#FF9430]'
+            ? 'bg-[#CC6F26] opacity-75' // 20% darker (#CC6F26) and 25% more muted (opacity-75)
             : 'bg-[#FF9430] hover:bg-[#FF9430]/80'
           : isRayLocked
-            ? 'bg-[#FF9430]/30'
+            ? 'bg-[#CC6F26]/30 opacity-75' // 20% darker and 25% more muted
             : 'bg-paper hover:bg-gray-100'
       }`;
     }
@@ -300,6 +356,28 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
       return 'Piece position (cannot be changed)';
     }
 
+    // Check if this is a restricted position when jump is off
+    let isRestricted = false;
+    if (!data.canJump && row >= 1 && row <= 5 && col >= 1 && col <= 5) {
+      const patternRow = row - 1;
+      const patternCol = col - 1;
+
+      const restrictedPositions = [
+        [0, 1], // up
+        [0, 3], // up
+        [1, 0], // up-left
+        [1, 4], // up-right
+        [3, 0], // down-left
+        [3, 4], // down-right
+        [4, 1], // down
+        [4, 3], // down
+      ];
+
+      isRestricted = restrictedPositions.some(
+        ([r, c]) => r === patternRow && c === patternCol
+      );
+    }
+
     // Check if square is in a ray direction and that ray is enabled
     const isInRayDirection = isSquareInRayDirection(row, col);
     const isRayLocked =
@@ -311,6 +389,9 @@ const MovementPattern: React.FC<MovementPatternProps> = ({
     if (row >= 1 && row <= 5 && col >= 1 && col <= 5) {
       if (isRayLocked) {
         return 'Locked by infinite ray (cannot be changed)';
+      }
+      if (isRestricted) {
+        return 'Restricted when jump is off (cannot be changed)';
       }
       return cellValue === 1 ? 'Can move here' : 'Cannot move here';
     }
