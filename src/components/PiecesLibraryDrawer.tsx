@@ -137,7 +137,9 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           kings:
             typeof givenFilter.kings === 'boolean' ? givenFilter.kings : null,
           objects:
-            typeof givenFilter.objects === 'boolean' ? givenFilter.objects : null,
+            typeof givenFilter.objects === 'boolean'
+              ? givenFilter.objects
+              : null,
         }
       : null;
 
@@ -154,8 +156,10 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
         // Objects filter
         if (normalizedGivenFilter.objects !== null) {
-          if (normalizedGivenFilter.objects && !piece.is_object_piece) return false;
-          if (!normalizedGivenFilter.objects && piece.is_object_piece) return false;
+          if (normalizedGivenFilter.objects && !piece.is_object_piece)
+            return false;
+          if (!normalizedGivenFilter.objects && piece.is_object_piece)
+            return false;
         }
 
         return true;
