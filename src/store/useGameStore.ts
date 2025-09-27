@@ -11,7 +11,6 @@ import {
   setupChessGameEngine,
 } from '@/lib/effects/gameEngineIntegration';
 import { validateMove, GameRules, generateLegalMoves } from '@/lib/rulesEngine';
-import { GameStateWithMetadata } from '@/lib/captureRestrictions';
 import {
   Position,
   Move,
@@ -133,21 +132,23 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       // Create initial game state with custom rules
       const gameCoreState = createInitialGameState(rules);
-      gameCoreState.position = position;
 
-      // Generate legal moves for the initial position
-      // Pass gameState metadata for capture restrictions
-      const gameStateWithMetadata = {
-        position,
-        metadata: gameCoreState.metadata,
-      };
-
-      gameCoreState.legalMoves = generateLegalMoves(
+      // Update the initial snapshot with the correct position
+      const initialLegalMoves = generateLegalMoves(
         position,
         position.currentTurn,
         rules,
-        gameStateWithMetadata
+        { position, metadata: gameCoreState.metadata }
       );
+
+      gameCoreState.position = position;
+      gameCoreState.legalMoves = initialLegalMoves;
+      gameCoreState.history[0] = {
+        position,
+        timestamp: new Date(),
+        gameStatus: 'active',
+        legalMoves: initialLegalMoves,
+      };
 
       set({
         gameCoreState,
