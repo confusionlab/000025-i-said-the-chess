@@ -10,8 +10,8 @@
 }
 
 .chessBoard {
-  border: 2px solid #8b4513;
-  border-radius: 8px;
+  border: 24px solid #3a3636;
+  border-radius: 32px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
   background: #f0d9b5;
 }
@@ -20,6 +20,7 @@
 
 .boardSquare {
   transition: fill 0.1s ease;
+  /* mix-blend-mode: multiply; */
 }
 
 /* Hover states removed for touch-only interface */
@@ -46,15 +47,15 @@
 /* Hover states removed for touch-only interface */
 
 /* Mobile optimizations */
-@media (max-width: 768px) {
+/* @media (max-width: 768px) {
   .boardContainer {
     padding: 0.5rem;
   }
 
   .chessBoard {
-    border-width: 1px;
+    border-width: 3px;
   }
-}
+} */
 
 /* Touch device optimizations - hover states already removed */
 
