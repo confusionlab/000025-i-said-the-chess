@@ -148,6 +148,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         timestamp: new Date(),
         gameStatus: 'active',
         legalMoves: initialLegalMoves,
+        metadata: gameCoreState.metadata,
       };
 
       set({

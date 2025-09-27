@@ -91,6 +91,7 @@ export interface GameStateSnapshot {
   timestamp: Date;
   gameStatus: GameCoreState['gameStatus'];
   legalMoves: Move[];
+  metadata?: Record<string, unknown>;
 }
 
 export interface CapturedPiece {
@@ -128,6 +129,7 @@ export function createInitialGameState(
     timestamp: new Date(),
     gameStatus: 'active',
     legalMoves,
+    metadata: {},
   };
 
   return {
@@ -283,6 +285,7 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
     timestamp: new Date(),
     gameStatus: newGameStatus,
     legalMoves: newLegalMoves,
+    metadata: state.metadata,
   };
 
   // Update history (remove any future history if we're not at the end)
@@ -344,6 +347,7 @@ export function handleUndoMove(state: GameCoreState): GameCoreState {
     legalMoves: previousSnapshot.legalMoves,
     capturedPieces: newCapturedPieces,
     selectedSquare: undefined,
+    metadata: previousSnapshot.metadata,
     winner:
       previousSnapshot.gameStatus === 'checkmate'
         ? previousSnapshot.position.currentTurn === 'white'
@@ -490,6 +494,7 @@ export function handleLoadPosition(
     timestamp: new Date(),
     gameStatus,
     legalMoves,
+    metadata: state.metadata,
   };
 
   return {
