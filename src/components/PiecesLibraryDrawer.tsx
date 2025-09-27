@@ -93,6 +93,16 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     return Array.from(tags).sort();
   }, [pieces]);
 
+  const normalizedGivenFilter = useMemo(() => {
+    if (!givenFilter) return null;
+
+    return {
+      kings: typeof givenFilter.kings === 'boolean' ? givenFilter.kings : null,
+      objects:
+        typeof givenFilter.objects === 'boolean' ? givenFilter.objects : null,
+    };
+  }, [givenFilter]);
+
   // Get special type filters (king, object, player)
   const specialTypeFilters = useMemo(() => {
     if (!pieces) return [];
@@ -131,17 +141,6 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
           is_object_piece: p.is_object_piece,
         })),
     });
-
-    const normalizedGivenFilter = givenFilter
-      ? {
-          kings:
-            typeof givenFilter.kings === 'boolean' ? givenFilter.kings : null,
-          objects:
-            typeof givenFilter.objects === 'boolean'
-              ? givenFilter.objects
-              : null,
-        }
-      : null;
 
     return pieces.filter(piece => {
       // Given filter (non-overridable by user) - applied first
@@ -197,7 +196,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
       return matchesSearch && matchesRegularTags && matchesSpecialTypes;
     });
-  }, [pieces, searchTerm, selectedTags, givenFilter]);
+  }, [pieces, searchTerm, selectedTags, normalizedGivenFilter]);
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags(prev =>
@@ -242,19 +241,21 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
   // Helper function to apply given filter to pieces
   const applyGivenFilter = (piecesToFilter: typeof pieces) => {
-    if (!piecesToFilter || !givenFilter) return piecesToFilter;
+    if (!piecesToFilter || !normalizedGivenFilter) return piecesToFilter;
 
     return piecesToFilter.filter(piece => {
       // Kings filter
-      if (typeof givenFilter.kings === 'boolean') {
-        if (givenFilter.kings && !piece.is_king) return false;
-        if (!givenFilter.kings && piece.is_king) return false;
+      if (normalizedGivenFilter.kings !== null) {
+        if (normalizedGivenFilter.kings && !piece.is_king) return false;
+        if (!normalizedGivenFilter.kings && piece.is_king) return false;
       }
 
       // Objects filter
-      if (typeof givenFilter.objects === 'boolean') {
-        if (givenFilter.objects && !piece.is_object_piece) return false;
-        if (!givenFilter.objects && piece.is_object_piece) return false;
+      if (normalizedGivenFilter.objects !== null) {
+        if (normalizedGivenFilter.objects && !piece.is_object_piece)
+          return false;
+        if (!normalizedGivenFilter.objects && piece.is_object_piece)
+          return false;
       }
 
       return true;
@@ -273,7 +274,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     // For "All Player Pieces", ignore the king filter since kings are player pieces
     // Only apply the objects filter to exclude object pieces
     let filteredPieces = pieces;
-    if (normalizedGivenFilter?.objects !== null) {
+    if (normalizedGivenFilter && normalizedGivenFilter.objects !== null) {
       filteredPieces = pieces.filter(piece => {
         if (normalizedGivenFilter.objects && !piece.is_object_piece)
           return false;
@@ -336,7 +337,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
     <div className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black">
       <div className="bg-paper mx-4 flex max-h-[80vh] w-full max-w-4xl flex-col rounded-lg shadow-xl">
         {/* Content */}
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex flex-1 flex-col gap-4 overflow-hidden">
           {/* Filters */}
           <div className="space-y-4 border-gray-200 px-4 pt-4">
             {/* Filter Toggle Buttons */}
@@ -436,7 +437,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                     {/* Show "All Pieces" only when no specific restrictions are applied */}
                     {!hasObjectRestriction && !hasKingRestriction && (
                       <Button
-                        variant="outline"
+                        variant="link"
                         size="sm"
                         onClick={handleSelectAll}
                         className="bg-paper-grey text-gray-700 hover:bg-gray-300"
