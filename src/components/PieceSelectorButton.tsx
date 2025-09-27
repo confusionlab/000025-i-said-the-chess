@@ -244,6 +244,7 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
           'flex min-w-0 items-center gap-2',
           getButtonSizeClasses(),
           getButtonStyleClasses(),
+          disabled && '!opacity-100',
           className
         )}
       >
@@ -273,19 +274,21 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
         <span className="truncate">{getButtonText()}</span>
 
         {/* Dropdown arrow */}
-        <svg
-          className="h-4 w-4 flex-shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        {!disabled && (
+          <svg
+            className="h-4 w-4 flex-shrink-0"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 9l-7 7-7-7"
+            />
+          </svg>
+        )}
       </Button>
 
       {/* Pieces Library Drawer */}

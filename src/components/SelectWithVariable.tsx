@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 const selectVariants = cva(
-  'flex h-10 w-fit items-center justify-between rounded-md px-3 py-2 text-lg focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+  'flex h-10 w-fit items-center justify-between rounded-md px-3 py-2 text-lg focus:outline-none disabled:cursor-not-allowed',
   {
     variants: {
       variant: {
@@ -85,7 +85,9 @@ const SelectWithVariable = React.forwardRef<
             className={cn(
               selectVariants({ variant: 'transparent' }),
               triggerClassName,
-              '[&>span]:line-clamp-none [&>span]:inline-block [&>span]:w-fit [&>span]:whitespace-nowrap'
+              '[&>span]:line-clamp-none [&>span]:inline-block [&>span]:w-fit [&>span]:whitespace-nowrap',
+              disabled &&
+                '!opacity-100 [&>span]:text-black [&>svg]:hidden [&[data-state="open"]>svg]:hidden'
             )}
             {...props}
           >
