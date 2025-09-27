@@ -416,14 +416,9 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       {/* Game Header */}
       <div className="mb-6">
         <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold">{gameBoard.name}</h2>
-            <p className="text-muted-foreground text-sm">
-              {gameBoard.size.rows}×{gameBoard.size.cols} board
-            </p>
-          </div>
+          <div></div>
           <Button variant="ghost" onClick={onExit}>
-            Exit Game
+            End Game
           </Button>
         </div>
 
@@ -471,7 +466,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                       ? 'White'
                       : 'Black'}
                   </span>
-                  <span className="text-muted-foreground text-sm">to move</span>
                 </div>
               </div>
 
@@ -487,25 +481,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                 >
                   Undo
                 </Button>
-
-                {/* TEMPORARY DEBUG BUTTONS */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    console.log(
-                      'DEBUG: Current game state:',
-                      gameCoreState.gameStatus
-                    );
-                    console.log('DEBUG: Current winner:', gameCoreState.winner);
-                    console.log(
-                      'DEBUG: Current turn:',
-                      gameCoreState.position.currentTurn
-                    );
-                  }}
-                >
-                  Debug State
-                </Button>
               </div>
             </div>
           </CardContent>
@@ -513,59 +488,35 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       </div>
 
       {/* Game Board */}
-      <div className="mb-6 flex justify-center">
-        <BoardRenderer
-          boardSize={gameBoard.size}
-          position={convertPositionToFlat(gameCoreState.position)}
-          squareToPieceTypeId={createSquareToPieceTypeMap(
-            gameBoard,
-            gameCoreState.position,
-            pieces || []
-          )}
-          pieceMetadata={createPieceMetadataMap(gameCoreState)}
-          squareToIsKing={createSquareToIsKingMap(
-            gameBoard,
-            gameCoreState.position,
-            pieces || []
-          )}
-          selectedSquare={selectedSquare}
-          legalMoves={legalMoves}
-          onSquareClick={handleSquareClick}
-          onSquareDoubleTap={handleDoubleTap}
-          onSquareLongPress={handleLongPress}
-          enableAnimations={true}
-          animationDuration={200}
-        />
-      </div>
-
-      {/* Move History */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Move History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="max-h-32 overflow-y-auto">
-            {gameCoreState.history.length > 1 ? (
-              <div className="space-y-1">
-                {gameCoreState.history.slice(1).map((snapshot, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <span className="text-muted-foreground">{index + 1}.</span>
-                    <span>{snapshot.move?.notation || 'Unknown move'}</span>
-                    <span className="text-muted-foreground text-xs">
-                      {new Date(snapshot.timestamp).toLocaleTimeString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted-foreground text-sm">No moves yet</p>
+      <div
+        className="flex justify-center"
+        style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}
+      >
+        <div className="flex h-full w-full items-center justify-center">
+          <BoardRenderer
+            boardSize={gameBoard.size}
+            position={convertPositionToFlat(gameCoreState.position)}
+            squareToPieceTypeId={createSquareToPieceTypeMap(
+              gameBoard,
+              gameCoreState.position,
+              pieces || []
             )}
-          </div>
-        </CardContent>
-      </Card>
+            pieceMetadata={createPieceMetadataMap(gameCoreState)}
+            squareToIsKing={createSquareToIsKingMap(
+              gameBoard,
+              gameCoreState.position,
+              pieces || []
+            )}
+            selectedSquare={selectedSquare}
+            legalMoves={legalMoves}
+            onSquareClick={handleSquareClick}
+            onSquareDoubleTap={handleDoubleTap}
+            onSquareLongPress={handleLongPress}
+            enableAnimations={true}
+            animationDuration={200}
+          />
+        </div>
+      </div>
 
       {/* Promotion Chooser Modal */}
       {pendingPromotion && (
