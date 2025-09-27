@@ -20,7 +20,17 @@
 
 .boardSquare {
   transition: fill 0.1s ease;
+}
+
+.textureLayer {
+  mix-blend-mode: multiply;
+  opacity: 1;
+}
+
+.paperTexture {
   /* mix-blend-mode: multiply; */
+  opacity: 1;
+  pointer-events: none;
 }
 
 /* Hover states removed for touch-only interface */

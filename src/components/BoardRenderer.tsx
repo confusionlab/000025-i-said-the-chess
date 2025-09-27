@@ -433,6 +433,35 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           ))}
         </g>
 
+        {/* Paper texture layer */}
+        <defs>
+          <pattern
+            id="paperTexture"
+            patternUnits="userSpaceOnUse"
+            width="200"
+            height="200"
+          >
+            <image
+              href="/assets/felt-paper.jpg"
+              x="0"
+              y="0"
+              width="200"
+              height="200"
+              preserveAspectRatio="xMidYMid slice"
+            />
+          </pattern>
+        </defs>
+        <g className={styles['textureLayer']}>
+          <rect
+            x="0"
+            y="0"
+            width={svgWidth}
+            height={svgHeight}
+            fill="url(#paperTexture)"
+            className={styles['paperTexture']}
+          />
+        </g>
+
         {/* Highlight layer */}
         <g className={styles['highlights']}>
           {highlightsEntries.map(([square, color]) => {
