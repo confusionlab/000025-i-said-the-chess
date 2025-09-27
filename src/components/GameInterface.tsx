@@ -15,6 +15,7 @@ import { useGameStore } from '@/store/useGameStore';
 import BoardRenderer from './BoardRenderer';
 import { coordsToSquare } from '@/lib/serialization';
 import PieceSelectorButton from './PieceSelectorButton';
+import { NavHeader } from './NavHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -432,59 +433,52 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     <div className="game-interface">
       {/* Game Header */}
       <div className="mb-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div></div>
-          <Button variant="ghost" onClick={onExit}>
-            End Game
-          </Button>
-        </div>
+        <NavHeader
+          leftButton={
+            <div className="flex items-center space-x-2">
+              <div
+                className={`h-4 w-4 rounded-full ${
+                  gameCoreState.position.currentTurn === 'white'
+                    ? 'border-2 border-gray-800 bg-white'
+                    : 'border-2 border-white bg-gray-800'
+                }`}
+              />
+              <span className="font-semibold">
+                {gameCoreState.position.currentTurn === 'white'
+                  ? 'White'
+                  : 'Black'}
+                {gameCoreState.gameStatus === 'check' && ' — Check!'}
+              </span>
+            </div>
+          }
+          rightButton={
+            <Button variant="ghost" onClick={onExit}>
+              End Game
+            </Button>
+          }
+        />
 
         {/* Game Controls */}
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                {/* Turn Indicator */}
-                <div className="flex items-center space-x-2">
-                  <div
-                    className={`h-4 w-4 rounded-full ${
-                      gameCoreState.position.currentTurn === 'white'
-                        ? 'border-2 border-gray-800 bg-white'
-                        : 'border-2 border-white bg-gray-800'
-                    }`}
-                  />
-                  <span className="font-semibold">
-                    {gameCoreState.position.currentTurn === 'white'
-                      ? 'White'
-                      : 'Black'}
-                    {gameCoreState.gameStatus === 'check' && ' — Check!'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Game Actions */}
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleUndo}
-                  disabled={
-                    !isGameActive || gameCoreState.currentHistoryIndex <= 0
-                  }
-                >
-                  Undo
-                </Button>
-              </div>
+            <div className="flex items-center justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleUndo}
+                disabled={
+                  !isGameActive || gameCoreState.currentHistoryIndex <= 0
+                }
+              >
+                Undo
+              </Button>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Game Board */}
-      <div
-        className="flex justify-center"
-        style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}
-      >
+      <div className="fixed inset-0 flex items-center justify-center">
         <div className="flex h-full w-full items-center justify-center">
           <BoardRenderer
             boardSize={gameBoard.size}
@@ -507,6 +501,12 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
             onSquareLongPress={handleLongPress}
             enableAnimations={true}
             animationDuration={200}
+            // squareSize={
+            //   Math.min(
+            //     typeof window !== 'undefined' ? window.innerWidth : 800,
+            //     typeof window !== 'undefined' ? window.innerHeight : 600
+            //   ) / Math.max(gameBoard.size.rows, gameBoard.size.cols)
+            // }
           />
         </div>
       </div>
