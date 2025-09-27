@@ -448,6 +448,12 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           highlightColor="#ffff00"
           legalMoveColor="#00ff00"
           selectionColor="#ff0000"
+          pieceMetadata={createPieceMetadataMap(gameCoreState)}
+          squareToIsKing={createSquareToIsKingMap(
+            gameBoard,
+            gameCoreState.position,
+            pieces || []
+          )}
         />
       </div>
 
@@ -576,6 +582,109 @@ function convertPositionToLayout(position: any): Array<{
   }
 
   return layout;
+}
+
+// Helper function to create square-to-is-king mapping
+function createSquareToIsKingMap(
+  _board: any,
+  position: any,
+  pieces: any[]
+): Map<string, boolean> {
+  const map = new Map<string, boolean>();
+
+  // Create a lookup map for piece types by ID
+  const pieceTypeMap = new Map<string, any>();
+  pieces.forEach((piece: any) => {
+    const id = piece._id || piece.id;
+    if (id) {
+      pieceTypeMap.set(id, piece);
+    }
+  });
+
+  // Iterate through the board and check if each piece is a king
+  for (let row = 0; row < position.board.length; row++) {
+    for (let col = 0; col < position.board[row].length; col++) {
+      const cell = position.board[row][col] as string | null;
+      if (cell && typeof cell === 'string' && cell.includes(':')) {
+        const square = coordsToSquare(row, col);
+        const [, pieceTypeId] = cell.split(':');
+        if (pieceTypeId) {
+          const pieceType = pieceTypeMap.get(pieceTypeId as string);
+          const isKing = pieceType?.is_king || pieceType?.isKing || false;
+          map.set(square, isKing);
+        }
+      }
+    }
+  }
+
+  return map;
+}
+
+// Helper function to create piece metadata map for carried objects
+function createPieceMetadataMap(
+  gameCoreState: any
+): Map<string, { carriedObjects?: string[] }> {
+  const metadataMap = new Map<string, { carriedObjects?: string[] }>();
+
+  console.log('🔍 createPieceMetadataMap called with:', {
+    hasGameCoreState: !!gameCoreState,
+    hasMetadata: !!gameCoreState?.metadata,
+    hasPieceMetadata: !!gameCoreState?.metadata?.pieceMetadata,
+    pieceMetadataKeys: gameCoreState?.metadata?.pieceMetadata
+      ? Object.keys(gameCoreState.metadata.pieceMetadata)
+      : [],
+  });
+
+  // Extract carried objects from game state metadata
+  if (gameCoreState?.metadata?.pieceMetadata) {
+    const pieceMetadata = gameCoreState.metadata.pieceMetadata;
+
+    // Iterate through all pieces on the board to find their metadata
+    for (let row = 0; row < gameCoreState.position.board.length; row++) {
+      for (let col = 0; col < gameCoreState.position.board[row].length; col++) {
+        const pieceString = gameCoreState.position.board[row][col];
+        if (pieceString) {
+          // Extract instance ID from piece string (format: "color:type:instanceId")
+          const parts = pieceString.split(':');
+          const instanceId = parts.length > 2 ? parts[2] : null;
+
+          console.log('🔍 Processing piece:', {
+            pieceString,
+            parts,
+            instanceId,
+            row,
+            col,
+          });
+
+          // Check if this piece has metadata with carried objects
+          if (instanceId) {
+            const pieceInstanceData = pieceMetadata[instanceId];
+            console.log('🔍 Piece instance data:', {
+              instanceId,
+              pieceInstanceData,
+              hasCarriedObjects: !!pieceInstanceData?.carriedObjects,
+              carriedObjects: pieceInstanceData?.carriedObjects,
+            });
+
+            if (pieceInstanceData?.carriedObjects) {
+              const square = coordsToSquare(row, col);
+              metadataMap.set(square, {
+                carriedObjects: pieceInstanceData.carriedObjects,
+              });
+              console.log(
+                '✅ Added carried objects for square:',
+                square,
+                pieceInstanceData.carriedObjects
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  console.log('🔍 Final metadata map:', Array.from(metadataMap.entries()));
+  return metadataMap;
 }
 
 export default GameInterface;

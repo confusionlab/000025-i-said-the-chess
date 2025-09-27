@@ -30,6 +30,8 @@ interface BoardRendererDisplayProps {
   highlightColor?: string;
   legalMoveColor?: string;
   selectionColor?: string;
+  pieceMetadata?: Map<string, { carriedObjects?: string[] }>;
+  squareToIsKing?: Map<string, boolean>;
 }
 
 const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
@@ -45,6 +47,8 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   highlightColor = '#ffff00',
   legalMoveColor = '#00ff00',
   selectionColor = '#ff0000',
+  pieceMetadata,
+  squareToIsKing,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dynamicSquareSize, setDynamicSquareSize] = useState(propSquareSize);
@@ -133,6 +137,8 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
           highlightColor={highlightColor}
           legalMoveColor={legalMoveColor}
           selectionColor={selectionColor}
+          pieceMetadata={pieceMetadata}
+          squareToIsKing={squareToIsKing}
         />
       </div>
     </div>
