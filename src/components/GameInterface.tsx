@@ -12,7 +12,7 @@ import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
 import { useGameStore } from '@/store/useGameStore';
 
-import BoardRenderer from './BoardRenderer';
+import BoardRendererDisplay from './shared/BoardRendererDisplay';
 import { coordsToSquare } from '@/lib/serialization';
 import PieceSelectorButton from './PieceSelectorButton';
 import { NavHeader } from './NavHeader';
@@ -48,7 +48,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     gameCoreState,
     board: gameBoard,
     // pieces: gamePieces,
-    selectedSquare,
     legalMoves,
     isGameActive,
     pendingPromotion,
@@ -329,27 +328,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     [isGameActive, pendingPromotion, makeMove, selectSquare]
   );
 
-  // Handle double tap (for mobile)
-  const handleDoubleTap = useCallback(
-    async (square: string) => {
-      if (
-        selectedSquare === square &&
-        legalMoves.length > 0 &&
-        selectedSquare &&
-        legalMoves[0]
-      ) {
-        // Double tap on selected piece - confirm move to first legal move
-        await makeMove(selectedSquare, legalMoves[0]);
-      }
-    },
-    [selectedSquare, legalMoves, makeMove]
-  );
-
-  // Handle long press (for mobile context menu)
-  const handleLongPress = useCallback(() => {
-    // Could add context menu functionality here
-  }, []);
-
   // Handle undo
   const handleUndo = useCallback(() => {
     if (
@@ -430,35 +408,34 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   }
 
   return (
-    <div className="game-interface">
-      {/* Game Header */}
-      <div className="mb-6">
-        <NavHeader
-          leftButton={
-            <div className="flex items-center space-x-2">
-              <div
-                className={`h-4 w-4 rounded-full ${
-                  gameCoreState.position.currentTurn === 'white'
-                    ? 'border-2 border-gray-800 bg-white'
-                    : 'border-2 border-white bg-gray-800'
-                }`}
-              />
-              <span className="font-semibold">
-                {gameCoreState.position.currentTurn === 'white'
-                  ? 'White'
-                  : 'Black'}
-                {gameCoreState.gameStatus === 'check' && ' — Check!'}
-              </span>
-            </div>
-          }
-          rightButton={
-            <Button variant="ghost" onClick={onExit}>
-              End Game
-            </Button>
-          }
-        />
+    <div className="flex h-screen w-screen flex-col overflow-hidden">
+      <NavHeader
+        leftButton={
+          <div className="flex items-center space-x-2">
+            <div
+              className={`h-4 w-4 rounded-full ${
+                gameCoreState.position.currentTurn === 'white'
+                  ? 'border-2 border-gray-800 bg-white'
+                  : 'border-2 border-white bg-gray-800'
+              }`}
+            />
+            <span className="font-semibold">
+              {gameCoreState.position.currentTurn === 'white'
+                ? 'White'
+                : 'Black'}
+              {gameCoreState.gameStatus === 'check' && ' — Check!'}
+            </span>
+          </div>
+        }
+        rightButton={
+          <Button variant="ghost" onClick={onExit}>
+            End Game
+          </Button>
+        }
+      />
 
-        {/* Game Controls */}
+      {/* Game Controls */}
+      <div className="flex-shrink-0 px-4 py-2">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center justify-center">
@@ -477,38 +454,16 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         </Card>
       </div>
 
-      {/* Game Board */}
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="flex h-full w-full items-center justify-center">
-          <BoardRenderer
-            boardSize={gameBoard.size}
-            position={convertPositionToFlat(gameCoreState.position)}
-            squareToPieceTypeId={createSquareToPieceTypeMap(
-              gameBoard,
-              gameCoreState.position,
-              pieces || []
-            )}
-            pieceMetadata={createPieceMetadataMap(gameCoreState)}
-            squareToIsKing={createSquareToIsKingMap(
-              gameBoard,
-              gameCoreState.position,
-              pieces || []
-            )}
-            selectedSquare={selectedSquare}
-            legalMoves={legalMoves}
-            onSquareClick={handleSquareClick}
-            onSquareDoubleTap={handleDoubleTap}
-            onSquareLongPress={handleLongPress}
-            enableAnimations={true}
-            animationDuration={200}
-            // squareSize={
-            //   Math.min(
-            //     typeof window !== 'undefined' ? window.innerWidth : 800,
-            //     typeof window !== 'undefined' ? window.innerHeight : 600
-            //   ) / Math.max(gameBoard.size.rows, gameBoard.size.cols)
-            // }
-          />
-        </div>
+      {/* Game Board - Takes remaining space */}
+      <div className="min-h-0 w-full min-w-0 flex-1">
+        <BoardRendererDisplay
+          boardSize={gameBoard.size}
+          layout={convertPositionToLayout(gameCoreState.position)}
+          isEditing={false}
+          highlightedSquares={legalMoves}
+          onSquareClick={handleSquareClick}
+          enableAnimations={true}
+        />
       </div>
 
       {/* Checkmate Dialog */}
@@ -588,9 +543,17 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   );
 };
 
-// Helper function to convert position to flat format for BoardRenderer
-function convertPositionToFlat(position: any): Record<string, string> {
-  const flat: Record<string, string> = {};
+// Helper function to convert position to layout format for BoardRendererDisplay
+function convertPositionToLayout(position: any): Array<{
+  square: string;
+  piece_type_id: Id<'piece_types'>;
+  color: 'white' | 'black' | 'neutral';
+}> {
+  const layout: Array<{
+    square: string;
+    piece_type_id: Id<'piece_types'>;
+    color: 'white' | 'black' | 'neutral';
+  }> = [];
 
   for (let row = 0; row < position.board.length; row++) {
     for (let col = 0; col < position.board[row].length; col++) {
@@ -598,141 +561,24 @@ function convertPositionToFlat(position: any): Record<string, string> {
       if (piece) {
         // Use shared helper to ensure consistency with clicks/moves
         const square = coordsToSquare(row, col);
-        flat[square] = piece;
+        const [colorPrefix, pieceTypeId] = piece.split(':');
+        const color =
+          colorPrefix === 'w'
+            ? 'white'
+            : colorPrefix === 'b'
+              ? 'black'
+              : 'neutral';
+
+        layout.push({
+          square,
+          piece_type_id: pieceTypeId as Id<'piece_types'>,
+          color,
+        });
       }
     }
   }
 
-  return flat;
-}
-
-// Helper function to create square-to-piece-type mapping
-function createSquareToPieceTypeMap(
-  _board: any,
-  position: any,
-  _pieces: any[]
-): Map<string, Id<'piece_types'>> {
-  const map = new Map<string, Id<'piece_types'>>();
-
-  // Board encodes pieces as "w:<id>" / "b:<id>". Extract IDs directly.
-  for (let row = 0; row < position.board.length; row++) {
-    for (let col = 0; col < position.board[row].length; col++) {
-      const cell = position.board[row][col] as string | null;
-      if (cell && typeof cell === 'string' && cell.includes(':')) {
-        // Use the proper coordinate conversion function
-        const square = coordsToSquare(row, col);
-        const [, id] = cell.split(':');
-        if (id) {
-          map.set(square, id as Id<'piece_types'>);
-        }
-      }
-    }
-  }
-
-  return map;
-}
-
-// Helper function to create square-to-is-king mapping
-function createSquareToIsKingMap(
-  _board: any,
-  position: any,
-  pieces: any[]
-): Map<string, boolean> {
-  const map = new Map<string, boolean>();
-
-  // Create a lookup map for piece types by ID
-  const pieceTypeMap = new Map<string, any>();
-  pieces.forEach((piece: any) => {
-    const id = piece._id || piece.id;
-    if (id) {
-      pieceTypeMap.set(id, piece);
-    }
-  });
-
-  // Iterate through the board and check if each piece is a king
-  for (let row = 0; row < position.board.length; row++) {
-    for (let col = 0; col < position.board[row].length; col++) {
-      const cell = position.board[row][col] as string | null;
-      if (cell && typeof cell === 'string' && cell.includes(':')) {
-        const square = coordsToSquare(row, col);
-        const [, pieceTypeId] = cell.split(':');
-        if (pieceTypeId) {
-          const pieceType = pieceTypeMap.get(pieceTypeId as string);
-          const isKing = pieceType?.is_king || pieceType?.isKing || false;
-          map.set(square, isKing);
-        }
-      }
-    }
-  }
-
-  return map;
-}
-
-// Helper function to create piece metadata map for carried objects
-function createPieceMetadataMap(
-  gameCoreState: any
-): Map<string, { carriedObjects?: string[] }> {
-  const metadataMap = new Map<string, { carriedObjects?: string[] }>();
-
-  console.log('🔍 createPieceMetadataMap called with:', {
-    hasGameCoreState: !!gameCoreState,
-    hasMetadata: !!gameCoreState?.metadata,
-    hasPieceMetadata: !!gameCoreState?.metadata?.pieceMetadata,
-    pieceMetadataKeys: gameCoreState?.metadata?.pieceMetadata
-      ? Object.keys(gameCoreState.metadata.pieceMetadata)
-      : [],
-  });
-
-  // Extract carried objects from game state metadata
-  if (gameCoreState?.metadata?.pieceMetadata) {
-    const pieceMetadata = gameCoreState.metadata.pieceMetadata;
-
-    // Iterate through all pieces on the board to find their metadata
-    for (let row = 0; row < gameCoreState.position.board.length; row++) {
-      for (let col = 0; col < gameCoreState.position.board[row].length; col++) {
-        const pieceString = gameCoreState.position.board[row][col];
-        if (pieceString) {
-          // Extract instance ID from piece string (format: "color:type:instanceId")
-          const parts = pieceString.split(':');
-          const instanceId = parts.length > 2 ? parts[2] : null;
-
-          console.log('🔍 Processing piece:', {
-            pieceString,
-            parts,
-            instanceId,
-            row,
-            col,
-          });
-
-          // Check if this piece has metadata with carried objects
-          if (instanceId) {
-            const pieceInstanceData = pieceMetadata[instanceId];
-            console.log('🔍 Piece instance data:', {
-              instanceId,
-              pieceInstanceData,
-              hasCarriedObjects: !!pieceInstanceData?.carriedObjects,
-              carriedObjects: pieceInstanceData?.carriedObjects,
-            });
-
-            if (pieceInstanceData?.carriedObjects) {
-              const square = coordsToSquare(row, col);
-              metadataMap.set(square, {
-                carriedObjects: pieceInstanceData.carriedObjects,
-              });
-              console.log(
-                '✅ Added carried objects for square:',
-                square,
-                pieceInstanceData.carriedObjects
-              );
-            }
-          }
-        }
-      }
-    }
-  }
-
-  console.log('🔍 Final metadata map:', Array.from(metadataMap.entries()));
-  return metadataMap;
+  return layout;
 }
 
 export default GameInterface;
