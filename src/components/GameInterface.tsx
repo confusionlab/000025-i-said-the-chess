@@ -15,9 +15,15 @@ import { useGameStore } from '@/store/useGameStore';
 import BoardRenderer from './BoardRenderer';
 import { coordsToSquare } from '@/lib/serialization';
 import PieceSelectorButton from './PieceSelectorButton';
-import GameStateDisplay from './GameStateDisplay';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface GameInterfaceProps {
   boardId: Id<'boards'>;
@@ -27,6 +33,8 @@ interface GameInterfaceProps {
 const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showCheckmateDialog, setShowCheckmateDialog] = useState(false);
+  const [showStalemateDialog, setShowStalemateDialog] = useState(false);
 
   // Load board and pieces data
   const board = useQuery(api.boards.get, { id: boardId });
@@ -366,6 +374,15 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     deselectSquare();
   }, [setPendingPromotion, deselectSquare]);
 
+  // Show dialogs when game status changes
+  useEffect(() => {
+    if (gameCoreState?.gameStatus === 'checkmate') {
+      setShowCheckmateDialog(true);
+    } else if (gameCoreState?.gameStatus === 'stalemate') {
+      setShowStalemateDialog(true);
+    }
+  }, [gameCoreState?.gameStatus]);
+
   if (isLoading) {
     return (
       <div className="flex min-h-96 items-center justify-center">
@@ -422,31 +439,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           </Button>
         </div>
 
-        {/* Game Status Display */}
-        {(() => {
-          console.log('GameInterface: rendering GameStateDisplay with:', {
-            gameStatus: gameCoreState.gameStatus,
-            currentTurn: gameCoreState.position.currentTurn,
-            winner: gameCoreState.winner,
-            processedWinner:
-              gameCoreState.winner === 'draw'
-                ? undefined
-                : gameCoreState.winner,
-          });
-          return (
-            <GameStateDisplay
-              gameStatus={gameCoreState.gameStatus}
-              currentTurn={gameCoreState.position.currentTurn}
-              winner={
-                gameCoreState.winner === 'draw'
-                  ? undefined
-                  : gameCoreState.winner
-              }
-              className="mb-4"
-            />
-          );
-        })()}
-
         {/* Game Controls */}
         <Card>
           <CardContent className="p-4">
@@ -465,6 +457,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                     {gameCoreState.position.currentTurn === 'white'
                       ? 'White'
                       : 'Black'}
+                    {gameCoreState.gameStatus === 'check' && ' — Check!'}
                   </span>
                 </div>
               </div>
@@ -518,6 +511,36 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         </div>
       </div>
 
+      {/* Checkmate Dialog */}
+      <Dialog open={showCheckmateDialog} onOpenChange={setShowCheckmateDialog}>
+        <DialogContent className="bg-paper sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center text-2xl">
+              Checkmate
+            </DialogTitle>
+            <p className="mt-2 text-center text-5xl">
+              {gameCoreState.winner === 'white' ? 'White wins!' : 'Black wins!'}
+            </p>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+
+      {/* Stalemate Dialog */}
+      <Dialog open={showStalemateDialog} onOpenChange={setShowStalemateDialog}>
+        <DialogContent className="bg-paper sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center text-2xl font-bold text-yellow-600">
+              Stalemate
+            </DialogTitle>
+          </DialogHeader>
+          <DialogFooter className="flex justify-center">
+            <Button onClick={onExit} className="w-full">
+              End Game
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Promotion Chooser Modal */}
       {pendingPromotion && (
         <div className="fixed top-4 right-4 z-50">
@@ -535,7 +558,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
               <PieceSelectorButton
                 selectedPieces={[]}
                 onSelectionChange={pieceIds => {
-                  if (pieceIds.length > 0) {
+                  if (pieceIds.length > 0 && pieceIds[0]) {
                     handlePromotion(pieceIds[0]);
                   }
                 }}
@@ -543,7 +566,6 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
                 placeholder="Select promotion piece"
                 title="Select Promotion Piece"
                 description="Choose which piece to promote to"
-                filterByKings={false} // Don't allow promoting to kings
                 disableBulkSelections={true}
                 buttonVariant="outline"
                 buttonSize="md"

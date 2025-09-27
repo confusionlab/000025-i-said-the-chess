@@ -36,33 +36,10 @@ const GameStateDisplay: React.FC<GameStateDisplayProps> = ({
     className,
   });
 
-  // TEMPORARY DEBUG: Always show something for testing
   // Don't show anything for active games without special states
   if (gameStatus === 'active') {
     console.log('GameStateDisplay: hiding because gameStatus is active');
-    // TEMPORARY: Show a test message for active games
-    return (
-      <Card className="mb-4 border-2 border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20">
-        <CardContent className="p-4">
-          <div className="flex items-center space-x-3">
-            <div className="text-2xl">🔍</div>
-            <div className="flex-1">
-              <div className="flex items-center space-x-2">
-                <h3 className="text-lg font-bold text-blue-800 dark:text-blue-200">
-                  DEBUG: Game Active
-                </h3>
-                <Badge variant="secondary" className="text-xs">
-                  ACTIVE
-                </Badge>
-              </div>
-              <p className="text-sm text-blue-800 opacity-90 dark:text-blue-200">
-                Game is active - GameStateDisplay is working!
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
+    return null;
   }
 
   const getStateConfig = () => {
