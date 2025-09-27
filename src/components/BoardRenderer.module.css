@@ -11,12 +11,16 @@
 
 .chessBoard {
   border: 24px solid #3a3636;
-  border-radius: 32px;
+  background: #3a3636;
+  border-radius: 56px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  background: #f0d9b5;
 }
 
 /* Hover states removed for touch-only interface */
+
+.boardSquares {
+  clip-path: inset(0 round 32px);
+}
 
 .boardSquare {
   transition: fill 0.1s ease;
