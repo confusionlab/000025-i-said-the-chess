@@ -14,9 +14,9 @@ import { useGameStore } from '@/store/useGameStore';
 
 import BoardRendererDisplay from './shared/BoardRendererDisplay';
 import { coordsToSquare } from '@/lib/serialization';
-import PieceSelectorButton from './PieceSelectorButton';
 import { NavHeader } from './NavHeader';
 import { Button } from '@/components/ui/button';
+import SimplePromotionPicker from './SimplePromotionPicker';
 import {
   Dialog,
   DialogContent,
@@ -501,48 +501,13 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         </DialogContent>
       </Dialog>
 
-      {/* Promotion Chooser Modal */}
+      {/* Promotion Chooser */}
       {pendingPromotion && (
-        <div className="fixed top-4 right-4 z-50">
-          <div className="max-w-sm rounded-lg border border-gray-200 bg-white p-6 shadow-xl">
-            <div className="mb-4">
-              <h3 className="mb-1 text-lg font-semibold text-gray-800">
-                Piece Promotion
-              </h3>
-              <p className="text-sm text-gray-600">
-                Choose promotion piece for {pendingPromotion.square}
-              </p>
-            </div>
-
-            <div className="mb-4">
-              <PieceSelectorButton
-                selectedPieces={[]}
-                onSelectionChange={pieceIds => {
-                  if (pieceIds.length > 0 && pieceIds[0]) {
-                    handlePromotion(pieceIds[0]);
-                  }
-                }}
-                allowMultiple={false}
-                placeholder="Select promotion piece"
-                title="Select Promotion Piece"
-                description="Choose which piece to promote to"
-                disableBulkSelections={true}
-                buttonVariant="outline"
-                buttonSize="md"
-                className="w-full"
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={handlePromotionCancel}
-                className="text-sm text-gray-500 transition-colors hover:text-gray-700"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <SimplePromotionPicker
+          promotionOptions={pendingPromotion.options as Id<'piece_types'>[]}
+          onSelect={handlePromotion}
+          onCancel={handlePromotionCancel}
+        />
       )}
     </div>
   );
