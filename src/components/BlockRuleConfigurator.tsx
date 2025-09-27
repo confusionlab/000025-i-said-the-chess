@@ -6,6 +6,7 @@ import { SelectWithVariable } from '@/components/SelectWithVariable';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import PieceSelectorButton from '@/components/PieceSelectorButton';
+import Icon from '@/components/Icon';
 
 interface BlockRuleConfiguratorProps {
   className?: string;
@@ -241,22 +242,9 @@ export function BlockRuleConfigurator({
           variant="ghost"
           size="icon"
           onClick={onDelete}
-          className="absolute top-4 right-4 h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-700"
+          className="absolute top-4 right-4 h-8 w-8 text-red-500"
         >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+          <Icon name="x" className="h-4 w-4" alt="Delete" />
         </Button>
       )}
       <div className="flex items-center justify-start gap-4">

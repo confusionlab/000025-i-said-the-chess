@@ -13,6 +13,7 @@
 'use client';
 
 import React, { useCallback, useState, useRef, useMemo } from 'react';
+import Icon from '@/components/Icon';
 
 import {
   AssetManager,
@@ -229,7 +230,7 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({
             className="text-gray-500 hover:text-gray-700"
             type="button"
           >
-            ✕
+            <Icon name="x" className="h-4 w-4" alt="Close" />
           </button>
         </div>
 

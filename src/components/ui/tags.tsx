@@ -1,6 +1,6 @@
 'use client';
 
-import { XIcon } from 'lucide-react';
+import Icon from '@/components/Icon';
 import {
   type ComponentProps,
   createContext,
@@ -152,7 +152,7 @@ export const TagsValue = ({
           className="hover:text-muted-foreground size-auto cursor-pointer"
           onClick={handleRemove}
         >
-          <XIcon size={12} />
+          <Icon name="x" className="h-3 w-3" alt="Remove" />
         </div>
       )}
     </Badge>
