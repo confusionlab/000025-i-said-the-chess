@@ -499,6 +499,26 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     }
   }, [isKing]);
 
+  // Clear movement and promotion options when piece becomes an object
+  useEffect(() => {
+    if (isObjectPiece) {
+      // Clear promotion options
+      setPromotionOptions([]);
+      setCanPromote(false);
+
+      // Reset movement to default empty pattern
+      setMovement({
+        baseMovement: {
+          pattern: Array(5)
+            .fill(null)
+            .map(() => Array(5).fill(0)),
+          infiniteRays: Array(8).fill(false),
+          canJump: false,
+        },
+      });
+    }
+  }, [isObjectPiece]);
+
   // Pass all available tags - the tags component will handle filtering internally
   const availableTagsFiltered = availableTags || [];
 
@@ -895,18 +915,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         sectionContent={<div></div>}
       />
 
-      {/* Movement Section */}
-      <PiecePropertySection
-        sectionTitle="Movement"
-        sectionCheckboxes={[]}
-        sectionContent={
-          <PieceMovementDisplay
-            movement={movement}
-            isEditing={true}
-            onMovementChange={setMovement}
-          />
-        }
-      />
+      {/* Movement Section - Hidden for object pieces */}
+      {!isObjectPiece && (
+        <PiecePropertySection
+          sectionTitle="Movement"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <PieceMovementDisplay
+              movement={movement}
+              isEditing={true}
+              onMovementChange={setMovement}
+            />
+          }
+        />
+      )}
 
       {/* Effects Section */}
       <PiecePropertySection
@@ -937,8 +959,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         }
       />
 
-      {/* Promotion Section - Hidden for kings */}
-      {!isKing && (
+      {/* Promotion Section - Hidden for kings and object pieces */}
+      {!isKing && !isObjectPiece && (
         <PiecePropertySection
           sectionTitle="Promotion"
           sectionCheckboxes={[]}
