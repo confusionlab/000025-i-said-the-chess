@@ -264,9 +264,47 @@ export function evaluateCondition(
       return context.targetSquare === condition.targetSquare;
     }
 
-    // Custom condition
+    // Custom condition (unified object-based system)
     if ('custom' in condition) {
-      return condition.custom(context);
+      if (typeof condition.custom !== 'object' || condition.custom === null) {
+        console.warn('Custom condition must be an object:', condition.custom);
+        return false;
+      }
+
+      const customObj = condition.custom as any;
+
+      // Handle 'and' logic
+      if (customObj.type === 'and' && Array.isArray(customObj.conditions)) {
+        return customObj.conditions.every((subCondition: any) =>
+          evaluateCondition(subCondition, context)
+        );
+      }
+
+      // Handle 'or' logic
+      if (customObj.type === 'or' && Array.isArray(customObj.conditions)) {
+        return customObj.conditions.some((subCondition: any) =>
+          evaluateCondition(subCondition, context)
+        );
+      }
+
+      // Handle 'targetPieceIn' logic
+      if (
+        customObj.type === 'targetPieceIn' &&
+        Array.isArray(customObj.pieceTypeIds)
+      ) {
+        return customObj.pieceTypeIds.includes(context.targetPiece?.type);
+      }
+
+      // Handle 'sourcePieceIn' logic
+      if (
+        customObj.type === 'sourcePieceIn' &&
+        Array.isArray(customObj.pieceTypeIds)
+      ) {
+        return customObj.pieceTypeIds.includes(context.sourcePiece?.type);
+      }
+
+      console.warn('Unknown custom condition type:', customObj.type);
+      return false;
     }
 
     return false;
