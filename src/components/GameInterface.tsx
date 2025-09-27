@@ -502,26 +502,13 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       </Dialog>
 
       {/* Promotion Chooser */}
-      {pendingPromotion &&
-        (() => {
-          // Check if the piece being promoted is a king
-          const pieceString = pendingPromotion.piece;
-          const [, pieceTypeId] = pieceString.split(':');
-          const pieceType = pieces?.find(p => (p._id ?? p.id) === pieceTypeId);
-
-          // Don't show promotion UI if the piece is a king
-          if (pieceType?.is_king) {
-            return null;
-          }
-
-          return (
-            <SimplePromotionPicker
-              promotionOptions={pendingPromotion.options as Id<'piece_types'>[]}
-              onSelect={handlePromotion}
-              onCancel={handlePromotionCancel}
-            />
-          );
-        })()}
+      {pendingPromotion && (
+        <SimplePromotionPicker
+          promotionOptions={pendingPromotion.options as Id<'piece_types'>[]}
+          onSelect={handlePromotion}
+          onCancel={handlePromotionCancel}
+        />
+      )}
     </div>
   );
 };

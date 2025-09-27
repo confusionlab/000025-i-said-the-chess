@@ -29,6 +29,7 @@ interface EffectConfiguratorProps {
   // Delete functionality
   onDelete?: () => void;
   showDeleteButton?: boolean;
+  isKing?: boolean;
 }
 
 const whenOptions = [
@@ -130,6 +131,7 @@ export function EffectConfigurator({
   onThenPieceChange,
   onDelete,
   showDeleteButton = false,
+  isKing = false,
 }: EffectConfiguratorProps) {
   // Internal state (used when no external props provided)
   const [internalWhenValue, setInternalWhenValue] =
@@ -269,6 +271,20 @@ export function EffectConfigurator({
     }
   };
 
+  // Filter thenOptions based on isKing
+  const filteredThenOptions = isKing
+    ? thenOptions.filter(option => option.value !== 'TransformPiece')
+    : thenOptions;
+
+  // Auto-switch away from TransformPiece if piece becomes a king
+  useEffect(() => {
+    if (isKing && thenValue === 'TransformPiece') {
+      // Switch to the first available option (usually AddCarriedObject)
+      const newValue = filteredThenOptions[0]?.value || 'AddCarriedObject';
+      setThenValue(newValue);
+    }
+  }, [isKing, thenValue, filteredThenOptions, setThenValue]);
+
   // Function to render appropriate children based on then selection
   const renderThenChildren = () => {
     switch (thenValue) {
@@ -370,8 +386,8 @@ export function EffectConfigurator({
         <SelectWithVariable
           value={thenValue}
           onValueChange={setThenValue}
-          placeholder={thenOptions[0]?.label || 'Select action'}
-          options={thenOptions}
+          placeholder={filteredThenOptions[0]?.label || 'Select action'}
+          options={filteredThenOptions}
           variant="bright"
         >
           {renderThenChildren()}

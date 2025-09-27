@@ -446,7 +446,7 @@ function checkPromotion(
   const { pieceTypeId } = decodePiece(move.piece);
   const pieceRule = rules.pieceRules.get(pieceTypeId);
 
-  if (!pieceRule?.canPromote || pieceRule.isKing) {
+  if (!pieceRule?.canPromote) {
     return false;
   }
 

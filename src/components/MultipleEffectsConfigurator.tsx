@@ -22,6 +22,7 @@ interface MultipleEffectsConfiguratorProps {
   effectRules?: EffectRule[];
   onEffectRulesChange?: (effectRules: EffectRule[]) => void;
   maxRules?: number;
+  isKing?: boolean;
 }
 
 const createDefaultEffectRule = (id: string): EffectRule => ({
@@ -41,6 +42,7 @@ export function MultipleEffectsConfigurator({
   effectRules: externalEffectRules,
   onEffectRulesChange,
   maxRules = 10,
+  isKing = false,
 }: MultipleEffectsConfiguratorProps) {
   // Internal state for when no external props are provided
   const [internalEffectRules, setInternalEffectRules] = useState<EffectRule[]>(
@@ -112,6 +114,7 @@ export function MultipleEffectsConfigurator({
               }
               showDeleteButton={true}
               onDelete={() => deleteEffectRule(rule.id)}
+              isKing={isKing}
             />
           </div>
         ))}

@@ -491,6 +491,14 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
     setTags(formState.tags);
   }, [formState]);
 
+  // Clear promotion options when piece becomes a king
+  useEffect(() => {
+    if (isKing) {
+      setPromotionOptions([]);
+      setCanPromote(false);
+    }
+  }, [isKing]);
+
   // Pass all available tags - the tags component will handle filtering internally
   const availableTagsFiltered = availableTags || [];
 
@@ -910,6 +918,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
             effectRules={effectRules}
             onEffectRulesChange={setEffectRules}
             maxRules={5}
+            isKing={isKing}
           />
         }
       />
@@ -928,32 +937,34 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         }
       />
 
-      {/* Promotion Section */}
-      <PiecePropertySection
-        sectionTitle="Promotion"
-        sectionCheckboxes={[]}
-        sectionContent={
-          <div className="space-y-4">
-            <PieceSelectorButton
-              selectedPieces={promotionOptions}
-              onSelectionChange={pieceIds => {
-                setPromotionOptions(pieceIds);
-                // Auto-detect canPromote based on whether any pieces are selected
-                setCanPromote(pieceIds.length > 0);
-              }}
-              allowMultiple={true}
-              placeholder="Select promotion options"
-              title="Select Promotion Options"
-              description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
-              filterByKings={false} // Don't allow promoting to kings
-              disableBulkSelections={true}
-              buttonVariant="outline"
-              buttonSize="md"
-              className="w-full"
-            />
-          </div>
-        }
-      />
+      {/* Promotion Section - Hidden for kings */}
+      {!isKing && (
+        <PiecePropertySection
+          sectionTitle="Promotion"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <div className="space-y-4">
+              <PieceSelectorButton
+                selectedPieces={promotionOptions}
+                onSelectionChange={pieceIds => {
+                  setPromotionOptions(pieceIds);
+                  // Auto-detect canPromote based on whether any pieces are selected
+                  setCanPromote(pieceIds.length > 0);
+                }}
+                allowMultiple={true}
+                placeholder="Select promotion options"
+                title="Select Promotion Options"
+                description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
+                filterByKings={false} // Don't allow promoting to kings
+                disableBulkSelections={true}
+                buttonVariant="outline"
+                buttonSize="md"
+                className="w-full"
+              />
+            </div>
+          }
+        />
+      )}
 
       {/* Drawers */}
       <AssetDrawer
