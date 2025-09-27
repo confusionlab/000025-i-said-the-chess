@@ -86,23 +86,41 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
       return 'specific';
     }
 
-    // Check if all pieces are selected
-    if (pieceIds.length === pieces.length) {
+    // Apply givenFilter to get the actual available pieces
+    let availablePieces = pieces;
+    if (givenFilter) {
+      availablePieces = pieces.filter(piece => {
+        if (givenFilter.kings === true && !piece.is_king) return false;
+        if (givenFilter.kings === false && piece.is_king) return false;
+        if (givenFilter.objects === true && !piece.is_object_piece)
+          return false;
+        if (givenFilter.objects === false && piece.is_object_piece)
+          return false;
+        return true;
+      });
+    }
+
+    // Check if all available pieces are selected
+    if (pieceIds.length === availablePieces.length) {
       return 'all';
     }
 
-    // Check if all player pieces are selected
-    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+    // Check if all player pieces are selected (from available pieces)
+    const playerPieces = availablePieces.filter(
+      piece => !piece.is_object_piece
+    );
     if (
+      playerPieces.length > 0 &&
       pieceIds.length === playerPieces.length &&
       pieceIds.every(id => playerPieces.some(piece => piece._id === id))
     ) {
       return 'all_player_pieces';
     }
 
-    // Check if all object pieces are selected
-    const objectPieces = pieces.filter(piece => piece.is_object_piece);
+    // Check if all object pieces are selected (from available pieces)
+    const objectPieces = availablePieces.filter(piece => piece.is_object_piece);
     if (
+      objectPieces.length > 0 &&
       pieceIds.length === objectPieces.length &&
       pieceIds.every(id => objectPieces.some(piece => piece._id === id))
     ) {
@@ -138,23 +156,46 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
 
     if (!pieces || selectedPieces.length === 0) return false;
 
-    // Check if all pieces are selected
-    if (selectedPieces.length === pieces.length) {
+    // If bulk selections are disabled, never show as special
+    if (disableBulkSelections) {
+      return false;
+    }
+
+    // Apply givenFilter to get the actual available pieces
+    let availablePieces = pieces;
+    if (givenFilter) {
+      availablePieces = pieces.filter(piece => {
+        if (givenFilter.kings === true && !piece.is_king) return false;
+        if (givenFilter.kings === false && piece.is_king) return false;
+        if (givenFilter.objects === true && !piece.is_object_piece)
+          return false;
+        if (givenFilter.objects === false && piece.is_object_piece)
+          return false;
+        return true;
+      });
+    }
+
+    // Check if all available pieces are selected
+    if (selectedPieces.length === availablePieces.length) {
       return true;
     }
 
-    // Check if all player pieces are selected
-    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+    // Check if all player pieces are selected (from available pieces)
+    const playerPieces = availablePieces.filter(
+      piece => !piece.is_object_piece
+    );
     if (
+      playerPieces.length > 0 &&
       selectedPieces.length === playerPieces.length &&
       selectedPieces.every(id => playerPieces.some(piece => piece._id === id))
     ) {
       return true;
     }
 
-    // Check if all object pieces are selected
-    const objectPieces = pieces.filter(piece => piece.is_object_piece);
+    // Check if all object pieces are selected (from available pieces)
+    const objectPieces = availablePieces.filter(piece => piece.is_object_piece);
     if (
+      objectPieces.length > 0 &&
       selectedPieces.length === objectPieces.length &&
       selectedPieces.every(id => objectPieces.some(piece => piece._id === id))
     ) {
@@ -189,34 +230,20 @@ const PieceSelectorButton: React.FC<PieceSelectorButtonProps> = ({
       return piece?.name || 'Selected piece';
     }
 
-    // Check if all pieces are selected
-    if (pieces && selectedPieces.length === pieces.length) {
-      return 'All pieces';
-    }
+    // Use the improved detection logic
+    const detectedSelectionType = getSelectionType(selectedPieces);
 
-    // Check if all player pieces are selected
-    if (pieces) {
-      const playerPieces = pieces.filter(piece => !piece.is_object_piece);
-      if (
-        selectedPieces.length === playerPieces.length &&
-        selectedPieces.every(id => playerPieces.some(piece => piece._id === id))
-      ) {
+    switch (detectedSelectionType) {
+      case 'all':
+        return 'All pieces';
+      case 'all_player_pieces':
         return 'All player pieces';
-      }
-    }
-
-    // Check if all object pieces are selected
-    if (pieces) {
-      const objectPieces = pieces.filter(piece => piece.is_object_piece);
-      if (
-        selectedPieces.length === objectPieces.length &&
-        selectedPieces.every(id => objectPieces.some(piece => piece._id === id))
-      ) {
+      case 'all_object_pieces':
         return 'All object pieces';
-      }
+      case 'specific':
+      default:
+        return `${selectedPieces.length} pieces selected`;
     }
-
-    return `${selectedPieces.length} pieces selected`;
   };
 
   const getButtonSizeClasses = () => {

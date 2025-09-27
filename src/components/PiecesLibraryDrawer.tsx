@@ -120,21 +120,42 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   const filteredPieces = useMemo(() => {
     if (!pieces) return [];
 
+    console.log('PiecesLibraryDrawer filteredPieces debug:', {
+      totalPieces: pieces.length,
+      givenFilter,
+      piecesWithKings: pieces
+        .filter(p => p.is_king)
+        .map(p => ({
+          name: p.name,
+          is_king: p.is_king,
+          is_object_piece: p.is_object_piece,
+        })),
+    });
+
+    const normalizedGivenFilter = givenFilter
+      ? {
+          kings:
+            typeof givenFilter.kings === 'boolean' ? givenFilter.kings : null,
+          objects:
+            typeof givenFilter.objects === 'boolean' ? givenFilter.objects : null,
+        }
+      : null;
+
     return pieces.filter(piece => {
       // Given filter (non-overridable by user) - applied first
       const matchesGivenFilter = (() => {
-        if (!givenFilter) return true;
+        if (!normalizedGivenFilter) return true;
 
         // Kings filter
-        if (givenFilter.kings !== null) {
-          if (givenFilter.kings && !piece.is_king) return false;
-          if (!givenFilter.kings && piece.is_king) return false;
+        if (normalizedGivenFilter.kings !== null) {
+          if (normalizedGivenFilter.kings && !piece.is_king) return false;
+          if (!normalizedGivenFilter.kings && piece.is_king) return false;
         }
 
         // Objects filter
-        if (givenFilter.objects !== null) {
-          if (givenFilter.objects && !piece.is_object_piece) return false;
-          if (!givenFilter.objects && piece.is_object_piece) return false;
+        if (normalizedGivenFilter.objects !== null) {
+          if (normalizedGivenFilter.objects && !piece.is_object_piece) return false;
+          if (!normalizedGivenFilter.objects && piece.is_object_piece) return false;
         }
 
         return true;
@@ -221,13 +242,13 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
 
     return piecesToFilter.filter(piece => {
       // Kings filter
-      if (givenFilter.kings !== null) {
+      if (typeof givenFilter.kings === 'boolean') {
         if (givenFilter.kings && !piece.is_king) return false;
         if (!givenFilter.kings && piece.is_king) return false;
       }
 
       // Objects filter
-      if (givenFilter.objects !== null) {
+      if (typeof givenFilter.objects === 'boolean') {
         if (givenFilter.objects && !piece.is_object_piece) return false;
         if (!givenFilter.objects && piece.is_object_piece) return false;
       }
@@ -239,21 +260,61 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   const handleSelectAll = () => {
     if (!pieces) return;
     const filteredPieces = applyGivenFilter(pieces);
+    if (!filteredPieces) return;
     onSelectionChange(filteredPieces.map(piece => piece._id));
   };
 
   const handleSelectAllPlayerPieces = () => {
     if (!pieces) return;
-    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
-    const filteredPlayerPieces = applyGivenFilter(playerPieces);
-    onSelectionChange(filteredPlayerPieces.map(piece => piece._id));
+    // For "All Player Pieces", ignore the king filter since kings are player pieces
+    // Only apply the objects filter to exclude object pieces
+    let filteredPieces = pieces;
+    if (normalizedGivenFilter?.objects !== null) {
+      filteredPieces = pieces.filter(piece => {
+        if (normalizedGivenFilter.objects && !piece.is_object_piece)
+          return false;
+        if (!normalizedGivenFilter.objects && piece.is_object_piece)
+          return false;
+        return true;
+      });
+    }
+
+    const playerPieces = filteredPieces.filter(piece => !piece.is_object_piece);
+
+    // Check which pieces are being filtered out
+    const allPlayerPieces = pieces.filter(piece => !piece.is_object_piece);
+    const missingPlayerPieces = allPlayerPieces.filter(
+      piece => !filteredPieces.includes(piece)
+    );
+
+    console.log('handleSelectAllPlayerPieces debug:', {
+      totalPieces: pieces.length,
+      allPlayerPieces: allPlayerPieces.length,
+      filteredPieces: filteredPieces.length,
+      playerPieces: playerPieces.length,
+      givenFilter,
+      missingPlayerPieces: missingPlayerPieces.map(p => ({
+        name: p.name,
+        is_king: p.is_king,
+        is_object_piece: p.is_object_piece,
+      })),
+      playerPieceNames: playerPieces.map(p => ({
+        name: p.name,
+        is_king: p.is_king,
+        is_object_piece: p.is_object_piece,
+      })),
+    });
+
+    onSelectionChange(playerPieces.map(piece => piece._id));
   };
 
   const handleSelectAllObjectPieces = () => {
     if (!pieces) return;
-    const objectPieces = pieces.filter(piece => piece.is_object_piece);
-    const filteredObjectPieces = applyGivenFilter(objectPieces);
-    onSelectionChange(filteredObjectPieces.map(piece => piece._id));
+    // First apply givenFilter to all pieces, then get object pieces from the filtered set
+    const filteredPieces = applyGivenFilter(pieces);
+    if (!filteredPieces || filteredPieces.length === 0) return;
+    const objectPieces = filteredPieces.filter(piece => piece.is_object_piece);
+    onSelectionChange(objectPieces.map(piece => piece._id));
   };
 
   const handleSelectAllFiltered = () => {
