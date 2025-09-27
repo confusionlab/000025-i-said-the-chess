@@ -17,7 +17,6 @@ import { coordsToSquare } from '@/lib/serialization';
 import PieceSelectorButton from './PieceSelectorButton';
 import { NavHeader } from './NavHeader';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -429,34 +428,14 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           </div>
         }
         rightButton={
-          <Button variant="ghost" onClick={onExit}>
+          <Button variant="link" onClick={onExit}>
             End Game
           </Button>
         }
       />
 
-      {/* Game Controls */}
-      <div className="flex-shrink-0 px-4 py-2">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleUndo}
-                disabled={
-                  !isGameActive || gameCoreState.currentHistoryIndex <= 0
-                }
-              >
-                Undo
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Game Board - Takes remaining space */}
-      <div className="min-h-0 w-full min-w-0 flex-1">
+      <div className="min-h-0 w-full min-w-0 flex-1 p-8">
         <BoardRendererDisplay
           boardSize={gameBoard.size}
           layout={convertPositionToLayout(gameCoreState.position)}
@@ -470,6 +449,18 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           legalMoveColor="#00ff00"
           selectionColor="#ff0000"
         />
+      </div>
+
+      {/* Undo Button - Fixed bottom right */}
+      <div className="fixed right-4 bottom-4 z-10">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleUndo}
+          disabled={!isGameActive || gameCoreState.currentHistoryIndex <= 0}
+        >
+          Undo
+        </Button>
       </div>
 
       {/* Checkmate Dialog */}
@@ -495,7 +486,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
             </DialogTitle>
           </DialogHeader>
           <DialogFooter className="flex justify-center">
-            <Button onClick={onExit} className="w-full">
+            <Button onClick={onExit} variant="link">
               End Game
             </Button>
           </DialogFooter>
