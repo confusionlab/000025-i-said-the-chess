@@ -45,13 +45,6 @@
 
 /* Hover states removed for touch-only interface */
 
-.coordinateLabel {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  font-weight: 500;
-  user-select: none;
-  pointer-events: none;
-}
-
 /* Mobile optimizations */
 @media (max-width: 768px) {
   .boardContainer {
@@ -60,10 +53,6 @@
 
   .chessBoard {
     border-width: 1px;
-  }
-
-  .coordinateLabel {
-    font-size: 10px;
   }
 }
 
@@ -191,17 +180,10 @@
 
 /* Hover states removed for touch-only interface */
 
-.boardSquare:active {
-  transform: scale(0.98);
-}
+/* Active states removed to prevent position shifting on tap */
 
 /* Touch device optimizations for interactions */
 @media (hover: none) and (pointer: coarse) {
-  .boardSquare:active {
-    transform: scale(0.95);
-    filter: brightness(1.1);
-  }
-
   /* Larger touch targets */
   .legal-move-dot {
     r: 12;

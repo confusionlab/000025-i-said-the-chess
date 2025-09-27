@@ -796,39 +796,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               );
             })}
         </g>
-
-        {/* Coordinate labels (optional) */}
-        <g className={styles['coordinates']} opacity={0.7}>
-          {/* File labels (a-h) */}
-          {Array.from({ length: boardSize.cols }, (_, col) => (
-            <text
-              key={`file-${col}`}
-              x={col * squareSize + squareSize / 2}
-              y={svgHeight - 5}
-              textAnchor="middle"
-              fontSize={12}
-              fill="currentColor"
-              className={styles['coordinateLabel']}
-            >
-              {String.fromCharCode(97 + col)}
-            </text>
-          ))}
-
-          {/* Rank labels (1-8) */}
-          {Array.from({ length: boardSize.rows }, (_, row) => (
-            <text
-              key={`rank-${row}`}
-              x={5}
-              y={row * squareSize + squareSize / 2}
-              dominantBaseline="central"
-              fontSize={12}
-              fill="currentColor"
-              className={styles['coordinateLabel']}
-            >
-              {boardSize.rows - row}
-            </text>
-          ))}
-        </g>
       </svg>
     </div>
   );
