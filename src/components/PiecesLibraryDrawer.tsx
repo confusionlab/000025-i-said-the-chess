@@ -195,6 +195,23 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
   };
 
   const handleSelectAll = () => {
+    if (!pieces) return;
+    onSelectionChange(pieces.map(piece => piece._id));
+  };
+
+  const handleSelectAllPlayerPieces = () => {
+    if (!pieces) return;
+    const playerPieces = pieces.filter(piece => !piece.is_object_piece);
+    onSelectionChange(playerPieces.map(piece => piece._id));
+  };
+
+  const handleSelectAllObjectPieces = () => {
+    if (!pieces) return;
+    const objectPieces = pieces.filter(piece => piece.is_object_piece);
+    onSelectionChange(objectPieces.map(piece => piece._id));
+  };
+
+  const handleSelectAllFiltered = () => {
     if (!filteredPieces) return;
     if (selectedPieces.length === filteredPieces.length) {
       onSelectionChange([]);
@@ -283,6 +300,57 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                 </div>
               )}
           </div>
+
+          {/* Bulk Selection Buttons - only show when bulk selections are enabled */}
+          {!disableBulkSelections && pieces && pieces.length > 0 && (
+            <div className="border-gray-200 px-4 pb-4">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSelectAll}
+                  className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                >
+                  All Pieces
+                </Button>
+                {pieces.some(piece => !piece.is_object_piece) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSelectAllPlayerPieces}
+                    className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                  >
+                    All Player Pieces
+                  </Button>
+                )}
+                {pieces.some(piece => piece.is_object_piece) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSelectAllObjectPieces}
+                    className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                  >
+                    All Object Pieces
+                  </Button>
+                )}
+                {/* Show "Select All Filtered" when there are active filters */}
+                {(searchTerm || selectedTags.length > 0) &&
+                  filteredPieces &&
+                  filteredPieces.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSelectAllFiltered}
+                      className="bg-blue-100 text-blue-700 hover:bg-blue-200"
+                    >
+                      {selectedPieces.length === filteredPieces.length
+                        ? 'Deselect Filtered'
+                        : `Select All Filtered (${filteredPieces.length})`}
+                    </Button>
+                  )}
+              </div>
+            </div>
+          )}
 
           {/* Pieces Grid */}
           <div className="flex-1 overflow-y-auto p-6">
