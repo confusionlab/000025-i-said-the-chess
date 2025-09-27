@@ -314,26 +314,31 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
 }
 
 /**
- * Handle undo move
+ * Handle undo move - permanently removes the last move and all subsequent moves
  */
 export function handleUndoMove(state: GameCoreState): GameCoreState {
   if (state.currentHistoryIndex <= 0) {
     return state; // Can't undo further
   }
 
-  const newIndex = state.currentHistoryIndex - 1;
-  const previousSnapshot = state.history[newIndex];
+  // Get the previous snapshot (the one we're going back to)
+  const previousSnapshot = state.history[state.currentHistoryIndex - 1];
 
   if (!previousSnapshot) {
     return state; // Invalid state
   }
 
+  // Truncate history to remove the current move and all subsequent moves
+  const newHistory = state.history.slice(0, state.currentHistoryIndex);
+  const newIndex = newHistory.length - 1;
+
   // Rebuild captured pieces up to the new position
-  const newCapturedPieces = rebuildCapturedPieces(state.history, newIndex);
+  const newCapturedPieces = rebuildCapturedPieces(newHistory, newIndex);
 
   return {
     ...state,
     position: previousSnapshot.position,
+    history: newHistory,
     currentHistoryIndex: newIndex,
     gameStatus: previousSnapshot.gameStatus,
     legalMoves: previousSnapshot.legalMoves,
