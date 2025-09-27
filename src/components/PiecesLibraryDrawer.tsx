@@ -418,16 +418,20 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
             pieces.length > 0 &&
             (() => {
               // Determine which bulk selection buttons to show based on givenFilter
-              const hasObjectRestriction = givenFilter?.objects !== null;
-              const hasKingRestriction = givenFilter?.kings !== null;
-              const isObjectsOnly = givenFilter?.objects === true;
-              const isPlayerOnly = givenFilter?.objects === false;
+              const hasObjectRestriction =
+                normalizedGivenFilter !== null &&
+                normalizedGivenFilter.objects !== null;
+              const hasKingRestriction =
+                normalizedGivenFilter !== null &&
+                normalizedGivenFilter.kings !== null;
+              const isObjectsOnly = normalizedGivenFilter?.objects === true;
+              const filteredByGivenFilter = applyGivenFilter(pieces) ?? [];
 
               // Helper function to check if pieces of a type exist after applying given filter
-              const hasPlayerPieces = pieces.some(
+              const hasPlayerPieces = filteredByGivenFilter.some(
                 piece => !piece.is_object_piece
               );
-              const hasObjectPieces = pieces.some(
+              const hasObjectPieces = filteredByGivenFilter.some(
                 piece => piece.is_object_piece
               );
 
@@ -435,16 +439,18 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                 <div className="border-gray-200 px-4 pb-4">
                   <div className="flex flex-wrap gap-2">
                     {/* Show "All Pieces" only when no specific restrictions are applied */}
-                    {!hasObjectRestriction && !hasKingRestriction && (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        onClick={handleSelectAll}
-                        className="bg-paper-grey text-gray-700 hover:bg-gray-300"
-                      >
-                        All Pieces
-                      </Button>
-                    )}
+                    {!hasObjectRestriction &&
+                      !hasKingRestriction &&
+                      filteredByGivenFilter.length > 0 && (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          onClick={handleSelectAll}
+                          className="bg-paper-grey text-gray-700 hover:bg-gray-300"
+                        >
+                          All Pieces
+                        </Button>
+                      )}
 
                     {/* Show "All Player Pieces" only when no object restriction */}
                     {!hasObjectRestriction && hasPlayerPieces && (
