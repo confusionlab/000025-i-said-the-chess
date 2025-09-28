@@ -45,6 +45,7 @@ export interface BoardRendererProps {
   highlightColor?: string;
   legalMoveColor?: string;
   selectionColor?: string;
+  frameScale?: number;
 
   // Tinting options
   pieceTinting?: {
@@ -86,6 +87,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   highlightColor = '#ffff00',
   legalMoveColor = '#00ff00',
   selectionColor = '#ff0000',
+  frameScale = 0.2,
   pieceTinting, // TODO: Implement piece tinting functionality
   onSquareClick,
   onSquareDoubleTap,
@@ -394,9 +396,20 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
 
   // Note: renderPiece function removed as it was unused
 
+  const frameBorder = Math.max(squareSize * frameScale, 0);
+  const frameRadius = frameBorder * 2.4; // maintain general rounded appearance
+
   return (
     <div className={styles['boardContainer']}>
-      <div className={styles['boardFrame']}>
+      <div
+        className={styles['boardFrame']}
+        style={{
+          borderWidth: `${frameBorder}px`,
+          borderStyle: 'solid',
+          borderColor: '#3a3636',
+          borderRadius: `${frameRadius}px`,
+        }}
+      >
         <svg
           ref={svgRef}
           width={svgWidth}

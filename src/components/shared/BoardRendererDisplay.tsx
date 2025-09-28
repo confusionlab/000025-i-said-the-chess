@@ -21,6 +21,7 @@ interface BoardRendererDisplayProps {
   layout: BoardLayout[];
   isEditing?: boolean;
   squareSize?: number;
+  frameScale?: number;
   highlightedSquares?: string[];
   legalMoves?: string[];
   selectedSquare?: string | null;
@@ -37,7 +38,8 @@ interface BoardRendererDisplayProps {
 const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   boardSize,
   layout,
-  squareSize: propSquareSize = 80,
+  squareSize: propSquareSize,
+  frameScale = 0.2,
   highlightedSquares = [],
   legalMoves = [],
   selectedSquare = null,
@@ -51,25 +53,25 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   squareToIsKing,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dynamicSquareSize, setDynamicSquareSize] = useState(propSquareSize);
+  const [dynamicSquareSize, setDynamicSquareSize] = useState(80);
 
   // Calculate optimal square size based on container dimensions
   useEffect(() => {
     const calculateSquareSize = () => {
       if (!containerRef.current) return;
+      if (boardSize.cols <= 0 || boardSize.rows <= 0) return;
 
       const container = containerRef.current;
       const containerWidth = container.clientWidth;
       const containerHeight = container.clientHeight;
 
-      // Add some padding to ensure the board doesn't touch the edges
-      const padding = 20;
-      const availableWidth = containerWidth - padding;
-      const availableHeight = containerHeight - padding;
+      const frameThicknessMultiplier = frameScale * 2;
+      const widthSquares = boardSize.cols + frameThicknessMultiplier;
+      const heightSquares = boardSize.rows + frameThicknessMultiplier;
 
       // Calculate maximum square size that fits in both dimensions
-      const maxWidthSquareSize = Math.floor(availableWidth / boardSize.cols);
-      const maxHeightSquareSize = Math.floor(availableHeight / boardSize.rows);
+      const maxWidthSquareSize = Math.floor(containerWidth / widthSquares);
+      const maxHeightSquareSize = Math.floor(containerHeight / heightSquares);
 
       // Use the smaller dimension to ensure the board fits completely
       const optimalSquareSize = Math.min(
@@ -77,9 +79,9 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
         maxHeightSquareSize
       );
 
-      // Ensure minimum size of 40px and maximum of 200px
+      // Ensure reasonable bounds and maximum of 200px
       const constrainedSquareSize = Math.max(
-        40,
+        1,
         Math.min(200, optimalSquareSize)
       );
 
@@ -93,11 +95,11 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
     window.addEventListener('resize', handleResize);
 
     return () => window.removeEventListener('resize', handleResize);
-  }, [boardSize, containerRef]);
+  }, [boardSize, frameScale]);
 
   // Use dynamic square size if no explicit squareSize prop is provided
   const finalSquareSize =
-    propSquareSize !== 80 ? propSquareSize : dynamicSquareSize;
+    propSquareSize !== undefined ? propSquareSize : dynamicSquareSize;
   // Convert layout to position format for BoardRenderer
   const position = React.useMemo(() => {
     const pos: Record<string, string> = {};
@@ -129,6 +131,7 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
           position={position}
           squareToPieceTypeId={squareToPieceTypeId}
           squareSize={finalSquareSize}
+          frameScale={frameScale}
           highlightedSquares={highlightedSquares}
           legalMoves={legalMoves}
           selectedSquare={selectedSquare}
