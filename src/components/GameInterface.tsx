@@ -571,7 +571,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
       {/* Piece Viewer Modal */}
       {showPieceViewer && getSelectedPieceData() && (
         <div
-          className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.5)]"
+          className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.7)]"
           onClick={handlePieceViewerClose}
         >
           <div

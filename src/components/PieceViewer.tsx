@@ -466,36 +466,40 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         />
       )}
 
-      {/* Effects Section */}
-      <PiecePropertySection
-        sectionTitle="Effects"
-        sectionCheckboxes={[]}
-        sectionContent={
-          <MultipleEffectsConfigurator
-            className="w-full"
-            effectRules={effectRules}
-            onEffectRulesChange={() => {}} // No-op for read-only mode
-            maxRules={5}
-            isKing={piece.is_king}
-            disabled={true}
-          />
-        }
-      />
+      {/* Effects Section - Only show if there are effects */}
+      {effectRules.length > 0 && (
+        <PiecePropertySection
+          sectionTitle="Effects"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <MultipleEffectsConfigurator
+              className="w-full"
+              effectRules={effectRules}
+              onEffectRulesChange={() => {}} // No-op for read-only mode
+              maxRules={5}
+              isKing={piece.is_king}
+              disabled={true}
+            />
+          }
+        />
+      )}
 
-      {/* Block Rules Section */}
-      <PiecePropertySection
-        sectionTitle="Block Rules"
-        sectionCheckboxes={[]}
-        sectionContent={
-          <MultipleBlockRulesConfigurator
-            className="w-full"
-            blockRules={blockRules}
-            onBlockRulesChange={() => {}} // No-op for read-only mode
-            maxRules={5}
-            disabled={true}
-          />
-        }
-      />
+      {/* Block Rules Section - Only show if there are block rules */}
+      {blockRules.length > 0 && (
+        <PiecePropertySection
+          sectionTitle="Block Rules"
+          sectionCheckboxes={[]}
+          sectionContent={
+            <MultipleBlockRulesConfigurator
+              className="w-full"
+              blockRules={blockRules}
+              onBlockRulesChange={() => {}} // No-op for read-only mode
+              maxRules={5}
+              disabled={true}
+            />
+          }
+        />
+      )}
 
       {/* Promotion Section - Hidden for kings and object pieces */}
       {!piece.is_king && !piece.is_object_piece && (
