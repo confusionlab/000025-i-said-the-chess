@@ -10,10 +10,16 @@
 }
 
 .chessBoard {
+  display: block; /* Prevent inline SVG baseline offset in Safari */
+}
+
+.boardFrame {
   border: 24px solid #3a3636;
   background: #3a3636;
   border-radius: 56px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  display: inline-block;
+  line-height: 0; /* Remove inline-gap around SVG */
 }
 
 /* Hover states removed for touch-only interface */
