@@ -600,9 +600,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                           >
                             <PieceImage
                               pieceTypeId={carriedObjectTypeIdTyped}
-                              color={
-                                piece.color as 'white' | 'black' | 'neutral'
-                              }
+                              color="neutral"
                             />
                           </foreignObject>
                         );
@@ -772,9 +770,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                           >
                             <PieceImage
                               pieceTypeId={carriedObjectTypeIdTyped}
-                              color={
-                                piece.color as 'white' | 'black' | 'neutral'
-                              }
+                              color="neutral"
                             />
                           </foreignObject>
                         );
