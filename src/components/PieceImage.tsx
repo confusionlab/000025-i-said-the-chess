@@ -58,9 +58,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
       : 'No image';
 
   return (
-    <div
-      className={`${squareFullClass} ${color === 'black' ? 'rotate-180' : ''}`}
-    >
+    <div className={squareFullClass}>
       {/* Background circle - only for white and black pieces */}
       {backgroundCircle && (
         <img
