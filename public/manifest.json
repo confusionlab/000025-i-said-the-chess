@@ -1,0 +1,77 @@
+{
+  "name": "I Said The Chess",
+  "short_name": "I Said Chess",
+  "description": "A customizable chess app with custom pieces and boards",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/assets/app-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/app-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play Game",
+      "short_name": "Play",
+      "description": "Start a new chess game",
+      "url": "/play",
+      "icons": [
+        {
+          "src": "/assets/app-logo.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Pieces Library",
+      "short_name": "Pieces",
+      "description": "Browse custom pieces",
+      "url": "/pieces",
+      "icons": [
+        {
+          "src": "/assets/app-logo.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Boards Library",
+      "short_name": "Boards",
+      "description": "Browse custom boards",
+      "url": "/boards",
+      "icons": [
+        {
+          "src": "/assets/app-logo.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}
