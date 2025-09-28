@@ -18,6 +18,7 @@ interface PieceImageProps {
 const PieceImage: React.FC<PieceImageProps> = ({
   pieceTypeId,
   color,
+  className,
   tempAssetId,
   isKing: overrideIsKing,
 }) => {
@@ -57,8 +58,10 @@ const PieceImage: React.FC<PieceImageProps> = ({
       ? `${color} ${piece?.name || 'piece'}`
       : 'No image';
 
+  const rootClassName = [squareFullClass, className].filter(Boolean).join(' ');
+
   return (
-    <div className={squareFullClass}>
+    <div className={rootClassName}>
       {/* Background circle - only for white and black pieces */}
       {backgroundCircle && (
         <img

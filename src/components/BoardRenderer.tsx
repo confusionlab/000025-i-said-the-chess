@@ -560,11 +560,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                         className={styles['chessPiece']}
                         data-square={square}
                         data-piece={pieceTypeId}
-                        transform={
-                          piece.color === 'black'
-                            ? `rotate(180 ${centerX} ${centerY})`
-                            : undefined
-                        }
                         style={{
                           pointerEvents: 'none',
                           userSelect: 'none',
@@ -574,6 +569,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                         <PieceImage
                           pieceTypeId={pieceTypeId as any}
                           color={piece.color as 'white' | 'black' | 'neutral'}
+                          className={
+                            piece.color === 'black'
+                              ? styles['pieceRotated']
+                              : undefined
+                          }
                         />
                       </foreignObject>
 
@@ -597,11 +597,6 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                             className={styles['carriedObject']}
                             data-square={square}
                             data-carried-object={carriedObjectTypeId}
-                            transform={
-                              piece.color === 'black'
-                                ? `rotate(180 ${centerX} ${centerY})`
-                                : undefined
-                            }
                             style={{
                               pointerEvents: 'none',
                               userSelect: 'none',
@@ -611,6 +606,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                             <PieceImage
                               pieceTypeId={carriedObjectTypeIdTyped}
                               color="neutral"
+                              className={
+                                piece.color === 'black'
+                                  ? styles['pieceRotated']
+                                  : undefined
+                              }
                             />
                           </foreignObject>
                         );
