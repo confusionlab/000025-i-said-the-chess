@@ -13,6 +13,7 @@ interface PieceImageProps {
   fallbackSymbol?: string;
   tempAssetId?: Id<'assets'> | null;
   isKing?: boolean; // Override for preview mode
+  rotate180?: boolean;
 }
 
 const PieceImage: React.FC<PieceImageProps> = ({
@@ -21,6 +22,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
   className,
   tempAssetId,
   isKing: overrideIsKing,
+  rotate180 = false,
 }) => {
   const piece = useQuery(
     api.pieces.get,
@@ -58,6 +60,10 @@ const PieceImage: React.FC<PieceImageProps> = ({
       ? `${color} ${piece?.name || 'piece'}`
       : 'No image';
 
+  const rotationStyle = rotate180
+    ? { transform: 'rotate(180deg)', transformOrigin: '50% 50%' }
+    : undefined;
+
   const rootClassName = [squareFullClass, className].filter(Boolean).join(' ');
 
   return (
@@ -68,6 +74,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
           src={backgroundCircle}
           alt=""
           className="absolute inset-0 h-full w-full rounded-full object-contain"
+          style={rotationStyle}
         />
       )}
       {/* Piece image - 90% of square wrapper for white/black, 100% for neutral */}
@@ -75,6 +82,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
         src={imageSrc}
         alt={imageAlt}
         className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
+        style={rotationStyle}
       />
       {/* Crown overlay - only for king pieces */}
       {isKing && (
@@ -82,6 +90,7 @@ const PieceImage: React.FC<PieceImageProps> = ({
           src="/assets/crown.png"
           alt=""
           className="absolute top-1/2 left-1/2 z-20 aspect-square h-[140%] w-[140%] -translate-x-1/2 -translate-y-1/2 object-cover"
+          style={rotationStyle}
         />
       )}
     </div>

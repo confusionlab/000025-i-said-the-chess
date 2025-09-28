@@ -569,11 +569,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                         <PieceImage
                           pieceTypeId={pieceTypeId as any}
                           color={piece.color as 'white' | 'black' | 'neutral'}
-                          className={
-                            piece.color === 'black'
-                              ? styles['pieceRotated']
-                              : undefined
-                          }
+                          rotate180={piece.color === 'black'}
                         />
                       </foreignObject>
 
@@ -606,11 +602,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
                             <PieceImage
                               pieceTypeId={carriedObjectTypeIdTyped}
                               color="neutral"
-                              className={
-                                piece.color === 'black'
-                                  ? styles['pieceRotated']
-                                  : undefined
-                              }
+                              rotate180={piece.color === 'black'}
                             />
                           </foreignObject>
                         );
