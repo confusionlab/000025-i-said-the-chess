@@ -17,6 +17,7 @@ import { coordsToSquare } from '@/lib/serialization';
 import { NavHeader } from './NavHeader';
 import { Button } from '@/components/ui/button';
 import SimplePromotionPicker from './SimplePromotionPicker';
+import PieceViewer from './PieceViewer';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,7 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   const [error, setError] = useState<string | null>(null);
   const [showCheckmateDialog, setShowCheckmateDialog] = useState(false);
   const [showStalemateDialog, setShowStalemateDialog] = useState(false);
+  const [showPieceViewer, setShowPieceViewer] = useState(false);
 
   // Load board and pieces data
   const board = useQuery(api.boards.get, { id: boardId });
@@ -353,6 +355,43 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     deselectSquare();
   }, [setPendingPromotion, deselectSquare]);
 
+  // Get piece data for selected square
+  const getSelectedPieceData = useCallback(() => {
+    if (!selectedSquare || !gameCoreState || !pieces) return null;
+
+    // Find the piece at the selected square
+    for (let row = 0; row < gameCoreState.position.board.length; row++) {
+      const boardRow = gameCoreState.position.board[row];
+      if (!boardRow) continue;
+
+      for (let col = 0; col < boardRow.length; col++) {
+        const square = coordsToSquare(row, col);
+        if (square === selectedSquare) {
+          const piece = boardRow[col];
+          if (piece) {
+            const [, pieceTypeId] = piece.split(':');
+            // Find the piece type data
+            const pieceData = pieces.find(
+              (p: any) => (p._id || p.id) === pieceTypeId
+            );
+            return pieceData;
+          }
+        }
+      }
+    }
+    return null;
+  }, [selectedSquare, gameCoreState, pieces]);
+
+  // Handle question mark button click
+  const handleQuestionClick = useCallback(() => {
+    setShowPieceViewer(true);
+  }, []);
+
+  // Handle piece viewer close
+  const handlePieceViewerClose = useCallback(() => {
+    setShowPieceViewer(false);
+  }, []);
+
   // Show dialogs when game status changes
   useEffect(() => {
     if (gameCoreState?.gameStatus === 'checkmate') {
@@ -471,6 +510,25 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
         </div>
       )}
 
+      {/* Question Mark Button - Fixed bottom left, only when piece is selected */}
+      {selectedSquare && (
+        <div className="fixed z-10" style={{ left: '32px', bottom: '32px' }}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleQuestionClick}
+            className="h-12 w-12 border-0 p-0 shadow-none"
+            title="View piece properties"
+          >
+            <img
+              src="/assets/questionIcon.png"
+              alt="Piece Info"
+              className="h-6 w-6"
+            />
+          </Button>
+        </div>
+      )}
+
       {/* Checkmate Dialog */}
       <Dialog open={showCheckmateDialog} onOpenChange={setShowCheckmateDialog}>
         <DialogContent className="bg-paper sm:max-w-md">
@@ -508,6 +566,26 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
           onSelect={handlePromotion}
           onCancel={handlePromotionCancel}
         />
+      )}
+
+      {/* Piece Viewer Modal */}
+      {showPieceViewer && getSelectedPieceData() && (
+        <div
+          className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.5)]"
+          onClick={handlePieceViewerClose}
+        >
+          <div
+            className="bg-paper relative h-[90vh] w-[90vw] max-w-4xl overflow-y-auto rounded-lg"
+            onClick={e => e.stopPropagation()}
+          >
+            <PieceViewer
+              piece={getSelectedPieceData() as any}
+              onClose={handlePieceViewerClose}
+              className="h-full w-full"
+              variant="mini"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

@@ -65,6 +65,7 @@ interface PieceViewerProps {
   onDelete?: () => void;
   onClose?: () => void;
   className?: string;
+  variant?: 'default' | 'mini';
 }
 
 const PieceViewer: React.FC<PieceViewerProps> = ({
@@ -74,6 +75,7 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
   onDelete,
   onClose,
   className = '',
+  variant = 'default',
 }) => {
   // Normalize movement data for display
   const normalizedMovement = useMemo<PieceMovement>(() => {
@@ -412,32 +414,34 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
           <button
             onClick={onClose}
             className="rounded-lg p-2 transition-colors"
-            title="Back to pieces library"
+            title={variant === 'mini' ? 'Close' : 'Back to pieces library'}
           >
             <Icon name="back" alt="Back" />
           </button>
         }
         rightButton={
-          <div className="flex items-center">
-            <Button
-              onClick={onDuplicate}
-              variant="link"
-              title="Duplicate piece"
-            >
-              <Icon name="duplicate" alt="Duplicate" />
-            </Button>
-            <Button onClick={onDelete} variant="link" title="Delete piece">
-              <Icon name="trash" alt="Delete" />
-            </Button>
-            <Button
-              onClick={onEdit}
-              variant="link"
-              className="text-gray-600 hover:text-gray-700"
-              title="Edit piece"
-            >
-              <Icon name="edit" alt="Edit" />
-            </Button>
-          </div>
+          variant === 'default' ? (
+            <div className="flex items-center">
+              <Button
+                onClick={onDuplicate}
+                variant="link"
+                title="Duplicate piece"
+              >
+                <Icon name="duplicate" alt="Duplicate" />
+              </Button>
+              <Button onClick={onDelete} variant="link" title="Delete piece">
+                <Icon name="trash" alt="Delete" />
+              </Button>
+              <Button
+                onClick={onEdit}
+                variant="link"
+                className="text-gray-600 hover:text-gray-700"
+                title="Edit piece"
+              >
+                <Icon name="edit" alt="Edit" />
+              </Button>
+            </div>
+          ) : null
         }
       />
 
