@@ -203,7 +203,6 @@ export function EffectConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose which pieces trigger this effect."
-            givenFilter={{ objects: false }}
           />
         );
       case 'OnMove':

@@ -443,7 +443,7 @@ const PiecesLibraryDrawer: React.FC<PiecesLibraryDrawerProps> = ({
                       !hasKingRestriction &&
                       filteredByGivenFilter.length > 0 && (
                         <Button
-                          variant="link"
+                          variant="outline"
                           size="sm"
                           onClick={handleSelectAll}
                           className="bg-paper-grey text-gray-700 hover:bg-gray-300"
