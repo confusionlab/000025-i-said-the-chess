@@ -87,7 +87,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   highlightColor = '#ffff00',
   legalMoveColor = '#00ff00',
   selectionColor = '#ff0000',
-  frameScale = 0.2,
+  frameScale = 0.1,
   pieceTinting, // TODO: Implement piece tinting functionality
   onSquareClick,
   onSquareDoubleTap,
@@ -141,13 +141,16 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
       lastUpdate: Date.now(),
     };
 
+    // Calculate frame border for offset
+    const frameBorder = Math.max(squareSize * frameScale, 0);
+
     for (let row = 0; row < boardSize.rows; row++) {
       for (let col = 0; col < boardSize.cols; col++) {
         const square = coordsToSquare(row, col);
-        const x = col * squareSize;
+        const x = col * squareSize + frameBorder;
         // Flip the visual y position to match chess orientation
         // Board row 0 (a1) should be at the bottom visually
-        const y = (boardSize.rows - 1 - row) * squareSize;
+        const y = (boardSize.rows - 1 - row) * squareSize + frameBorder;
         const isDark = (row + col) % 2 === 1;
 
         cache.squares.set(square, {
@@ -159,7 +162,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     }
 
     return cache;
-  }, [boardSize, squareSize, darkSquareColor, lightSquareColor]);
+  }, [boardSize, squareSize, frameScale, darkSquareColor, lightSquareColor]);
 
   // Derive pieces from position
   const piecesEntries = useMemo(() => {
@@ -390,13 +393,15 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
     };
   }, [enableAnimations, renderFrame]);
 
-  // Calculate SVG dimensions
-  const svgWidth = boardSize.cols * squareSize;
-  const svgHeight = boardSize.rows * squareSize;
+  // Calculate frame border first
+  const frameBorder = Math.max(squareSize * frameScale, 0);
+
+  // Calculate SVG dimensions including frame
+  const svgWidth = boardSize.cols * squareSize + frameBorder * 2;
+  const svgHeight = boardSize.rows * squareSize + frameBorder * 2;
 
   // Note: renderPiece function removed as it was unused
 
-  const frameBorder = Math.max(squareSize * frameScale, 0);
   const baseRadius = squareSize * 0.3;
   const boardRadius = Math.max(baseRadius, 0);
   const frameRadius = Math.max(boardRadius + frameBorder, 0);

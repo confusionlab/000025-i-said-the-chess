@@ -39,7 +39,7 @@ const BoardRendererDisplay: React.FC<BoardRendererDisplayProps> = ({
   boardSize,
   layout,
   squareSize: propSquareSize,
-  frameScale = 0.2,
+  frameScale = 0.1,
   highlightedSquares = [],
   legalMoves = [],
   selectedSquare = null,
