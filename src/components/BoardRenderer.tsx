@@ -12,7 +12,7 @@
 
 'use client';
 
-import React, { useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useEffect, useCallback, useMemo, useId } from 'react';
 
 import { Id } from '@/convex/_generated/dataModel';
 import { InteractionManager } from '@/lib/interactionLayer';
@@ -397,7 +397,11 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
   // Note: renderPiece function removed as it was unused
 
   const frameBorder = Math.max(squareSize * frameScale, 0);
-  const frameRadius = frameBorder * 2.4; // maintain general rounded appearance
+  const baseRadius = squareSize * 0.3;
+  const boardRadius = Math.max(baseRadius, 0);
+  const frameRadius = Math.max(boardRadius + frameBorder, 0);
+  const clipPathId = useId();
+  const texturePatternId = useId();
 
   return (
     <div className={styles['boardContainer']}>
@@ -431,7 +435,22 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           }}
         >
           {/* Board squares */}
-          <g className={styles['boardSquares']}>
+          <defs>
+            <clipPath id={clipPathId}>
+              <rect
+                x={frameBorder}
+                y={frameBorder}
+                width={svgWidth - frameBorder * 2}
+                height={svgHeight - frameBorder * 2}
+                rx={boardRadius}
+                ry={boardRadius}
+              />
+            </clipPath>
+          </defs>
+          <g
+            className={styles['boardSquares']}
+            clipPath={`url(#${clipPathId})`}
+          >
             {Array.from(gridCache.squares.entries()).map(([square, data]) => (
               <rect
                 key={square}
@@ -450,7 +469,7 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
           {/* Paper texture layer */}
           <defs>
             <pattern
-              id="paperTexture"
+              id={texturePatternId}
               patternUnits="userSpaceOnUse"
               width="200"
               height="200"
@@ -465,13 +484,16 @@ const BoardRenderer: React.FC<BoardRendererProps> = ({
               />
             </pattern>
           </defs>
-          <g className={styles['textureLayer']}>
+          <g
+            className={styles['textureLayer']}
+            clipPath={`url(#${clipPathId})`}
+          >
             <rect
               x="0"
               y="0"
               width={svgWidth}
               height={svgHeight}
-              fill="url(#paperTexture)"
+              fill={`url(#${texturePatternId})`}
               className={styles['paperTexture']}
             />
           </g>
