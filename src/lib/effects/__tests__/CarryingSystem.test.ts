@@ -298,6 +298,194 @@ describe('Carrying System', () => {
     });
   });
 
+  describe('RemoveAllCarriedObjects command', () => {
+    beforeEach(async () => {
+      // Add some carried objects first using the new metadata structure
+      const pieceInstanceId = mockPiece.id;
+
+      // Initialize the new metadata structure
+      if (!mockContext.gameState.metadata) {
+        mockContext.gameState.metadata = {};
+      }
+      if (!mockContext.gameState.metadata.pieceMetadata) {
+        mockContext.gameState.metadata.pieceMetadata = {};
+      }
+      if (!mockContext.gameState.metadata.pieceMetadata[pieceInstanceId]) {
+        mockContext.gameState.metadata.pieceMetadata[pieceInstanceId] = {};
+      }
+      if (
+        !mockContext.gameState.metadata.pieceMetadata[pieceInstanceId]
+          .carriedObjects
+      ) {
+        mockContext.gameState.metadata.pieceMetadata[
+          pieceInstanceId
+        ].carriedObjects = [];
+      }
+
+      // Add multiple carried objects
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'shield',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'potion',
+        },
+        mockContext
+      );
+
+      await gameEngine.executeCommand(
+        'AddCarriedObject',
+        {
+          piece: 'source_piece',
+          pieceType: 'sword', // Add sword again to test removing all
+        },
+        mockContext
+      );
+    });
+
+    it('should remove all carried objects from a piece', async () => {
+      const pieceInstanceId = mockPiece.id;
+      const carriedObjects =
+        mockContext.gameState.metadata?.pieceMetadata?.[pieceInstanceId]
+          ?.carriedObjects;
+
+      // Verify we have objects before removal
+      expect(carriedObjects).toHaveLength(4);
+      expect(carriedObjects).toContain('sword');
+      expect(carriedObjects).toContain('shield');
+      expect(carriedObjects).toContain('potion');
+
+      await gameEngine.executeCommand(
+        'RemoveAllCarriedObjects',
+        {
+          piece: 'source_piece',
+        },
+        mockContext
+      );
+
+      // Verify all objects are removed
+      expect(carriedObjects).toHaveLength(0);
+      expect(carriedObjects).not.toContain('sword');
+      expect(carriedObjects).not.toContain('shield');
+      expect(carriedObjects).not.toContain('potion');
+    });
+
+    it('should handle piece with no carried objects gracefully', async () => {
+      const pieceWithoutCarriedObjects: Piece = {
+        id: 'test-piece-no-objects',
+        name: 'Test Pawn',
+        type: 'pawn',
+        color: 'white',
+        metadata: {
+          instanceId: 'test-piece-no-objects',
+        },
+      };
+
+      const contextWithPieceWithoutCarriedObjects: GameContext = {
+        ...mockContext,
+        sourcePiece: pieceWithoutCarriedObjects,
+      };
+
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveAllCarriedObjects',
+        {
+          piece: 'source_piece',
+        },
+        contextWithPieceWithoutCarriedObjects
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('has no carried objects to remove')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should handle missing piece gracefully', async () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveAllCarriedObjects',
+        {
+          piece: 'nonexistent_piece',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Piece not found for removing all carried objects'
+        )
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should log the correct number of removed objects', async () => {
+      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveAllCarriedObjects',
+        {
+          piece: 'source_piece',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Removed all 4 carried objects from piece')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should work with empty carried objects array', async () => {
+      const pieceInstanceId = mockPiece.id;
+      const carriedObjects =
+        mockContext.gameState.metadata?.pieceMetadata?.[pieceInstanceId]
+          ?.carriedObjects;
+
+      // Clear all objects first
+      carriedObjects!.length = 0;
+      expect(carriedObjects).toHaveLength(0);
+
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+
+      await gameEngine.executeCommand(
+        'RemoveAllCarriedObjects',
+        {
+          piece: 'source_piece',
+        },
+        mockContext
+      );
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('has no carried objects to remove')
+      );
+
+      consoleSpy.mockRestore();
+    });
+  });
+
   describe('Integration tests', () => {
     it('should allow adding and removing multiple objects of the same type', async () => {
       // Add multiple swords
@@ -573,8 +761,12 @@ describe('Carrying System', () => {
       const restoredMetadata = previousSnapshot.metadata;
 
       // Verify that carried objects are NOT preserved after undo (exact snapshot restoration)
-      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toEqual([]);
-      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toHaveLength(0);
+      expect(
+        restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects
+      ).toEqual([]);
+      expect(
+        restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects
+      ).toHaveLength(0);
     });
 
     it('should preserve carried objects when they existed in the snapshot', async () => {
@@ -597,8 +789,12 @@ describe('Carrying System', () => {
       const restoredMetadata = previousSnapshot.metadata;
 
       // Verify that the carried object from the snapshot is preserved
-      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toContain('sword');
-      expect(restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects).toHaveLength(1);
+      expect(
+        restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects
+      ).toContain('sword');
+      expect(
+        restoredMetadata.pieceMetadata?.[mockPiece.id]?.carriedObjects
+      ).toHaveLength(1);
     });
   });
 });

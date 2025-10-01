@@ -57,6 +57,11 @@ const AVAILABLE_OPERATIONS = [
   { value: 'SendMessage', label: 'Send Message', color: 'gray' },
   { value: 'PlaySound', label: 'Play Sound', color: 'gray' },
   { value: 'PlayAnimation', label: 'Play Animation', color: 'gray' },
+  {
+    value: 'RemoveAllCarriedObjects',
+    label: 'Remove All Carried Objects',
+    color: 'red',
+  },
 ];
 
 const EffectsSection: React.FC<EffectsSectionProps> = ({

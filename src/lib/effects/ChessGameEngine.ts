@@ -968,6 +968,75 @@ export class ChessGameEngine extends GameEngine {
       }
     );
 
+    // RemoveAllCarriedObjects command
+    this.registerCommand(
+      'RemoveAllCarriedObjects',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
+        );
+
+        if (!piece) {
+          console.warn(
+            `Piece not found for removing all carried objects: ${params.piece}`
+          );
+          return;
+        }
+
+        // Get piece instance ID for accessing metadata
+        const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+
+        // Check if game state has piece metadata
+        if (
+          !context.gameState.metadata?.['pieceMetadata']?.[pieceInstanceId]
+            ?.carriedObjects
+        ) {
+          console.warn(
+            `Piece '${piece.name}' (${pieceInstanceId}) has no carried objects to remove`
+          );
+          return;
+        }
+
+        const carriedObjects =
+          context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+            .carriedObjects;
+
+        // Store the count for logging
+        const removedCount = carriedObjects.length;
+
+        // Clear all carried objects
+        carriedObjects.length = 0;
+
+        // Update the actual game store
+        const gameStore = useGameStore.getState();
+        if (
+          gameStore.gameCoreState &&
+          (gameStore.gameCoreState.metadata as any)?.['pieceMetadata']?.[
+            pieceInstanceId
+          ]?.carriedObjects
+        ) {
+          const storeCarriedObjects = (gameStore.gameCoreState.metadata as any)[
+            'pieceMetadata'
+          ][pieceInstanceId].carriedObjects;
+          const contextCarriedObjects =
+            context.gameState.metadata['pieceMetadata'][pieceInstanceId]
+              .carriedObjects;
+
+          // Only update store if it's not the same reference as context
+          if (storeCarriedObjects !== contextCarriedObjects) {
+            storeCarriedObjects.length = 0;
+            // Force a re-render by updating the store
+            useGameStore.setState({ gameCoreState: gameStore.gameCoreState });
+          }
+        }
+
+        console.log(
+          `[Chess] Removed all ${removedCount} carried objects from piece '${piece.name}' (${pieceInstanceId})`
+        );
+      }
+    );
+
     // TransferCarriedObjects command
     this.registerCommand(
       'TransferCarriedObjects',
