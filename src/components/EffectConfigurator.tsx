@@ -62,6 +62,11 @@ const whenOptions = [
     label: 'I move',
     displayLabel: 'I move',
   },
+  {
+    value: 'OnTransformed',
+    label: 'I am transformed',
+    displayLabel: 'I am transformed',
+  },
 ];
 
 const conditionOptions = [
@@ -230,7 +235,8 @@ export function EffectConfigurator({
           />
         );
       case 'OnMove':
-        return null; // No additional selection needed for move
+      case 'OnTransformed':
+        return null; // No additional selection needed for move or transform
       default:
         return null;
     }

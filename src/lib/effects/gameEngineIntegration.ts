@@ -159,11 +159,41 @@ export async function handleMakeMoveWithEffects(
     }
 
     // 8. Apply any queued mutations from commands (e.g., TransformPiece)
-    const stateAfterMutations = gameEngine.applyQueuedMutations({
+    const mutationResult = gameEngine.applyQueuedMutations({
       ...state,
       position: newPosition,
       capturedPieces: newCapturedPieces,
     });
+    const stateAfterMutations = mutationResult.state;
+
+    // 8b. Trigger OnTransformed events for each transformed piece
+    for (const transformation of mutationResult.transformations) {
+      const transformedPiece = gameEngine.getPieceFromSquare(
+        transformation.square,
+        stateAfterMutations
+      );
+      if (transformedPiece) {
+        const transformContext = {
+          gameState: gameEngine.convertGameState(stateAfterMutations),
+          event: 'OnTransformed',
+          sourcePiece: transformedPiece,
+          sourceSquare: transformation.square,
+          metadata: {
+            oldType: transformation.oldType,
+            newType: transformation.newType,
+            gameState: gameEngine.sanitizeGameState(stateAfterMutations),
+          },
+        };
+        await gameEngine.triggerEvent('OnTransformed', transformContext);
+
+        // Execute effects on the transformed piece
+        await gameEngine.executePieceEffects(
+          transformedPiece,
+          'OnTransformed',
+          transformContext
+        );
+      }
+    }
 
     // 9. Generate legal moves and determine game status
     console.log('About to determine game status...');

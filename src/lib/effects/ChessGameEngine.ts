@@ -117,7 +117,7 @@ export class ChessGameEngine extends GameEngine {
   /**
    * Get piece from square
    */
-  private getPieceFromSquare(
+  public getPieceFromSquare(
     square: string,
     gameState: GameCoreState
   ): Piece | null {
@@ -203,7 +203,7 @@ export class ChessGameEngine extends GameEngine {
   /**
    * Convert GameCoreState to GameState
    */
-  private convertGameState(gameState: GameCoreState): GameState {
+  public convertGameState(gameState: GameCoreState): GameState {
     const pieces: Piece[] = [];
 
     // Convert all pieces on the board
@@ -307,7 +307,7 @@ export class ChessGameEngine extends GameEngine {
   /**
    * Sanitize game state for metadata
    */
-  private sanitizeGameState(gameState: GameCoreState): any {
+  public sanitizeGameState(gameState: GameCoreState): any {
     return {
       gameId: gameState.gameId,
       moveCount: gameState.moveCount,
@@ -1372,14 +1372,31 @@ export class ChessGameEngine extends GameEngine {
   }
 
   /**
-   * Apply and clear any queued board mutations, returning a new GameCoreState
+   * Apply and clear any queued board mutations, returning a new GameCoreState and transformation info
    */
-  applyQueuedMutations(gameState: GameCoreState): GameCoreState {
-    if (!this.pendingMutations.length) return gameState;
+  applyQueuedMutations(gameState: GameCoreState): {
+    state: GameCoreState;
+    transformations: Array<{
+      square: string;
+      oldType: string;
+      newType: string;
+      color: 'white' | 'black' | 'neutral';
+      instanceId: string | undefined;
+    }>;
+  } {
+    if (!this.pendingMutations.length)
+      return { state: gameState, transformations: [] };
 
     const newBoard = gameState.position.board.map(row =>
       row ? [...row] : row
     );
+    const transformations: Array<{
+      square: string;
+      oldType: string;
+      newType: string;
+      color: 'white' | 'black' | 'neutral';
+      instanceId: string | undefined;
+    }> = [];
 
     for (const mutation of this.pendingMutations) {
       if (mutation.kind === 'transform') {
@@ -1387,13 +1404,26 @@ export class ChessGameEngine extends GameEngine {
           const { row, col } = squareToCoords(mutation.square);
           const current = newBoard[row]?.[col];
           if (!current) continue;
-          const { color, instanceId } = decodePiece(current);
+          const {
+            color,
+            pieceTypeId: oldType,
+            instanceId,
+          } = decodePiece(current);
           const newEncoded = encodePieceWithInstanceId(
             color,
             mutation.newType,
             mutation.preserveInstance ? instanceId : undefined
           );
           if (newBoard[row]) newBoard[row][col] = newEncoded;
+
+          // Track this transformation for OnTransformed event
+          transformations.push({
+            square: mutation.square,
+            oldType,
+            newType: mutation.newType,
+            color,
+            instanceId: mutation.preserveInstance ? instanceId : undefined,
+          });
         } catch (e) {
           console.warn('Failed to apply transform mutation:', mutation, e);
         }
@@ -1404,11 +1434,14 @@ export class ChessGameEngine extends GameEngine {
     this.pendingMutations = [];
 
     return {
-      ...gameState,
-      position: {
-        ...gameState.position,
-        board: newBoard,
+      state: {
+        ...gameState,
+        position: {
+          ...gameState.position,
+          board: newBoard,
+        },
       },
+      transformations,
     };
   }
 }
