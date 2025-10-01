@@ -107,6 +107,11 @@ const thenOptions = [
     displayLabel: 'Remove carried object',
   },
   {
+    value: 'RemoveAllCarriedObjects',
+    label: 'Remove all carried objects',
+    displayLabel: 'Remove all carried objects',
+  },
+  {
     value: 'SendMessage',
     label: 'Send message',
     displayLabel: 'Send message',
@@ -321,6 +326,8 @@ export function EffectConfigurator({
             givenFilter={{ objects: true }}
           />
         );
+      case 'RemoveAllCarriedObjects':
+        return null; // No additional selection needed - removes all carried objects from source piece
       case 'SendMessage':
         return (
           <Input
