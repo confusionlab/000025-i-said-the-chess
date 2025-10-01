@@ -167,12 +167,21 @@ export async function handleMakeMoveWithEffects(
     const stateAfterMutations = mutationResult.state;
 
     // 8b. Trigger OnTransformed events for each transformed piece
+    if (mutationResult.transformations.length > 0) {
+      console.log(
+        `[OnTransform] Processing ${mutationResult.transformations.length} transformation(s)`
+      );
+    }
     for (const transformation of mutationResult.transformations) {
-      const transformedPiece = gameEngine.getPieceFromSquare(
+      const transformedPiece = getPieceFromSquare(
         transformation.square,
-        stateAfterMutations
+        stateAfterMutations,
+        pieceDefinitions
       );
       if (transformedPiece) {
+        console.log(
+          `[OnTransform] ${transformation.square}: ${transformation.oldType} -> ${transformedPiece.name} (${transformedPiece.effects?.length || 0} effects)`
+        );
         const transformContext = {
           gameState: gameEngine.convertGameState(stateAfterMutations),
           event: 'OnTransformed',
@@ -185,12 +194,14 @@ export async function handleMakeMoveWithEffects(
           },
         };
         await gameEngine.triggerEvent('OnTransformed', transformContext);
-
-        // Execute effects on the transformed piece
         await gameEngine.executePieceEffects(
           transformedPiece,
           'OnTransformed',
           transformContext
+        );
+      } else {
+        console.warn(
+          `[OnTransform] Could not find transformed piece at ${transformation.square}`
         );
       }
     }

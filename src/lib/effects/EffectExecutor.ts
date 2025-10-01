@@ -80,6 +80,12 @@ export class EffectExecutor {
     );
 
     if (matchingEffects.length === 0) {
+      // Only log if it's OnTransformed to reduce noise
+      if (event === 'OnTransformed') {
+        console.log(
+          `[OnTransform] No matching effects for ${event} on ${piece.name} (has ${piece.effects.length} total effects with events: ${piece.effects.map(e => e.trigger.event).join(', ')})`
+        );
+      }
       return [];
     }
 

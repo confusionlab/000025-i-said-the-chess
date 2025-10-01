@@ -516,7 +516,10 @@ export class ChessGameEngine extends GameEngine {
         });
 
         console.log(
-          `[Chess] Queued transform at ${targetSquare}: ${piece.name} -> ${newType}`
+          `[OnTransform] Queued transform at ${targetSquare}: ${piece.name} -> ${newType}, preserveInstance: ${preserveInstance}`
+        );
+        console.log(
+          `[OnTransform] Total queued mutations: ${this.pendingMutations.length}`
         );
       }
     );
@@ -1384,8 +1387,9 @@ export class ChessGameEngine extends GameEngine {
       instanceId: string | undefined;
     }>;
   } {
-    if (!this.pendingMutations.length)
+    if (!this.pendingMutations.length) {
       return { state: gameState, transformations: [] };
+    }
 
     const newBoard = gameState.position.board.map(row =>
       row ? [...row] : row
@@ -1403,7 +1407,10 @@ export class ChessGameEngine extends GameEngine {
         try {
           const { row, col } = squareToCoords(mutation.square);
           const current = newBoard[row]?.[col];
-          if (!current) continue;
+          if (!current) {
+            console.warn(`[OnTransform] No piece at ${mutation.square}`);
+            continue;
+          }
           const {
             color,
             pieceTypeId: oldType,
@@ -1425,7 +1432,7 @@ export class ChessGameEngine extends GameEngine {
             instanceId: mutation.preserveInstance ? instanceId : undefined,
           });
         } catch (e) {
-          console.warn('Failed to apply transform mutation:', mutation, e);
+          console.warn('[OnTransform] Transform failed:', mutation, e);
         }
       }
     }
