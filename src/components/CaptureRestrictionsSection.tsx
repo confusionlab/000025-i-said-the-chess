@@ -193,8 +193,11 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
   };
 
   const getConditionDescription = (
-    condition: CaptureRestrictionCondition
+    condition?: CaptureRestrictionCondition
   ): string => {
+    if (!condition) {
+      return 'Always';
+    }
     if ('hasCarriedObject' in condition) {
       return `Has ${getPieceName(condition.hasCarriedObject.pieceTypeId)}`;
     }
@@ -424,7 +427,9 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
             <div>
               <Label className="text-xs">Condition Type</Label>
               <select
-                value={Object.keys(rule.condition)[0]}
+                value={
+                  rule.condition ? Object.keys(rule.condition)[0] : 'always'
+                }
                 onChange={e => {
                   const conditionType = e.target.value;
                   const currentCondition = rule.condition as any;
@@ -543,6 +548,8 @@ const CaptureRestrictionsSection: React.FC<CaptureRestrictionsSectionProps> = ({
           <div className="mt-2">
             {(() => {
               const condition = rule.condition as any;
+              if (!condition) return null; // No condition means "always"
+
               const conditionType = Object.keys(condition)[0];
 
               if (conditionType === 'hasCarriedObject') {

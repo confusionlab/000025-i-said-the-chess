@@ -218,51 +218,56 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
             }
           }
         }
-        const conditionType = Object.keys(condition)[0];
 
-        switch (conditionType) {
-          case 'hasCarriedObject':
-            conditionValue = 'hasCarriedObject';
-            selectedPiece = condition.hasCarriedObject.pieceTypeId
-              ? [condition.hasCarriedObject.pieceTypeId]
-              : [];
-            break;
-          case 'lacksCarriedObject':
-            conditionValue = 'lacksCarriedObject';
-            selectedPiece = condition.lacksCarriedObject.pieceTypeId
-              ? [condition.lacksCarriedObject.pieceTypeId]
-              : [];
-            break;
-          case 'hasMoreThanNumberOfCarriedObjects':
-            conditionValue = 'hasMoreThanNumberOfCarriedObjects';
-            selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
-              .pieceTypeId
-              ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
-              : [];
-            numberValue = (
-              condition.hasMoreThanNumberOfCarriedObjects.number || 1
-            ).toString();
-            break;
-          case 'doesntHaveMoreThanNumberOfObjects':
-            conditionValue = 'doesntHaveMoreThanNumberOfObjects';
-            selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
-              .pieceTypeId
-              ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
-              : [];
-            numberValue = (
-              condition.doesntHaveMoreThanNumberOfObjects.number || 1
-            ).toString();
-            break;
-          case 'hasAnyOfObjects':
-            conditionValue = 'hasAnyOfObjects';
-            selectedPiecesMultiple =
-              condition.hasAnyOfObjects.pieceTypeIds || [];
-            break;
-          case 'doesntHaveAnyOfObjects':
-            conditionValue = 'doesntHaveAnyOfObjects';
-            selectedPiecesMultiple =
-              condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
-            break;
+        // Check if condition has any keys left after processing
+        const conditionKeys = Object.keys(condition);
+        if (conditionKeys.length > 0) {
+          const conditionType = conditionKeys[0];
+
+          switch (conditionType) {
+            case 'hasCarriedObject':
+              conditionValue = 'hasCarriedObject';
+              selectedPiece = condition.hasCarriedObject.pieceTypeId
+                ? [condition.hasCarriedObject.pieceTypeId]
+                : [];
+              break;
+            case 'lacksCarriedObject':
+              conditionValue = 'lacksCarriedObject';
+              selectedPiece = condition.lacksCarriedObject.pieceTypeId
+                ? [condition.lacksCarriedObject.pieceTypeId]
+                : [];
+              break;
+            case 'hasMoreThanNumberOfCarriedObjects':
+              conditionValue = 'hasMoreThanNumberOfCarriedObjects';
+              selectedPiece = condition.hasMoreThanNumberOfCarriedObjects
+                .pieceTypeId
+                ? [condition.hasMoreThanNumberOfCarriedObjects.pieceTypeId]
+                : [];
+              numberValue = (
+                condition.hasMoreThanNumberOfCarriedObjects.number || 1
+              ).toString();
+              break;
+            case 'doesntHaveMoreThanNumberOfObjects':
+              conditionValue = 'doesntHaveMoreThanNumberOfObjects';
+              selectedPiece = condition.doesntHaveMoreThanNumberOfObjects
+                .pieceTypeId
+                ? [condition.doesntHaveMoreThanNumberOfObjects.pieceTypeId]
+                : [];
+              numberValue = (
+                condition.doesntHaveMoreThanNumberOfObjects.number || 1
+              ).toString();
+              break;
+            case 'hasAnyOfObjects':
+              conditionValue = 'hasAnyOfObjects';
+              selectedPiecesMultiple =
+                condition.hasAnyOfObjects.pieceTypeIds || [];
+              break;
+            case 'doesntHaveAnyOfObjects':
+              conditionValue = 'doesntHaveAnyOfObjects';
+              selectedPiecesMultiple =
+                condition.doesntHaveAnyOfObjects.pieceTypeIds || [];
+              break;
+          }
         }
       }
 
