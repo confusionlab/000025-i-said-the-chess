@@ -301,32 +301,20 @@ const Library = <T extends 'pieces' | 'boards'>({
           </div>
         ) : (
           <div className="py-12 text-center">
-            <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-lg bg-gray-100">
-              <span className="text-4xl">♟️</span>
-            </div>
             <h3 className="mb-2 text-lg font-medium text-gray-900">
-              {items && items.length > 0
-                ? 'No pieces match your filters'
-                : `No ${type} yet`}
+              {items && items.length > 0 && 'No pieces match your filters'}
             </h3>
             <p className="mb-6 text-gray-600">
-              {items && items.length > 0
-                ? 'Try adjusting your search term or selected tags'
-                : `Create your first custom ${type} to get started`}
+              {items &&
+                items.length > 0 &&
+                'Try adjusting your search term or selected tags'}
             </p>
-            {items && items.length > 0 ? (
+            {items && items.length > 0 && (
               <button
                 onClick={clearFilters}
                 className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
               >
                 Clear Filters
-              </button>
-            ) : (
-              <button
-                onClick={onCreateNew}
-                className="rounded-lg bg-stone-600 px-6 py-2 font-medium text-white transition-colors"
-              >
-                Create Your First {type}
               </button>
             )}
           </div>
