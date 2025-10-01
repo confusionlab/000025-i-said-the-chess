@@ -515,8 +515,12 @@ export class ChessGameEngine extends GameEngine {
           preserveInstance,
         });
 
+        const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+        const carriedObjects =
+          context.gameState.metadata?.['pieceMetadata']?.[pieceInstanceId]
+            ?.carriedObjects || [];
         console.log(
-          `[OnTransform] Queued transform at ${targetSquare}: ${piece.name} -> ${newType}, preserveInstance: ${preserveInstance}`
+          `[OnTransform] Queued transform at ${targetSquare}: ${piece.name} (instanceId: ${pieceInstanceId}) -> ${newType}, preserveInstance: ${preserveInstance}, carriedObjects: ${carriedObjects.length}`
         );
         console.log(
           `[OnTransform] Total queued mutations: ${this.pendingMutations.length}`
@@ -975,6 +979,9 @@ export class ChessGameEngine extends GameEngine {
     this.registerCommand(
       'RemoveAllCarriedObjects',
       async (params: any, context: GameContext) => {
+        console.log(
+          `[OnTransform] RemoveAllCarriedObjects called, context.event: ${context.event}`
+        );
         const piece = this.getPieceFromContext(
           params.piece || 'source_piece',
           context
@@ -982,13 +989,23 @@ export class ChessGameEngine extends GameEngine {
 
         if (!piece) {
           console.warn(
-            `Piece not found for removing all carried objects: ${params.piece}`
+            `[OnTransform] Piece not found for removing all carried objects: ${params.piece}`
           );
           return;
         }
 
         // Get piece instance ID for accessing metadata
         const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+        console.log(
+          `[OnTransform] Piece: ${piece.name}, instanceId: ${pieceInstanceId}, square: ${piece.metadata?.['square']}`
+        );
+        console.log(
+          `[OnTransform] Looking for carriedObjects in metadata for instanceId: ${pieceInstanceId}`
+        );
+        console.log(
+          `[OnTransform] Available pieceMetadata keys:`,
+          Object.keys(context.gameState.metadata?.['pieceMetadata'] || {})
+        );
 
         // Check if game state has piece metadata
         if (
@@ -996,7 +1013,7 @@ export class ChessGameEngine extends GameEngine {
             ?.carriedObjects
         ) {
           console.warn(
-            `Piece '${piece.name}' (${pieceInstanceId}) has no carried objects to remove`
+            `[OnTransform] Piece '${piece.name}' (${pieceInstanceId}) has no carried objects to remove`
           );
           return;
         }

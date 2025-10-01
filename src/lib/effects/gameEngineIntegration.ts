@@ -17,6 +17,8 @@ import {
   mapCaptureToContext,
   createEventContext,
   getPieceFromSquare,
+  mapGameState,
+  sanitizeGameState,
 } from './contextMapper';
 
 // Singleton instance
@@ -183,14 +185,14 @@ export async function handleMakeMoveWithEffects(
           `[OnTransform] ${transformation.square}: ${transformation.oldType} -> ${transformedPiece.name} (${transformedPiece.effects?.length || 0} effects)`
         );
         const transformContext = {
-          gameState: gameEngine.convertGameState(stateAfterMutations),
+          gameState: mapGameState(stateAfterMutations, pieceDefinitions),
           event: 'OnTransformed',
           sourcePiece: transformedPiece,
           sourceSquare: transformation.square,
           metadata: {
             oldType: transformation.oldType,
             newType: transformation.newType,
-            gameState: gameEngine.sanitizeGameState(stateAfterMutations),
+            gameState: sanitizeGameState(stateAfterMutations),
           },
         };
         await gameEngine.triggerEvent('OnTransformed', transformContext);
