@@ -307,6 +307,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 (c: any) => !c.targetPieceType
               );
               if (remainingConditions.length === 1) {
+                delete condition.custom;
                 Object.assign(condition, remainingConditions[0]);
               } else if (remainingConditions.length > 1) {
                 condition.custom = {
