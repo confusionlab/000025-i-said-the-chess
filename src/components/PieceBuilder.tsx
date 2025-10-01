@@ -679,10 +679,10 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       return {
         blockRules: blockRules.map(rule => {
           // Convert condition
-          let condition: any = {};
+          let condition: any = undefined;
           switch (rule.conditionValue) {
             case 'always':
-              condition = { hasCarriedObject: { pieceTypeId: '' } }; // Default condition
+              condition = undefined; // No condition when always
               break;
             case 'hasCarriedObject':
               condition = {
@@ -725,7 +725,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               };
               break;
             default:
-              condition = { hasCarriedObject: { pieceTypeId: '' } };
+              condition = undefined;
           }
 
           // Convert block pieces

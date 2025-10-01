@@ -137,39 +137,41 @@ export default defineSchema({
           v.object({
             blockRules: v.array(
               v.object({
-                condition: v.union(
-                  v.object({
-                    hasCarriedObject: v.object({
-                      pieceTypeId: v.string(),
+                condition: v.optional(
+                  v.union(
+                    v.object({
+                      hasCarriedObject: v.object({
+                        pieceTypeId: v.string(),
+                      }),
                     }),
-                  }),
-                  v.object({
-                    hasAnyOfObjects: v.object({
-                      pieceTypeIds: v.array(v.string()),
+                    v.object({
+                      hasAnyOfObjects: v.object({
+                        pieceTypeIds: v.array(v.string()),
+                      }),
                     }),
-                  }),
-                  v.object({
-                    lacksCarriedObject: v.object({
-                      pieceTypeId: v.string(),
+                    v.object({
+                      lacksCarriedObject: v.object({
+                        pieceTypeId: v.string(),
+                      }),
                     }),
-                  }),
-                  v.object({
-                    hasMoreThanNumberOfCarriedObjects: v.object({
-                      pieceTypeId: v.string(),
-                      number: v.number(),
+                    v.object({
+                      hasMoreThanNumberOfCarriedObjects: v.object({
+                        pieceTypeId: v.string(),
+                        number: v.number(),
+                      }),
                     }),
-                  }),
-                  v.object({
-                    doesntHaveMoreThanNumberOfObjects: v.object({
-                      pieceTypeId: v.string(),
-                      number: v.number(),
+                    v.object({
+                      doesntHaveMoreThanNumberOfObjects: v.object({
+                        pieceTypeId: v.string(),
+                        number: v.number(),
+                      }),
                     }),
-                  }),
-                  v.object({
-                    doesntHaveAnyOfObjects: v.object({
-                      pieceTypeIds: v.array(v.string()),
-                    }),
-                  })
+                    v.object({
+                      doesntHaveAnyOfObjects: v.object({
+                        pieceTypeIds: v.array(v.string()),
+                      }),
+                    })
+                  )
                 ),
                 subject: v.union(v.literal('attacker'), v.literal('defender')),
                 opponentPieceType: v.object({

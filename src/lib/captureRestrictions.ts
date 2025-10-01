@@ -80,7 +80,7 @@ export interface OpponentPieceType {
  * Capture restriction rule
  */
 export interface CaptureRestrictionRule {
-  condition: CaptureRestrictionCondition;
+  condition?: CaptureRestrictionCondition; // Optional - if undefined, the rule always applies
   subject: 'attacker' | 'defender';
   opponentPieceType: string | OpponentPieceType; // Support both old string format and new object format
 }
@@ -453,6 +453,14 @@ function checkCaptureBlockRules(
     }
 
     console.log('🔍 [CAPTURE RESTRICTIONS] Rule applies, evaluating condition');
+
+    // If no condition is specified, the rule always applies (always block)
+    if (!rule.condition) {
+      console.log(
+        '🔍 [CAPTURE RESTRICTIONS] No condition specified (always), blocking capture!'
+      );
+      return true;
+    }
 
     // Self-oriented: Always evaluate the condition on the piece that owns this rule
     const selfPiece = subject === 'attacker' ? attackerPiece : defenderPiece;
