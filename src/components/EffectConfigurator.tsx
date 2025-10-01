@@ -112,6 +112,11 @@ const thenOptions = [
     displayLabel: 'Remove all carried objects',
   },
   {
+    value: 'TransferCarriedObjectsToCapturer',
+    label: 'Transfer carried objects to capturer',
+    displayLabel: 'Transfer carried objects to capturer',
+  },
+  {
     value: 'SendMessage',
     label: 'Send message',
     displayLabel: 'Send message',
@@ -328,6 +333,8 @@ export function EffectConfigurator({
         );
       case 'RemoveAllCarriedObjects':
         return null; // No additional selection needed - removes all carried objects from source piece
+      case 'TransferCarriedObjectsToCapturer':
+        return null; // No additional selection needed - automatically transfers from captured piece to capturer
       case 'SendMessage':
         return (
           <Input

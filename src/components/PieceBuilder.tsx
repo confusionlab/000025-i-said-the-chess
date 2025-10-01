@@ -877,6 +877,20 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               },
             });
             break;
+          case 'RemoveAllCarriedObjects':
+            commands.push({
+              command: 'RemoveAllCarriedObjects',
+              params: {
+                piece: 'source_piece',
+              },
+            });
+            break;
+          case 'TransferCarriedObjectsToCapturer':
+            commands.push({
+              command: 'TransferCarriedObjectsToCapturer',
+              params: {},
+            });
+            break;
           case 'SendMessage':
             commands.push({
               command: 'SendMessage',

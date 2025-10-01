@@ -192,7 +192,9 @@ export async function handleMakeMoveWithEffects(
           timestamp: new Date(),
           gameStatus: newGameStatus,
           legalMoves: newLegalMoves,
-          metadata: JSON.parse(JSON.stringify(stateAfterMutations.metadata || {})),
+          metadata: JSON.parse(
+            JSON.stringify(stateAfterMutations.metadata || {})
+          ),
         },
       ],
       currentHistoryIndex: state.history.length,
@@ -464,26 +466,6 @@ export function setupChessGameEngine(): ChessGameEngine {
     console.log(
       `[DEDUP] Capture: ${context.sourcePiece?.name} captured ${context.targetPiece?.name}`
     );
-
-    // Transfer carried objects from captured piece to capturing piece
-    if (context.sourcePiece && context.targetPiece) {
-      try {
-        console.log('[DEDUP] OnCapture: Transferring carried objects');
-        await gameEngine.executeCommand(
-          'TransferCarriedObjects',
-          {
-            fromPiece: 'target_piece', // The captured piece
-            toPiece: 'source_piece', // The capturing piece
-          },
-          context
-        );
-      } catch (error) {
-        console.warn(
-          '[DEDUP] Failed to transfer carried objects during capture:',
-          error
-        );
-      }
-    }
 
     // Execute effects only for the capturing piece
     if (

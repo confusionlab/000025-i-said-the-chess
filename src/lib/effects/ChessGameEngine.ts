@@ -1261,6 +1261,53 @@ export class ChessGameEngine extends GameEngine {
         );
       }
     );
+
+    // TransferCarriedObjectsToCapturer command - simplified version for capture events
+    this.registerCommand(
+      'TransferCarriedObjectsToCapturer',
+      async (_params: any, context: GameContext) => {
+        console.log(
+          '[DEDUP] TransferCarriedObjectsToCapturer called',
+          context.event
+        );
+
+        // This command is specifically for OnCapture/OnCaptured events
+        // It automatically transfers from captured piece (target) to capturer (source)
+        const fromPiece = context.targetPiece; // The captured piece
+        const toPiece = context.sourcePiece; // The capturing piece
+
+        if (!fromPiece) {
+          console.warn(
+            '[DEDUP] No captured piece (targetPiece) found in context'
+          );
+          return;
+        }
+
+        if (!toPiece) {
+          console.warn(
+            '[DEDUP] No capturing piece (sourcePiece) found in context'
+          );
+          return;
+        }
+
+        console.log(
+          '[DEDUP] TransferCarriedObjectsToCapturer: from',
+          fromPiece.name,
+          'to',
+          toPiece.name
+        );
+
+        // Call the existing TransferCarriedObjects command
+        await this.executeCommand(
+          'TransferCarriedObjects',
+          {
+            fromPiece: 'target_piece',
+            toPiece: 'source_piece',
+          },
+          context
+        );
+      }
+    );
   }
 
   /**
