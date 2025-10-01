@@ -14,7 +14,19 @@ interface EffectConfiguratorProps {
   whenValue?: string;
   onWhenChange?: (value: string) => void;
   selectedWhenPieces?: Id<'piece_types'>[];
-  onSelectedWhenPiecesChange?: (pieces: Id<'piece_types'>[]) => void;
+  onSelectedWhenPiecesChange?: (
+    pieces: Id<'piece_types'>[],
+    selectionType?:
+      | 'all'
+      | 'all_player_pieces'
+      | 'all_object_pieces'
+      | 'specific'
+  ) => void;
+  whenSelectionType?:
+    | 'all'
+    | 'all_player_pieces'
+    | 'all_object_pieces'
+    | 'specific';
   conditionValue?: string;
   onConditionChange?: (value: string) => void;
   selectedPiece?: Id<'piece_types'>[];
@@ -129,6 +141,7 @@ export function EffectConfigurator({
   onWhenChange,
   selectedWhenPieces: externalSelectedWhenPieces,
   onSelectedWhenPiecesChange,
+  whenSelectionType,
   conditionValue: externalConditionValue,
   onConditionChange,
   selectedPiece: externalSelectedPiece,
@@ -213,6 +226,7 @@ export function EffectConfigurator({
             placeholder="Select pieces"
             title="Select Pieces"
             description="Choose which pieces trigger this effect."
+            selectionType={whenSelectionType}
           />
         );
       case 'OnMove':

@@ -303,6 +303,23 @@ export function evaluateCondition(
         return customObj.pieceTypeIds.includes(context.sourcePiece?.type);
       }
 
+      // Handle 'all' - matches any piece
+      if (customObj.type === 'all') {
+        return !!context.targetPiece; // True if there is a target piece
+      }
+
+      // Handle 'all_player_pieces' - matches any non-object piece
+      if (customObj.type === 'all_player_pieces') {
+        return !!context.targetPiece && !context.targetPiece.is_object_piece;
+      }
+
+      // Handle 'all_object_pieces' - matches any object piece
+      if (customObj.type === 'all_object_pieces') {
+        return (
+          !!context.targetPiece && context.targetPiece.is_object_piece === true
+        );
+      }
+
       console.warn('Unknown custom condition type:', customObj.type);
       return false;
     }

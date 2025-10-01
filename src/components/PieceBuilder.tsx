@@ -252,6 +252,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         // Extract when value
         let whenValue = trigger.event || 'OnCaptured';
         let selectedWhenPieces: Id<'piece_types'>[] = [];
+        let whenSelectionType:
+          | 'all'
+          | 'all_player_pieces'
+          | 'all_object_pieces'
+          | 'specific'
+          | undefined = undefined;
 
         // Extract condition
         let conditionValue = 'always';
@@ -265,12 +271,24 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           // Extract targetPieceType if present (legacy format)
           if (condition.targetPieceType) {
             selectedWhenPieces = [condition.targetPieceType];
+            whenSelectionType = 'specific';
             delete condition.targetPieceType;
           }
 
           // Extract from custom wrapper if present
           if (condition.custom && condition.custom.type === 'targetPieceIn') {
             selectedWhenPieces = condition.custom.pieceTypeIds || [];
+            whenSelectionType = 'specific';
+            delete condition.custom;
+          } else if (
+            condition.custom &&
+            (condition.custom.type === 'all' ||
+              condition.custom.type === 'all_player_pieces' ||
+              condition.custom.type === 'all_object_pieces')
+          ) {
+            // Handle bulk selection types
+            whenSelectionType = condition.custom.type;
+            selectedWhenPieces = []; // No specific pieces, using bulk type
             delete condition.custom;
           } else if (
             condition.custom &&
@@ -302,6 +320,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   id: `effect-${index + 1}`,
                   whenValue,
                   selectedWhenPieces,
+                  whenSelectionType,
                   conditionValue,
                   selectedPiece,
                   selectedPiecesMultiple,
@@ -386,6 +405,7 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           id: `effect-${index + 1}`,
           whenValue,
           selectedWhenPieces,
+          whenSelectionType,
           conditionValue,
           selectedPiece,
           selectedPiecesMultiple,
@@ -771,18 +791,32 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         let whenCondition: Record<string, unknown> | null = null;
         const isCaptureEvent =
           rule.whenValue === 'OnCaptured' || rule.whenValue === 'OnCapture';
-        if (isCaptureEvent && rule.selectedWhenPieces.length > 0) {
-          if (rule.selectedWhenPieces.length === 1) {
-            whenCondition = {
-              targetPieceType: rule.selectedWhenPieces[0],
-            };
-          } else {
+        if (isCaptureEvent) {
+          // Check if we have a bulk selection type
+          if (
+            rule.whenSelectionType === 'all' ||
+            rule.whenSelectionType === 'all_player_pieces' ||
+            rule.whenSelectionType === 'all_object_pieces'
+          ) {
             whenCondition = {
               custom: {
-                type: 'targetPieceIn',
-                pieceTypeIds: rule.selectedWhenPieces,
+                type: rule.whenSelectionType,
               },
             };
+          } else if (rule.selectedWhenPieces.length > 0) {
+            // Specific piece(s) selected
+            if (rule.selectedWhenPieces.length === 1) {
+              whenCondition = {
+                targetPieceType: rule.selectedWhenPieces[0],
+              };
+            } else {
+              whenCondition = {
+                custom: {
+                  type: 'targetPieceIn',
+                  pieceTypeIds: rule.selectedWhenPieces,
+                },
+              };
+            }
           }
         }
 

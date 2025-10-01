@@ -9,6 +9,11 @@ export interface EffectRule {
   id: string;
   whenValue: string;
   selectedWhenPieces: Id<'piece_types'>[];
+  whenSelectionType?:
+    | 'all'
+    | 'all_player_pieces'
+    | 'all_object_pieces'
+    | 'specific';
   conditionValue: string;
   selectedPiece: Id<'piece_types'>[];
   selectedPiecesMultiple: Id<'piece_types'>[];
@@ -87,9 +92,13 @@ export function MultipleEffectsConfigurator({
                 updateEffectRule(rule.id, { whenValue: value })
               }
               selectedWhenPieces={rule.selectedWhenPieces}
-              onSelectedWhenPiecesChange={pieces =>
-                updateEffectRule(rule.id, { selectedWhenPieces: pieces })
+              onSelectedWhenPiecesChange={(pieces, selectionType) =>
+                updateEffectRule(rule.id, {
+                  selectedWhenPieces: pieces,
+                  whenSelectionType: selectionType,
+                })
               }
+              whenSelectionType={rule.whenSelectionType}
               conditionValue={rule.conditionValue}
               onConditionChange={value =>
                 updateEffectRule(rule.id, { conditionValue: value })
