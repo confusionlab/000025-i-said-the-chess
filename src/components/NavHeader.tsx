@@ -19,16 +19,16 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
 }) => {
   return (
     <div
-      className={`h-auto w-full ${absolute ? 'absolute top-0' : 'relative'} flex flex-col items-center justify-between gap-4 p-8`}
+      className={`h-auto w-full ${absolute ? 'absolute top-0' : 'relative'} pointer-events-none flex flex-col items-center justify-between gap-4 p-8`}
     >
-      <div className="flex h-auto w-full items-center justify-between">
-        {leftButton}
+      <div className="pointer-events-auto flex h-auto w-full items-center justify-between">
+        <div className="pointer-events-auto">{leftButton}</div>
         {title && (
-          <h2 className="absolute left-1/2 -translate-x-1/2 text-4xl font-semibold text-gray-800">
+          <h2 className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-4xl font-semibold text-gray-800">
             {title}
           </h2>
         )}
-        {rightButton}
+        <div className="pointer-events-auto">{rightButton}</div>
       </div>
       {buttomLine && <DividerH />}
     </div>
