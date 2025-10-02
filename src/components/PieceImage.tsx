@@ -139,6 +139,18 @@ const PieceImage: React.FC<PieceImageProps> = ({
     }
   }, [cachedAsset, imageSrc]);
 
+  // Mark as loaded immediately when component becomes visible with cached data
+  useEffect(() => {
+    if (cachedAsset && !imageLoaded) {
+      // Small delay to ensure the component is visible
+      const timer = setTimeout(() => {
+        setImageLoaded(true);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [cachedAsset, imageLoaded]);
+
   const imageAlt =
     asset && (piece || tempAssetId)
       ? `${color} ${piece?.name || 'piece'}`

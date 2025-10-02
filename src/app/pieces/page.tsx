@@ -30,28 +30,40 @@ export default function PiecesPage() {
     setIsCreating(false);
   };
 
-  if (isCreating || selectedPieceId) {
-    return (
-      <PieceDetails
-        pieceId={selectedPieceId}
-        onClose={handleCloseDetails}
-        onCreated={newId => {
-          setSelectedPieceId(newId);
-          setIsCreating(false);
-        }}
-      />
-    );
-  }
-
   return (
-    <Library
-      title="Pieces Library"
-      actionLabel="Create New"
-      type="pieces"
-      items={pieces}
-      isLoading={isLoading && !hasData}
-      onViewItem={handleViewPiece}
-      onCreateNew={handleCreateNew}
-    />
+    <div className="relative h-screen w-screen">
+      {/* Always render the library component to prevent unmounting */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-200 ${
+          isCreating || selectedPieceId
+            ? 'pointer-events-none opacity-0'
+            : 'opacity-100'
+        }`}
+      >
+        <Library
+          title="Pieces Library"
+          actionLabel="Create New"
+          type="pieces"
+          items={pieces}
+          isLoading={isLoading && !hasData}
+          onViewItem={handleViewPiece}
+          onCreateNew={handleCreateNew}
+        />
+      </div>
+
+      {/* Show piece details when needed */}
+      {(isCreating || selectedPieceId) && (
+        <div className="absolute inset-0 z-10">
+          <PieceDetails
+            pieceId={selectedPieceId}
+            onClose={handleCloseDetails}
+            onCreated={newId => {
+              setSelectedPieceId(newId);
+              setIsCreating(false);
+            }}
+          />
+        </div>
+      )}
+    </div>
   );
 }
