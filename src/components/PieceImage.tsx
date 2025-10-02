@@ -93,12 +93,52 @@ const PieceImage: React.FC<PieceImageProps> = ({
         : null;
 
   // Determine image source and alt text
-  const imageSrc =
-    asset && (piece || tempAssetId)
-      ? (asset as any).thumb_128_url ||
+  const imageSrc = useMemo(() => {
+    // If we have a cached asset, use it immediately
+    if (cachedAsset) {
+      return (
+        (cachedAsset as any).thumb_128_url ||
+        (cachedAsset as any).thumb_256_url ||
+        cachedAsset.url
+      );
+    }
+
+    // If we have an asset from query, use it
+    if (asset && (piece || tempAssetId)) {
+      return (
+        (asset as any).thumb_128_url ||
         (asset as any).thumb_256_url ||
         asset.url
-      : '/assets/question.png';
+      );
+    }
+
+    // Only show fallback if we truly don't have any asset data
+    return '/assets/question.png';
+  }, [cachedAsset, asset, piece, tempAssetId]);
+
+  // Determine if we should show the image (prevent fallback flash)
+  const shouldShowImage = useMemo(() => {
+    // Always show if we have cached data
+    if (cachedAsset) return true;
+
+    // Show if we have asset data and it's not the fallback
+    if (asset && imageSrc !== '/assets/question.png') return true;
+
+    // Show if we have a piece but no asset (will show fallback)
+    if (piece || tempAssetId) return true;
+
+    return false;
+  }, [cachedAsset, asset, imageSrc, piece, tempAssetId]);
+
+  // Preload cached images to prevent fallback flash
+  useEffect(() => {
+    if (cachedAsset && imageSrc !== '/assets/question.png') {
+      const img = new Image();
+      img.onload = () => setImageLoaded(true);
+      img.src = imageSrc;
+    }
+  }, [cachedAsset, imageSrc]);
+
   const imageAlt =
     asset && (piece || tempAssetId)
       ? `${color} ${piece?.name || 'piece'}`
@@ -133,22 +173,28 @@ const PieceImage: React.FC<PieceImageProps> = ({
         />
       )}
       {/* Piece image - 90% of square wrapper for white/black, 100% for neutral */}
-      <img
-        src={imageSrc}
-        alt={imageAlt}
-        className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10 transition-opacity duration-200 ${
-          imageLoaded ? 'opacity-100' : 'opacity-0'
-        }`}
-        style={rotationStyle}
-        onLoad={handleImageLoad}
-        onError={handleImageError}
-      />
-      {/* Loading placeholder - only show when image is not loaded and not cached */}
-      {!imageLoaded && !cachedAsset && !imageError && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600"></div>
-        </div>
+      {shouldShowImage && (
+        <img
+          src={imageSrc}
+          alt={imageAlt}
+          className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10 transition-opacity duration-200 ${
+            imageLoaded || cachedAsset ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={rotationStyle}
+          onLoad={handleImageLoad}
+          onError={handleImageError}
+        />
       )}
+      {/* Loading placeholder - only show when image is not loaded and not cached */}
+      {!imageLoaded &&
+        !cachedAsset &&
+        !imageError &&
+        imageSrc === '/assets/question.png' &&
+        shouldShowImage && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600"></div>
+          </div>
+        )}
       {/* Crown overlay - only for king pieces */}
       {isKing && (
         <img

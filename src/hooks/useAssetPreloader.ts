@@ -1,107 +1,65 @@
 /**
  * Asset Preloader Hook
  *
- * Provides utilities for preloading and caching assets to improve
- * performance and reduce loading times during navigation.
+ * Preloads assets for pieces to prevent fallback image flashing
+ * during navigation.
  */
 
-import { useCallback, useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { useQuery } from 'convex/react';
 
 import { api } from '@/convex/_generated/api';
 import { assetUrlCache } from '@/lib/assetUrlCache';
-import { useImagePreloader } from './useImagePreloader';
+import { globalPieceCache } from '@/lib/globalPieceCache';
 
 export function useAssetPreloader() {
-  const { preloadImages } = useImagePreloader();
+  // Get all assets
+  const assetsQuery = useQuery(api.assets.list, {});
 
-  // Get all pieces and assets for preloading
-  const pieces = useQuery(api.pieces.list);
-  const assets = useQuery(api.assets.list);
+  // Preload assets for cached pieces
+  const preloadAssetsForPieces = useCallback(async () => {
+    const pieces = globalPieceCache.getPieces();
+    if (!pieces.length || !assetsQuery) return;
 
-  /**
-   * Preload all piece assets and cache their URLs
-   */
-  const preloadPieceAssets = useCallback(async () => {
-    if (!pieces || !assets) return;
+    // Create a map of asset IDs to assets for quick lookup
+    const assetMap = new Map();
+    assetsQuery.forEach(asset => {
+      assetMap.set(asset._id, asset);
+    });
 
-    // Get all piece asset URLs
-    const pieceAssetUrls = pieces
-      .map(piece => {
-        if (piece.art_asset_id) {
-          const asset = assets.find(a => a._id === piece.art_asset_id);
-          if (asset) {
-            // Cache the asset URL immediately
-            assetUrlCache.set(
-              piece.art_asset_id,
-              asset.url,
-              asset.thumb_128_url,
-              asset.thumb_256_url
-            );
+    // Pre-cache asset URLs for all pieces
+    pieces.forEach(piece => {
+      if (piece.art_asset_id && !assetUrlCache.has(piece.art_asset_id)) {
+        const asset = assetMap.get(piece.art_asset_id);
+        if (asset) {
+          // Cache the asset URL
+          assetUrlCache.set(
+            piece.art_asset_id,
+            asset.url,
+            asset.thumb_128_url,
+            asset.thumb_256_url
+          );
 
-            return asset.thumb_128_url || asset.thumb_256_url || asset.url;
+          // Preload the image
+          const imageSrc =
+            asset.thumb_128_url || asset.thumb_256_url || asset.url;
+          if (imageSrc) {
+            const img = new Image();
+            img.src = imageSrc;
           }
         }
-        return null;
-      })
-      .filter(Boolean) as string[];
-
-    // Preload the images
-    if (pieceAssetUrls.length > 0) {
-      try {
-        await preloadImages(pieceAssetUrls, { priority: 'high' });
-        console.log(`Preloaded ${pieceAssetUrls.length} piece assets`);
-      } catch (error) {
-        console.warn('Failed to preload piece assets:', error);
       }
-    }
-  }, [pieces, assets, preloadImages]);
+    });
+  }, [assetsQuery]);
 
-  /**
-   * Preload critical static assets
-   */
-  const preloadStaticAssets = useCallback(async () => {
-    const staticAssets = [
-      '/assets/circle-w.png',
-      '/assets/circle-b.png',
-      '/assets/crown.png',
-      '/assets/question.png',
-      '/assets/arrow-up.png',
-      '/assets/back.png',
-      '/assets/checkbox-check.png',
-      '/assets/checkbox-unceck.png',
-      '/assets/duplicate.png',
-      '/assets/edit.png',
-      '/assets/trash.png',
-      '/assets/undo.png',
-      '/assets/x.png',
-    ];
-
-    try {
-      await preloadImages(staticAssets, { priority: 'high' });
-      console.log(`Preloaded ${staticAssets.length} static assets`);
-    } catch (error) {
-      console.warn('Failed to preload static assets:', error);
-    }
-  }, [preloadImages]);
-
-  /**
-   * Preload all assets
-   */
-  const preloadAllAssets = useCallback(async () => {
-    await Promise.all([preloadStaticAssets(), preloadPieceAssets()]);
-  }, [preloadStaticAssets, preloadPieceAssets]);
-
-  // Auto-preload when data is available
+  // Run preloading when assets are available
   useEffect(() => {
-    if (pieces && assets) {
-      preloadAllAssets();
+    if (assetsQuery) {
+      preloadAssetsForPieces();
     }
-  }, [pieces, assets, preloadAllAssets]);
+  }, [assetsQuery, preloadAssetsForPieces]);
 
   return {
-    preloadPieceAssets,
-    preloadStaticAssets,
-    preloadAllAssets,
+    preloadAssetsForPieces,
   };
 }
