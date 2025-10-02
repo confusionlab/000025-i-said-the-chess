@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from 'convex/react';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
@@ -25,6 +25,9 @@ const PieceImage: React.FC<PieceImageProps> = ({
   isKing: overrideIsKing,
   rotate180 = false,
 }) => {
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
+
   const piece = useQuery(
     api.pieces.get,
     pieceTypeId ? { id: pieceTypeId } : 'skip'
@@ -52,11 +55,22 @@ const PieceImage: React.FC<PieceImageProps> = ({
       assetUrlCache.set(
         assetId,
         assetQuery.url,
-        assetQuery.thumb_128_url,
-        assetQuery.thumb_256_url
+        (assetQuery as any).thumb_128_url,
+        (assetQuery as any).thumb_256_url
       );
     }
   }, [assetQuery, assetId, cachedAsset]);
+
+  // Reset loading state when asset changes
+  useEffect(() => {
+    setImageLoaded(false);
+    setImageError(false);
+
+    // If we have a cached asset, mark it as loaded immediately
+    if (cachedAsset) {
+      setImageLoaded(true);
+    }
+  }, [assetId, cachedAsset]);
 
   // Check if this is a king piece - use override if provided, otherwise use database value
   const isKing =
@@ -74,12 +88,25 @@ const PieceImage: React.FC<PieceImageProps> = ({
   // Determine image source and alt text
   const imageSrc =
     asset && (piece || tempAssetId)
-      ? asset.thumb_128_url || asset.thumb_256_url || asset.url
+      ? (asset as any).thumb_128_url ||
+        (asset as any).thumb_256_url ||
+        asset.url
       : '/assets/question.png';
   const imageAlt =
     asset && (piece || tempAssetId)
       ? `${color} ${piece?.name || 'piece'}`
       : 'No image';
+
+  // Handle image load events
+  const handleImageLoad = () => {
+    setImageLoaded(true);
+    setImageError(false);
+  };
+
+  const handleImageError = () => {
+    setImageError(true);
+    setImageLoaded(false);
+  };
 
   const rotationStyle = rotate180
     ? { transform: 'rotate(180deg)', transformOrigin: '50% 50%' }
@@ -102,9 +129,19 @@ const PieceImage: React.FC<PieceImageProps> = ({
       <img
         src={imageSrc}
         alt={imageAlt}
-        className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10`}
+        className={`${color === 'neutral' ? 'h-full w-full' : 'h-[90%] w-[90%]'} object-contain ${color === 'neutral' ? '' : 'rounded-full'} relative z-10 transition-opacity duration-200 ${
+          imageLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
         style={rotationStyle}
+        onLoad={handleImageLoad}
+        onError={handleImageError}
       />
+      {/* Loading placeholder - only show when image is not loaded and not cached */}
+      {!imageLoaded && !cachedAsset && !imageError && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600"></div>
+        </div>
+      )}
       {/* Crown overlay - only for king pieces */}
       {isKing && (
         <img

@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-
 import { useImagePreloader } from '@/hooks/useImagePreloader';
+import { useAssetPreloader } from '@/hooks/useAssetPreloader';
 
 /**
  * Asset Preloader Component
@@ -11,14 +10,10 @@ import { useImagePreloader } from '@/hooks/useImagePreloader';
  * and reduce loading times during navigation.
  */
 export default function AssetPreloader() {
-  const { preloadGameAssets, isPreloading, progress } = useImagePreloader();
+  const { isPreloading, progress } = useImagePreloader();
 
-  useEffect(() => {
-    // Preload critical assets when component mounts
-    preloadGameAssets().catch(error => {
-      console.warn('Failed to preload some assets:', error);
-    });
-  }, [preloadGameAssets]);
+  // Use the asset preloader hook which handles all the logic
+  useAssetPreloader();
 
   // Show loading indicator in development
   if (process.env.NODE_ENV === 'development' && isPreloading) {
