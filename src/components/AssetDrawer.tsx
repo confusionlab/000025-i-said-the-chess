@@ -5,6 +5,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { Id } from '@/convex/_generated/dataModel';
 
 import { api } from '@/convex/_generated/api';
+import { useCachedAssets } from '@/hooks/useLibraryState';
 import {
   Dialog,
   DialogContent,
@@ -107,7 +108,7 @@ const AssetDrawer: React.FC<AssetDrawerProps> = ({
   const [internalOpen, setInternalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const assets = useQuery(api.assets.list, {});
+  const { assets } = useCachedAssets();
   const generateUploadUrl = useMutation(api.assets.generateUploadUrl);
   const saveStorageId = useMutation(api.assets.saveStorageId);
 

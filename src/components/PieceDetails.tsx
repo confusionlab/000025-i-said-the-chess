@@ -5,6 +5,7 @@ import React, { useState, useCallback } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import { useGlobalPieceCache } from '@/hooks/useGlobalPieceCache';
 import PieceViewer from './PieceViewer';
 import PieceBuilder from './PieceBuilder';
 
@@ -26,7 +27,7 @@ const PieceDetails: React.FC<PieceDetailsProps> = ({
 
   // Queries and mutations
   const piece = useQuery(api.pieces.get, pieceId ? { id: pieceId } : 'skip');
-  const allPieces = useQuery(api.pieces.list);
+  const { pieces: allPieces } = useGlobalPieceCache();
   const allTags = useQuery(api.pieces.getAllTags, {});
   const updatePiece = useMutation(api.pieces.update);
   const createPiece = useMutation(api.pieces.create);

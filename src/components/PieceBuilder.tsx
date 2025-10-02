@@ -2,8 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
-import { useQuery } from 'convex/react';
-import { api } from '@/convex/_generated/api';
+import { useGlobalPieceCache } from '@/hooks/useGlobalPieceCache';
 import { NavHeader } from './NavHeader';
 import PiecePropertySection from './PiecePropertySection';
 import PieceNameDisplay from './shared/PieceNameDisplay';
@@ -119,8 +118,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
 
-  // Get pieces data for conversion logic
-  const pieces = useQuery(api.pieces.list);
+  // Get pieces data for conversion logic - use cached data
+  const { pieces } = useGlobalPieceCache();
 
   // Helper function to convert captureBlock back to multiple block rules
   const convertCaptureBlockToBlockRules = useCallback(
@@ -1116,7 +1115,6 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 placeholder="Select promotion options"
                 title="Select Promotion Options"
                 description="Choose which pieces this piece can promote to when reaching the opposite side of the board."
-                filterByKings={false} // Don't allow promoting to kings
                 disableBulkSelections={true}
                 buttonVariant="outline"
                 buttonSize="md"
