@@ -214,7 +214,12 @@ export function validateMove(
 
   // Check if move would put own king in check
   const newPosition = applyMoveToPosition(position, move);
-  const checkResult = isInCheck(newPosition, move.color, rules);
+  const checkResult = isInCheck(
+    newPosition,
+    move.color,
+    rules,
+    options?.gameState
+  );
   if (checkResult.isInCheck) {
     return { isValid: false, reason: 'Move would put own king in check' };
   }
@@ -232,7 +237,8 @@ export function validateMove(
   const opponentCheck = isInCheck(
     newPosition,
     move.color === 'white' ? 'black' : 'white',
-    rules
+    rules,
+    options?.gameState
   );
   const isCheckmateResult =
     opponentCheck.isInCheck &&
@@ -474,7 +480,8 @@ function checkPromotion(
 export function isInCheck(
   position: Position,
   color: 'white' | 'black',
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): CheckResult {
   const kingSquare = findKing(position, color, rules);
   if (!kingSquare) {
@@ -498,6 +505,26 @@ export function isInCheck(
           pieceRule &&
           canAttackSquare(position, pieceSquare, kingSquare, pieceRule, rules)
         ) {
+          // If capture restrictions are provided, suppress check when the
+          // attack on the king would be blocked by a valid block rule.
+          if (gameState) {
+            const kingCoords = squareToCoords(kingSquare);
+            const kingPiece = position.board[kingCoords.row]?.[kingCoords.col];
+            if (kingPiece) {
+              const blocked = isCaptureBlocked(
+                piece,
+                kingPiece,
+                { position, metadata: gameState.metadata },
+                rules,
+                pieceSquare,
+                kingSquare
+              );
+              if (blocked) {
+                continue; // This attack is not valid due to block rules
+              }
+            }
+          }
+
           checkingPieces.push(pieceSquare);
           checkSquares.push(kingSquare);
         }
@@ -563,7 +590,7 @@ function isCheckmate(
   rules: GameRules,
   gameState?: GameStateWithMetadata
 ): boolean {
-  const checkResult = isInCheck(position, color, rules);
+  const checkResult = isInCheck(position, color, rules, gameState);
   if (!checkResult.isInCheck) {
     return false;
   }
@@ -582,7 +609,7 @@ function isStalemate(
   rules: GameRules,
   gameState?: GameStateWithMetadata
 ): boolean {
-  const checkResult = isInCheck(position, color, rules);
+  const checkResult = isInCheck(position, color, rules, gameState);
   if (checkResult.isInCheck) {
     return false;
   }

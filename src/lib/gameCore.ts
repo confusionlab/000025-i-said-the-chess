@@ -122,7 +122,10 @@ export function createInitialGameState(
   gameId?: string
 ): GameCoreState {
   const initialPosition = createInitialPosition(rules);
-  const legalMoves = generateAllLegalMoves(initialPosition, rules);
+  const legalMoves = generateAllLegalMoves(initialPosition, rules, {
+    position: initialPosition,
+    metadata: {},
+  });
 
   const initialSnapshot: GameStateSnapshot = {
     position: initialPosition,
@@ -274,7 +277,8 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   const newGameStatus = determineGameStatus(
     newPosition,
     newLegalMoves,
-    state.rules
+    state.rules,
+    { position: newPosition, metadata: state.metadata as any }
   );
 
   // Create new snapshot
@@ -488,7 +492,10 @@ export function handleLoadPosition(
 ): GameCoreState {
   const newRules = rules || state.rules;
   const legalMoves = generateAllLegalMoves(position, newRules);
-  const gameStatus = determineGameStatus(position, legalMoves, newRules);
+  const gameStatus = determineGameStatus(position, legalMoves, newRules, {
+    position,
+    metadata: state.metadata as any,
+  });
 
   const newSnapshot: GameStateSnapshot = {
     position,
@@ -645,7 +652,8 @@ export function applyMoveToPosition(position: Position, move: Move): Position {
  */
 export function generateAllLegalMoves(
   position: Position,
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): Move[] {
   const legalMoves: Move[] = [];
 
@@ -678,6 +686,7 @@ export function generateAllLegalMoves(
 
             const validation = validateMove(position, move, rules, {
               evaluateEndState: false,
+              gameState,
             });
             if (validation.isValid) {
               legalMoves.push(move);
@@ -783,7 +792,8 @@ function generatePossibleMovesForPiece(
 export function determineGameStatus(
   position: Position,
   legalMoves: Move[],
-  rules: GameRules
+  rules: GameRules,
+  gameState?: GameStateWithMetadata
 ): GameCoreState['gameStatus'] {
   console.log('determineGameStatus called:', {
     currentTurn: position.currentTurn,
@@ -792,7 +802,7 @@ export function determineGameStatus(
 
   // Evaluate check status for side to move first
   const currentTurn = position.currentTurn;
-  const checkResult = isInCheck(position, currentTurn, rules);
+  const checkResult = isInCheck(position, currentTurn, rules, gameState);
   console.log('Check status (currentTurn):', checkResult);
 
   // If no pseudo-legal moves exist
@@ -832,7 +842,8 @@ export function determineGameStatus(
                 const stillInCheck = isInCheck(
                   newPos,
                   currentTurn,
-                  rules
+                  rules,
+                  gameState
                 ).isInCheck;
                 if (!stillInCheck) {
                   captureResolves = true;
@@ -863,7 +874,12 @@ export function determineGameStatus(
     let escapeExists = false;
     for (const move of legalMoves) {
       const newPos = applyMoveToPosition(position, move);
-      const stillInCheck = isInCheck(newPos, currentTurn, rules).isInCheck;
+      const stillInCheck = isInCheck(
+        newPos,
+        currentTurn,
+        rules,
+        gameState
+      ).isInCheck;
       if (!stillInCheck) {
         escapeExists = true;
         break;

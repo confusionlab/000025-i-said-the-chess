@@ -212,13 +212,21 @@ export async function handleMakeMoveWithEffects(
     console.log('About to determine game status...');
     const newLegalMoves = generateAllLegalMoves(
       stateAfterMutations.position,
-      state.rules
+      state.rules,
+      {
+        position: stateAfterMutations.position,
+        metadata: stateAfterMutations.metadata as any,
+      }
     );
     console.log('Generated legal moves:', newLegalMoves.length);
     const newGameStatus = determineGameStatus(
       stateAfterMutations.position,
       newLegalMoves,
-      state.rules
+      state.rules,
+      {
+        position: stateAfterMutations.position,
+        metadata: stateAfterMutations.metadata as any,
+      }
     );
     console.log('New game status determined:', newGameStatus);
 
