@@ -68,7 +68,10 @@ export async function handleMakeMoveWithEffects(
     await gameEngine.triggerEvent('OnMoveStart', moveStartContext);
 
     // 2. Validate move (existing logic)
-    const validation = validateMove(state.position, move, state.rules);
+    const validation = validateMove(state.position, move, state.rules, {
+      evaluateEndState: true,
+      gameState: { position: state.position, metadata: state.metadata as any },
+    });
     if (!validation.isValid) {
       const invalidContext = mapMoveToContext(
         move,

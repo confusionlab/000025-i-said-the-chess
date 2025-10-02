@@ -271,7 +271,10 @@ function handleMakeMove(state: GameCoreState, move: Move): GameCoreState {
   }
 
   // Generate legal moves for new position
-  const newLegalMoves = generateAllLegalMoves(newPosition, state.rules);
+  const newLegalMoves = generateAllLegalMoves(newPosition, state.rules, {
+    position: newPosition,
+    metadata: state.metadata as any,
+  });
 
   // Determine game status
   const newGameStatus = determineGameStatus(
@@ -835,6 +838,7 @@ export function determineGameStatus(
               // Use full validation (including end-state safety)
               const validation = validateMove(position, hypothetical, rules, {
                 evaluateEndState: true,
+                gameState,
               });
               if (validation.isValid) {
                 // Simulate and verify king safety
