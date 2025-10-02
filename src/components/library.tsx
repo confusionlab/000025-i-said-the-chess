@@ -59,6 +59,7 @@ interface LibraryProps<T extends 'pieces' | 'boards'> {
   actionLabel: string;
   type: T;
   items?: any[];
+  isLoading?: boolean;
   onViewItem: (
     itemId: T extends 'pieces' ? Id<'piece_types'> : Id<'boards'>
   ) => void;
@@ -70,6 +71,7 @@ const Library = <T extends 'pieces' | 'boards'>({
   actionLabel,
   type,
   items,
+  isLoading = false,
   onViewItem,
   onCreateNew,
 }: LibraryProps<T>) => {
@@ -197,7 +199,7 @@ const Library = <T extends 'pieces' | 'boards'>({
       />
       <div className="container mx-auto px-4 py-8">
         {/* Filter Controls - only show for pieces */}
-        {type === 'pieces' && items && items.length > 0 && (
+        {type === 'pieces' && items && items.length > 0 && !isLoading && (
           <div className="mb-6 space-y-4">
             {/* Filter Toggle Buttons */}
             <div className="flex gap-2">
@@ -272,8 +274,20 @@ const Library = <T extends 'pieces' | 'boards'>({
           </div>
         )}
 
-        {/* {type} Grid */}
-        {filteredItems && filteredItems.length > 0 ? (
+        {/* Loading State */}
+        {isLoading ? (
+          <div className="py-12 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-gray-600"></div>
+            </div>
+            <h3 className="mb-2 text-lg font-medium text-gray-900">
+              Loading {type}...
+            </h3>
+            <p className="text-gray-600">
+              Please wait while we load the {type} library
+            </p>
+          </div>
+        ) : filteredItems && filteredItems.length > 0 ? (
           <div
             className="grid justify-items-center gap-4"
             style={{

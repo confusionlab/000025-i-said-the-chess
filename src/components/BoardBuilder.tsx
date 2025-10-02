@@ -8,6 +8,7 @@ import React, {
   useMemo,
 } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
+import { useCachedPieces } from '@/hooks/useLibraryState';
 import { NavHeader } from './NavHeader';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -56,12 +57,16 @@ interface BoardBuilderProps {
 
 const BoardBuilder: React.FC<BoardBuilderProps> = ({
   board,
-  availablePieces = [],
+  availablePieces: propAvailablePieces = [],
   onCancel,
   onSave,
   onDataChange,
   className = '',
 }) => {
+  // Use cached pieces if no pieces provided
+  const { pieces: cachedPieces, isLoading: piecesLoading } = useCachedPieces();
+  const availablePieces =
+    propAvailablePieces.length > 0 ? propAvailablePieces : cachedPieces;
   // State for editing
   const [name, setName] = useState('');
   const [boardSize, setBoardSize] = useState<BoardSize>({ rows: 8, cols: 8 });

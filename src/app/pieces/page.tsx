@@ -1,10 +1,9 @@
 'use client';
 
-import { useQuery } from 'convex/react';
 import React, { useState } from 'react';
 
-import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import { useGlobalPieceCache } from '@/hooks/useGlobalPieceCache';
 
 import PieceDetails from '@/components/PieceDetails';
 import Library from '@/components/library';
@@ -13,17 +12,12 @@ export default function PiecesPage() {
   const [selectedPieceId, setSelectedPieceId] =
     useState<Id<'piece_types'> | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-
-  const pieces = useQuery(api.pieces.list);
+  // Use global piece cache to prevent re-rendering
+  const { pieces, isLoading, hasData } = useGlobalPieceCache();
 
   const handleCreateNew = () => {
     setSelectedPieceId(null);
     setIsCreating(true);
-  };
-
-  const handleEditPiece = (pieceId: Id<'piece_types'>) => {
-    setSelectedPieceId(pieceId);
-    setIsCreating(false);
   };
 
   const handleViewPiece = (pieceId: Id<'piece_types'>) => {
@@ -55,6 +49,7 @@ export default function PiecesPage() {
       actionLabel="Create New"
       type="pieces"
       items={pieces}
+      isLoading={isLoading && !hasData}
       onViewItem={handleViewPiece}
       onCreateNew={handleCreateNew}
     />

@@ -72,6 +72,13 @@ const PieceImage: React.FC<PieceImageProps> = ({
     }
   }, [assetId, cachedAsset]);
 
+  // Mark as loaded immediately if we have cached data
+  useEffect(() => {
+    if (cachedAsset && !imageLoaded) {
+      setImageLoaded(true);
+    }
+  }, [cachedAsset, imageLoaded]);
+
   // Check if this is a king piece - use override if provided, otherwise use database value
   const isKing =
     overrideIsKing !== undefined ? overrideIsKing : piece?.is_king || false;
