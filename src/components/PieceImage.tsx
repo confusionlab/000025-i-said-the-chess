@@ -1,10 +1,11 @@
 'use client';
 
 import { useQuery } from 'convex/react';
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import { assetUrlCache } from '@/lib/assetUrlCache';
 
 interface PieceImageProps {
   pieceTypeId: Id<'piece_types'> | null;
@@ -28,14 +29,34 @@ const PieceImage: React.FC<PieceImageProps> = ({
     api.pieces.get,
     pieceTypeId ? { id: pieceTypeId } : 'skip'
   );
-  const asset = useQuery(
+
+  // Check cache first before making API call
+  const assetId = piece?.art_asset_id || tempAssetId;
+  const cachedAsset = useMemo(() => {
+    if (!assetId) return null;
+    return assetUrlCache.get(assetId);
+  }, [assetId]);
+
+  // Only query if not cached
+  const assetQuery = useQuery(
     api.assets.get,
-    piece?.art_asset_id
-      ? { id: piece.art_asset_id }
-      : tempAssetId
-        ? { id: tempAssetId }
-        : 'skip'
+    cachedAsset || !assetId ? 'skip' : { id: assetId }
   );
+
+  // Use cached asset or query result
+  const asset = cachedAsset || assetQuery;
+
+  // Cache the asset when it loads from API
+  useEffect(() => {
+    if (assetQuery && assetId && !cachedAsset) {
+      assetUrlCache.set(
+        assetId,
+        assetQuery.url,
+        assetQuery.thumb_128_url,
+        assetQuery.thumb_256_url
+      );
+    }
+  }, [assetQuery, assetId, cachedAsset]);
 
   // Check if this is a king piece - use override if provided, otherwise use database value
   const isKing =
