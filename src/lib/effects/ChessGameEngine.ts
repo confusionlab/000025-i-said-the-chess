@@ -9,6 +9,7 @@ import { GameCoreState, CapturedPiece } from '../gameCore';
 import { useGameStore } from '../../store/useGameStore';
 import {
   squareToCoords,
+  coordsToSquare,
   decodePiece,
   encodePieceWithInstanceId,
 } from '../serialization';
@@ -29,9 +30,10 @@ export class ChessGameEngine extends GameEngine {
   private gameStateCache: Map<string, GameCoreState> = new Map();
   // Queue of pending board mutations requested by commands
   private pendingMutations: Array<{
-    kind: 'transform';
-    square: string;
-    newType: string;
+    kind: 'transform' | 'destroy';
+    square?: string;
+    instanceId?: string;
+    newType: string | null;
     preserveInstance: boolean;
   }> = [];
 
@@ -267,6 +269,13 @@ export class ChessGameEngine extends GameEngine {
     const file = String.fromCharCode(97 + col); // a-h
     const rank = (8 - row).toString(); // 1-8
     return file + rank;
+  }
+
+  /**
+   * Convert coordinates to square notation (public version for mutations)
+   */
+  public coordsToSquarePublic(row: number, col: number): string {
+    return coordsToSquare(row, col);
   }
 
   /**
@@ -1328,6 +1337,76 @@ export class ChessGameEngine extends GameEngine {
         );
       }
     );
+
+    // KillTheCapturer command - destroys the capturing piece
+    this.registerCommand(
+      'KillTheCapturer',
+      async (params: any, context: GameContext) => {
+        console.log('[Kill] KillTheCapturer command called');
+        console.log('[Kill] Command params:', params);
+        console.log('[Kill] Context event:', context.event);
+        console.log('[Kill] Context sourceSquare:', context.sourceSquare);
+        console.log('[Kill] Context targetSquare:', context.targetSquare);
+
+        // Get the capturing piece (source piece in capture context)
+        const capturer = context.sourcePiece;
+
+        if (!capturer) {
+          console.warn('[Kill] No capturing piece found in context');
+          console.log('[Kill] Available context pieces:');
+          console.log('[Kill] - sourcePiece:', context.sourcePiece);
+          console.log('[Kill] - targetPiece:', context.targetPiece);
+          return;
+        }
+
+        console.log('[Kill] Capturer piece found:');
+        console.log('[Kill] - name:', capturer.name);
+        console.log('[Kill] - type:', capturer.type);
+        console.log('[Kill] - id:', capturer.id);
+        console.log('[Kill] - metadata:', capturer.metadata);
+
+        // Get the instance ID of the capturer piece
+        const capturerInstanceId =
+          capturer.metadata?.['instanceId'] || capturer.id;
+
+        if (!capturerInstanceId) {
+          console.warn('[Kill] Could not determine capturer instance ID');
+          console.log('[Kill] - capturer.metadata:', capturer.metadata);
+          console.log('[Kill] - capturer.id:', capturer.id);
+          return;
+        }
+
+        console.log(
+          '[Kill] Capturer instance ID determined:',
+          capturerInstanceId
+        );
+
+        console.log(
+          `[Kill] Killing capturer ${capturer.name} (instanceId: ${capturerInstanceId}) (event: ${context.event})`
+        );
+
+        // Queue the piece for removal by instance ID
+        // This will be handled by the game core's move processing
+        const mutation = {
+          kind: 'destroy' as const,
+          instanceId: capturerInstanceId,
+          newType: null,
+          preserveInstance: false,
+        };
+
+        console.log('[Kill] Queuing mutation:', mutation);
+        this.pendingMutations.push(mutation);
+        console.log(
+          '[Kill] Total pending mutations:',
+          this.pendingMutations.length
+        );
+
+        // Log the action
+        console.log(
+          `[Kill] Queued destruction of ${capturer.name} (instanceId: ${capturerInstanceId})`
+        );
+      }
+    );
   }
 
   /**
@@ -1419,7 +1498,12 @@ export class ChessGameEngine extends GameEngine {
       instanceId: string | undefined;
     }> = [];
 
+    console.log(
+      '[Kill] Processing pending mutations:',
+      this.pendingMutations.length
+    );
     for (const mutation of this.pendingMutations) {
+      console.log('[Kill] Processing mutation:', mutation);
       if (mutation.kind === 'transform') {
         try {
           const { row, col } = squareToCoords(mutation.square);
@@ -1435,7 +1519,7 @@ export class ChessGameEngine extends GameEngine {
           } = decodePiece(current);
           const newEncoded = encodePieceWithInstanceId(
             color,
-            mutation.newType,
+            mutation.newType!,
             mutation.preserveInstance ? instanceId : undefined
           );
           if (newBoard[row]) newBoard[row][col] = newEncoded;
@@ -1444,12 +1528,127 @@ export class ChessGameEngine extends GameEngine {
           transformations.push({
             square: mutation.square,
             oldType,
-            newType: mutation.newType,
+            newType: mutation.newType!,
             color,
             instanceId: mutation.preserveInstance ? instanceId : undefined,
           });
         } catch (e) {
           console.warn('[OnTransform] Transform failed:', mutation, e);
+        }
+      } else if (mutation.kind === 'destroy') {
+        console.log('[Kill] Processing destroy mutation:', mutation);
+        try {
+          let targetSquare: string | null = null;
+          let current: string | null = null;
+
+          if (mutation.instanceId) {
+            console.log(
+              '[Kill] Searching for piece with instanceId:',
+              mutation.instanceId
+            );
+            // Find the piece by instance ID
+            for (let row = 0; row < newBoard.length; row++) {
+              const boardRow = newBoard[row];
+              if (boardRow) {
+                for (let col = 0; col < boardRow.length; col++) {
+                  const pieceString = boardRow[col];
+                  if (pieceString) {
+                    try {
+                      const { instanceId } = decodePiece(pieceString);
+                      console.log(
+                        '[Kill] Found piece at row:',
+                        row,
+                        'col:',
+                        col,
+                        'instanceId:',
+                        instanceId
+                      );
+                      if (instanceId === mutation.instanceId) {
+                        targetSquare = this.coordsToSquarePublic(row, col);
+                        current = pieceString;
+                        console.log(
+                          '[Kill] MATCH! Found target piece at:',
+                          targetSquare
+                        );
+                        break;
+                      }
+                    } catch (e) {
+                      console.log(
+                        '[Kill] Error decoding piece at row:',
+                        row,
+                        'col:',
+                        col,
+                        'error:',
+                        e
+                      );
+                      // Skip invalid piece strings
+                      continue;
+                    }
+                  }
+                }
+                if (targetSquare) break;
+              }
+            }
+          } else if (mutation.square) {
+            console.log(
+              '[Kill] Using square-based targeting for:',
+              mutation.square
+            );
+            // Fallback to square-based targeting
+            const { row, col } = squareToCoords(mutation.square);
+            current = newBoard[row]?.[col] || null;
+            targetSquare = mutation.square;
+          }
+
+          if (!current || !targetSquare) {
+            console.warn(
+              `[Kill] Could not find piece to destroy. InstanceId: ${mutation.instanceId}, Square: ${mutation.square}`
+            );
+            continue;
+          }
+
+          console.log(
+            '[Kill] Found piece to destroy:',
+            current,
+            'at square:',
+            targetSquare
+          );
+
+          // Decode the piece to get information for logging
+          const {
+            color,
+            pieceTypeId: oldType,
+            instanceId,
+          } = decodePiece(current);
+
+          console.log('[Kill] Piece details:', { color, oldType, instanceId });
+
+          // Set the square to null (remove the piece)
+          const { row, col } = squareToCoords(targetSquare);
+          if (newBoard[row]) {
+            console.log(
+              '[Kill] Removing piece from board at row:',
+              row,
+              'col:',
+              col
+            );
+            newBoard[row][col] = null;
+          }
+
+          // Track this destruction for potential events
+          transformations.push({
+            square: targetSquare,
+            oldType,
+            newType: 'destroyed',
+            color,
+            instanceId: mutation.preserveInstance ? instanceId : undefined,
+          });
+
+          console.log(
+            `[Kill] Successfully destroyed ${oldType} (instanceId: ${instanceId}) at ${targetSquare}`
+          );
+        } catch (e) {
+          console.warn('[Kill] Destroy failed:', mutation, e);
         }
       }
     }

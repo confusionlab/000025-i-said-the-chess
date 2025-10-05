@@ -539,17 +539,31 @@ export function setupChessGameEngine(): ChessGameEngine {
   });
 
   gameEngine.addEventListener('OnCaptured', async context => {
+    console.log('[Kill] OnCaptured event triggered');
+    console.log('[Kill] Context targetPiece:', context.targetPiece);
+    console.log('[Kill] Context sourcePiece:', context.sourcePiece);
+
     // Execute effects only for the captured piece
     if (
       context.targetPiece &&
       context.targetPiece.effects &&
       Array.isArray(context.targetPiece.effects)
     ) {
+      console.log(
+        '[Kill] Captured piece has effects:',
+        context.targetPiece.effects.length
+      );
+      context.targetPiece.effects.forEach((effect, index) => {
+        console.log(`[Kill] Effect ${index}:`, effect.name, effect.commands);
+      });
+
       await gameEngine.executePieceEffects(
         context.targetPiece,
         'OnCaptured',
         context
       );
+    } else {
+      console.log('[Kill] No effects found for captured piece');
     }
   });
 

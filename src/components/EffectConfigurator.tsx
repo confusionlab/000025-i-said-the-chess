@@ -114,6 +114,11 @@ const thenOptions = [
     displayLabel: 'Transform the capturer into',
   },
   {
+    value: 'KillTheCapturer',
+    label: 'Kill the capturer',
+    displayLabel: 'Kill the capturer',
+  },
+  {
     value: 'AddCarriedObject',
     label: 'Add carried object',
     displayLabel: 'Add carried object',
@@ -337,6 +342,8 @@ export function EffectConfigurator({
             givenFilter={{ objects: false, kings: false }}
           />
         );
+      case 'KillTheCapturer':
+        return null; // No additional selection needed - kills the capturing piece
       case 'AddCarriedObject':
       case 'RemoveCarriedObject':
         return (

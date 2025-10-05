@@ -892,6 +892,12 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               },
             });
             break;
+          case 'KillTheCapturer':
+            commands.push({
+              command: 'KillTheCapturer',
+              params: {},
+            });
+            break;
           case 'AddCarriedObject':
             commands.push({
               command: 'AddCarriedObject',

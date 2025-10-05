@@ -308,9 +308,9 @@ export function evaluateCondition(
         return !!context.targetPiece; // True if there is a target piece
       }
 
-      // Handle 'all_player_pieces' - matches any non-object piece
+      // Handle 'all_player_pieces' - matches any non-object piece (source piece for capture events)
       if (customObj.type === 'all_player_pieces') {
-        return !!context.targetPiece && !context.targetPiece.is_object_piece;
+        return !!context.sourcePiece && !context.sourcePiece.is_object_piece;
       }
 
       // Handle 'all_object_pieces' - matches any object piece

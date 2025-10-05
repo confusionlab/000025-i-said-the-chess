@@ -80,12 +80,10 @@ export class EffectExecutor {
     );
 
     if (matchingEffects.length === 0) {
-      // Only log if it's OnTransformed to reduce noise
-      if (event === 'OnTransformed') {
-        console.log(
-          `[OnTransform] No matching effects for ${event} on ${piece.name} (has ${piece.effects.length} total effects with events: ${piece.effects.map(e => e.trigger.event).join(', ')})`
-        );
-      }
+      // Log when no matching effects found
+      console.log(
+        `[Kill] No matching effects for ${event} on ${piece.name} (has ${piece.effects.length} total effects with events: ${piece.effects.map(e => e.trigger.event).join(', ')})`
+      );
       return [];
     }
 
@@ -184,7 +182,7 @@ export class EffectExecutor {
       }
 
       console.log(
-        `[DEDUP] Executing effect: ${effect.name || effect.id || 'unnamed'}`
+        `[Kill] Executing effect: ${effect.name || effect.id || 'unnamed'}`
       );
 
       // Execute each command in the effect
@@ -195,7 +193,7 @@ export class EffectExecutor {
         }
 
         console.log(
-          `[DEDUP] Executing command: ${command.command} with params:`,
+          `[Kill] Executing command: ${command.command} with params:`,
           command.params
         );
 
@@ -207,7 +205,7 @@ export class EffectExecutor {
           );
           result.commandsExecuted++;
           console.log(
-            `[DEDUP] Command ${command.command} executed successfully`
+            `[Kill] Command ${command.command} executed successfully`
           );
         } catch (error) {
           const errorMessage = `Command '${command.command}' failed: ${(error as Error).message}`;
@@ -309,7 +307,17 @@ export class EffectExecutor {
 
       // Check conditions
       if (effect.trigger.condition) {
-        if (!this.evaluateCondition(effect.trigger.condition, context)) {
+        const conditionResult = this.evaluateCondition(
+          effect.trigger.condition,
+          context
+        );
+        console.log(
+          `[Kill] Effect condition evaluation for ${effect.name}:`,
+          effect.trigger.condition,
+          '->',
+          conditionResult
+        );
+        if (!conditionResult) {
           return false;
         }
       }
