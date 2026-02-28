@@ -2,6 +2,26 @@ import { v } from 'convex/values';
 
 import { mutation, query } from './_generated/server';
 
+function parseGoToSquareDestination(params: any): string | null {
+  if (!params) return null;
+
+  const rawDestination =
+    (typeof params.destination === 'string' && params.destination) ||
+    (typeof params.square === 'string' && params.square) ||
+    (params.file !== undefined || params.rank !== undefined
+      ? `${params.file || ''}${params.rank || ''}`
+      : '');
+
+  const destinationMatch = rawDestination
+    .toString()
+    .trim()
+    .toLowerCase()
+    .match(/^([a-l])(1[0-2]|[1-9])$/);
+
+  if (!destinationMatch) return null;
+  return `${destinationMatch[1]}${destinationMatch[2]}`;
+}
+
 // Board validation function
 async function validateBoardState(ctx: any, boardData: any) {
   const errors: string[] = [];
@@ -60,6 +80,51 @@ async function validateBoardState(ctx: any, boardData: any) {
   const uniqueSquares = new Set(squares);
   if (squares.length !== uniqueSquares.size) {
     errors.push('Multiple pieces cannot be placed on the same square');
+  }
+
+  // Validate GoToSquare effects for piece types that are on this board
+  const usedPieceTypeIds = new Set(
+    boardData.layout.map((piece: any) => piece.piece_type_id.toString())
+  );
+  const maxFile = String.fromCharCode(
+    'a'.charCodeAt(0) + Math.max(0, boardData.size.cols - 1)
+  );
+
+  for (const pieceType of pieceTypes) {
+    if (!usedPieceTypeIds.has(pieceType._id.toString())) {
+      continue;
+    }
+
+    const effects = Array.isArray((pieceType as any).effects)
+      ? (pieceType as any).effects
+      : [];
+
+    for (const effect of effects) {
+      const commands = Array.isArray(effect?.commands) ? effect.commands : [];
+      for (const command of commands) {
+        if (command?.command !== 'GoToSquare') {
+          continue;
+        }
+
+        const destination = parseGoToSquareDestination(command?.params);
+        if (!destination) {
+          errors.push(
+            `${pieceType.name} has an invalid GoToSquare destination`
+          );
+          continue;
+        }
+
+        const file = destination[0] || 'a';
+        const rank = parseInt(destination.slice(1), 10);
+        const fileIndex = file.charCodeAt(0) - 'a'.charCodeAt(0) + 1;
+
+        if (fileIndex > boardData.size.cols || rank > boardData.size.rows) {
+          errors.push(
+            `${pieceType.name} has GoToSquare to ${destination}, outside ${maxFile}${boardData.size.rows}`
+          );
+        }
+      }
+    }
   }
 
   return {

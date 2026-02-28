@@ -44,6 +44,39 @@ interface PieceType {
   name: string;
   is_object_piece: boolean;
   is_king: boolean;
+  effects?: Array<{
+    id: string;
+    name: string;
+    trigger: {
+      event: string;
+      condition?: any;
+    };
+    commands: Array<{
+      command: string;
+      params?: any;
+    }>;
+    priority?: number;
+  }>;
+}
+
+function parseGoToSquareDestination(params: any): string | null {
+  if (!params) return null;
+
+  const rawDestination =
+    (typeof params.destination === 'string' && params.destination) ||
+    (typeof params.square === 'string' && params.square) ||
+    (params.file !== undefined || params.rank !== undefined
+      ? `${params.file || ''}${params.rank || ''}`
+      : '');
+
+  const destinationMatch = rawDestination
+    .toString()
+    .trim()
+    .toLowerCase()
+    .match(/^([a-l])(1[0-2]|[1-9])$/);
+
+  if (!destinationMatch) return null;
+  return `${destinationMatch[1]}${destinationMatch[2]}`;
 }
 
 interface BoardBuilderProps {
@@ -64,7 +97,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
   className = '',
 }) => {
   // Use cached pieces if no pieces provided
-  const { pieces: cachedPieces, isLoading: piecesLoading } = useCachedPieces();
+  const { pieces: cachedPieces } = useCachedPieces();
   const availablePieces =
     propAvailablePieces.length > 0 ? propAvailablePieces : cachedPieces;
   // State for editing
@@ -147,6 +180,49 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({
           errors.push(`Board must have exactly one ${color} king`);
         } else if (colorKings.length > 1) {
           errors.push(`Board must have only one ${color} king`);
+        }
+      }
+
+      const usedPieceTypeIds = new Set(
+        layout.map(piece => piece.piece_type_id.toString())
+      );
+      const maxFile =
+        boardSize.cols > 0
+          ? String.fromCharCode('a'.charCodeAt(0) + boardSize.cols - 1)
+          : 'a';
+
+      for (const pieceType of availablePieces) {
+        if (!usedPieceTypeIds.has(pieceType._id.toString())) {
+          continue;
+        }
+
+        const effects = pieceType.effects || [];
+        for (const effect of effects) {
+          const commands = effect.commands || [];
+          for (const command of commands) {
+            if (command.command !== 'GoToSquare') {
+              continue;
+            }
+
+            const destination = parseGoToSquareDestination(command.params);
+            if (!destination) {
+              errors.push(
+                `${pieceType.name} has an invalid GoToSquare destination`
+              );
+              continue;
+            }
+
+            const destinationFile = destination[0] || 'a';
+            const destinationRank = parseInt(destination.slice(1), 10);
+            const fileIndex =
+              destinationFile.charCodeAt(0) - 'a'.charCodeAt(0) + 1;
+
+            if (fileIndex > boardSize.cols || destinationRank > boardSize.rows) {
+              errors.push(
+                `${pieceType.name} has GoToSquare to ${destination}, outside ${maxFile}${boardSize.rows}`
+              );
+            }
+          }
         }
       }
     }

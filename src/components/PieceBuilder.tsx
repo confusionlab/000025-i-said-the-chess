@@ -327,6 +327,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                   numberValue,
                   thenValue: 'TransformPiece',
                   selectedThenPiece: [],
+                  targetSquareFile: 'a',
+                  targetSquareRank: '1',
                 };
               }
             }
@@ -387,6 +389,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
         // Extract then value and piece
         let thenValue = 'TransformPiece';
         let selectedThenPiece: Id<'piece_types'>[] = [];
+        let targetSquareFile = 'a';
+        let targetSquareRank = '1';
 
         if (commands.length > 0) {
           const command = commands[0];
@@ -397,6 +401,28 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
               selectedThenPiece = [command.params.newType];
             } else if (command.params.object) {
               selectedThenPiece = [command.params.object];
+            }
+
+            if (command.command === 'GoToSquare') {
+              const rawDestination =
+                (typeof command.params.destination === 'string' &&
+                  command.params.destination) ||
+                (typeof command.params.square === 'string' &&
+                  command.params.square) ||
+                (command.params.file !== undefined ||
+                command.params.rank !== undefined
+                  ? `${command.params.file || ''}${command.params.rank || ''}`
+                  : '');
+              const destinationMatch = rawDestination
+                .toString()
+                .trim()
+                .toLowerCase()
+                .match(/^([a-l])(1[0-2]|[1-9])$/);
+
+              if (destinationMatch) {
+                targetSquareFile = destinationMatch[1] || 'a';
+                targetSquareRank = destinationMatch[2] || '1';
+              }
             }
           }
         }
@@ -412,6 +438,8 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
           numberValue,
           thenValue,
           selectedThenPiece,
+          targetSquareFile,
+          targetSquareRank,
         };
       });
     },
@@ -782,6 +810,23 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
       if (effectRules.length === 0) return [];
 
       return effectRules.map((rule, index) => {
+        const normalizedFile =
+          (rule.targetSquareFile || 'a')
+            .toString()
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z]/g, '')[0] || 'a';
+        const fileCharCode = Math.max(
+          'a'.charCodeAt(0),
+          Math.min('l'.charCodeAt(0), normalizedFile.charCodeAt(0))
+        );
+        const destinationFile = String.fromCharCode(fileCharCode);
+        const parsedRank = parseInt(rule.targetSquareRank || '1', 10);
+        const destinationRank = Math.max(
+          1,
+          Math.min(12, Number.isNaN(parsedRank) ? 1 : parsedRank)
+        );
+
         // Build trigger
         let trigger: any = {
           event: rule.whenValue,
@@ -889,6 +934,15 @@ const PieceBuilder: React.FC<PieceBuilderProps> = ({
                 piece: 'source_piece',
                 newType: rule.selectedThenPiece[0] || '',
                 preserveInstance: true,
+              },
+            });
+            break;
+          case 'GoToSquare':
+            commands.push({
+              command: 'GoToSquare',
+              params: {
+                piece: 'source_piece',
+                destination: `${destinationFile}${destinationRank}`,
               },
             });
             break;

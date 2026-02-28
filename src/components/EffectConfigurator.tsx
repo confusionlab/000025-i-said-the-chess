@@ -39,6 +39,10 @@ interface EffectConfiguratorProps {
   onThenChange?: (value: string) => void;
   selectedThenPiece?: Id<'piece_types'>[];
   onThenPieceChange?: (pieces: Id<'piece_types'>[]) => void;
+  targetSquareFile?: string;
+  onTargetSquareFileChange?: (value: string) => void;
+  targetSquareRank?: string;
+  onTargetSquareRankChange?: (value: string) => void;
   // Delete functionality
   onDelete?: () => void;
   showDeleteButton?: boolean;
@@ -109,6 +113,11 @@ const conditionOptions = [
 
 const thenOptions = [
   {
+    value: 'GoToSquare',
+    label: 'Go to',
+    displayLabel: 'Go to',
+  },
+  {
     value: 'TransformPiece',
     label: 'Transform the capturer into',
     displayLabel: 'Transform the capturer into',
@@ -164,6 +173,10 @@ export function EffectConfigurator({
   onThenChange,
   selectedThenPiece: externalSelectedThenPiece,
   onThenPieceChange,
+  targetSquareFile: externalTargetSquareFile,
+  onTargetSquareFileChange,
+  targetSquareRank: externalTargetSquareRank,
+  onTargetSquareRankChange,
   onDelete,
   showDeleteButton = false,
   isKing = false,
@@ -188,6 +201,10 @@ export function EffectConfigurator({
   const [internalSelectedThenPiece, setInternalSelectedThenPiece] = useState<
     Id<'piece_types'>[]
   >([]);
+  const [internalTargetSquareFile, setInternalTargetSquareFile] =
+    useState<string>('a');
+  const [internalTargetSquareRank, setInternalTargetSquareRank] =
+    useState<string>('1');
 
   // Use external props if provided, otherwise use internal state
   const whenValue = externalWhenValue ?? internalWhenValue;
@@ -212,6 +229,12 @@ export function EffectConfigurator({
     externalSelectedThenPiece ?? internalSelectedThenPiece;
   const setSelectedThenPiece =
     onThenPieceChange ?? setInternalSelectedThenPiece;
+  const targetSquareFile = externalTargetSquareFile ?? internalTargetSquareFile;
+  const setTargetSquareFile =
+    onTargetSquareFileChange ?? setInternalTargetSquareFile;
+  const targetSquareRank = externalTargetSquareRank ?? internalTargetSquareRank;
+  const setTargetSquareRank =
+    onTargetSquareRankChange ?? setInternalTargetSquareRank;
 
   // Force reset selection when action type changes
   const prevThenValueRef = useRef(thenValue);
@@ -221,6 +244,23 @@ export function EffectConfigurator({
       prevThenValueRef.current = thenValue;
     }
   }, [thenValue, setSelectedThenPiece]);
+
+  useEffect(() => {
+    if (thenValue === 'GoToSquare') {
+      if (!targetSquareFile) {
+        setTargetSquareFile('a');
+      }
+      if (!targetSquareRank) {
+        setTargetSquareRank('1');
+      }
+    }
+  }, [
+    thenValue,
+    targetSquareFile,
+    targetSquareRank,
+    setTargetSquareFile,
+    setTargetSquareRank,
+  ]);
 
   // Function to render appropriate children based on when selection
   const renderWhenChildren = () => {
@@ -341,6 +381,105 @@ export function EffectConfigurator({
             description="Choose which piece type to transform into."
             givenFilter={{ objects: false, kings: false }}
           />
+        );
+      case 'GoToSquare':
+        const currentFileCode = (() => {
+          const normalized = (
+            targetSquareFile?.toString().trim().toLowerCase() || 'a'
+          ).replace(/[^a-z]/g, '');
+          if (!normalized) return 'a'.charCodeAt(0);
+          return Math.max(
+            'a'.charCodeAt(0),
+            Math.min('l'.charCodeAt(0), normalized.charCodeAt(0))
+          );
+        })();
+
+        const shiftFile = (delta: number) => {
+          const nextCode = Math.max(
+            'a'.charCodeAt(0),
+            Math.min('l'.charCodeAt(0), currentFileCode + delta)
+          );
+          setTargetSquareFile(String.fromCharCode(nextCode));
+        };
+
+        return (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 rounded-full"
+                onClick={() => shiftFile(-1)}
+                disabled={disabled || currentFileCode <= 'a'.charCodeAt(0)}
+              >
+                -
+              </Button>
+              <Input
+                type="text"
+                variant="prop"
+                value={targetSquareFile}
+                disabled={disabled}
+                onChange={e => {
+                  const raw = e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z]/g, '');
+                  if (!raw) {
+                    setTargetSquareFile('');
+                    return;
+                  }
+                  const code = Math.max(
+                    'a'.charCodeAt(0),
+                    Math.min('l'.charCodeAt(0), raw.charCodeAt(0))
+                  );
+                  setTargetSquareFile(String.fromCharCode(code));
+                }}
+                onBlur={() => {
+                  if (!targetSquareFile) {
+                    setTargetSquareFile('a');
+                  }
+                }}
+                placeholder="a-l"
+                className="w-14 text-center uppercase"
+                maxLength={1}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 rounded-full"
+                onClick={() => shiftFile(1)}
+                disabled={disabled || currentFileCode >= 'l'.charCodeAt(0)}
+              >
+                +
+              </Button>
+            </div>
+            <Input
+              type="number"
+              variant="prop"
+              value={targetSquareRank}
+              disabled={disabled}
+              onChange={e => {
+                const raw = e.target.value.replace(/[^0-9]/g, '');
+                if (!raw) {
+                  setTargetSquareRank('');
+                  return;
+                }
+                const parsed = parseInt(raw, 10);
+                const clamped = Math.max(1, Math.min(12, parsed));
+                setTargetSquareRank(clamped.toString());
+              }}
+              onBlur={() => {
+                if (!targetSquareRank) {
+                  setTargetSquareRank('1');
+                }
+              }}
+              placeholder="1-12"
+              className="w-14 text-center"
+              min={1}
+              max={12}
+            />
+          </div>
         );
       case 'KillTheCapturer':
         return null; // No additional selection needed - kills the capturing piece

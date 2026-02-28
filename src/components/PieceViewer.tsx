@@ -215,6 +215,8 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
                 numberValue,
                 thenValue: 'TransformPiece',
                 selectedThenPiece: [],
+                targetSquareFile: 'a',
+                targetSquareRank: '1',
               };
             }
           }
@@ -275,6 +277,8 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
       // Extract then value and piece
       let thenValue = 'TransformPiece';
       let selectedThenPiece: Id<'piece_types'>[] = [];
+      let targetSquareFile = 'a';
+      let targetSquareRank = '1';
 
       if (commands.length > 0) {
         const command = commands[0];
@@ -286,6 +290,28 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
               selectedThenPiece = [command.params.newType];
             } else if (command.params.object) {
               selectedThenPiece = [command.params.object];
+            }
+
+            if (command.command === 'GoToSquare') {
+              const rawDestination =
+                (typeof command.params.destination === 'string' &&
+                  command.params.destination) ||
+                (typeof command.params.square === 'string' &&
+                  command.params.square) ||
+                (command.params.file !== undefined ||
+                command.params.rank !== undefined
+                  ? `${command.params.file || ''}${command.params.rank || ''}`
+                  : '');
+              const destinationMatch = rawDestination
+                .toString()
+                .trim()
+                .toLowerCase()
+                .match(/^([a-l])(1[0-2]|[1-9])$/);
+
+              if (destinationMatch) {
+                targetSquareFile = destinationMatch[1] || 'a';
+                targetSquareRank = destinationMatch[2] || '1';
+              }
             }
           }
         }
@@ -301,6 +327,8 @@ const PieceViewer: React.FC<PieceViewerProps> = ({
         numberValue,
         thenValue,
         selectedThenPiece,
+        targetSquareFile,
+        targetSquareRank,
       };
     });
   }, [piece.effects]);

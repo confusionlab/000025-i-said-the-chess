@@ -20,6 +20,8 @@ export interface EffectRule {
   numberValue: string;
   thenValue: string;
   selectedThenPiece: Id<'piece_types'>[];
+  targetSquareFile: string;
+  targetSquareRank: string;
 }
 
 interface MultipleEffectsConfiguratorProps {
@@ -41,6 +43,8 @@ const createDefaultEffectRule = (id: string): EffectRule => ({
   numberValue: '1',
   thenValue: 'TransformPiece',
   selectedThenPiece: [],
+  targetSquareFile: 'a',
+  targetSquareRank: '1',
 });
 
 export function MultipleEffectsConfigurator({
@@ -122,6 +126,14 @@ export function MultipleEffectsConfigurator({
               selectedThenPiece={rule.selectedThenPiece}
               onThenPieceChange={pieces =>
                 updateEffectRule(rule.id, { selectedThenPiece: pieces })
+              }
+              targetSquareFile={rule.targetSquareFile}
+              onTargetSquareFileChange={value =>
+                updateEffectRule(rule.id, { targetSquareFile: value })
+              }
+              targetSquareRank={rule.targetSquareRank}
+              onTargetSquareRankChange={value =>
+                updateEffectRule(rule.id, { targetSquareRank: value })
               }
               showDeleteButton={!disabled}
               onDelete={() => deleteEffectRule(rule.id)}
