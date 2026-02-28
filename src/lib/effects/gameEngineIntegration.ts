@@ -238,6 +238,14 @@ export async function handleMakeMoveWithEffects(
       ...stateAfterMutations,
       moveCount: state.moveCount + 1,
       gameStatus: newGameStatus,
+      winner:
+        newGameStatus === 'checkmate'
+          ? stateAfterMutations.position.currentTurn === 'white'
+            ? 'black'
+            : 'white'
+          : newGameStatus === 'draw' || newGameStatus === 'stalemate'
+            ? 'draw'
+            : undefined,
       legalMoves: newLegalMoves,
       history: [
         ...state.history,

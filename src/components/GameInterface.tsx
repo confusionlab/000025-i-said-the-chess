@@ -274,6 +274,9 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
     if (haveAllPieces) {
       console.log('Initializing game with board and pieces');
       try {
+        // Ensure endgame dialogs don't persist across game re-initialization
+        setShowCheckmateDialog(false);
+        setShowStalemateDialog(false);
         initializeGame(board as any, pieces as any);
         setIsLoading(false);
         console.log('Game initialized successfully');
@@ -396,8 +399,13 @@ const GameInterface: React.FC<GameInterfaceProps> = ({ boardId, onExit }) => {
   useEffect(() => {
     if (gameCoreState?.gameStatus === 'checkmate') {
       setShowCheckmateDialog(true);
+      setShowStalemateDialog(false);
     } else if (gameCoreState?.gameStatus === 'stalemate') {
       setShowStalemateDialog(true);
+      setShowCheckmateDialog(false);
+    } else {
+      setShowCheckmateDialog(false);
+      setShowStalemateDialog(false);
     }
   }, [gameCoreState?.gameStatus]);
 
