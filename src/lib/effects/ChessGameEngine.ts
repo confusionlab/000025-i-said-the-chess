@@ -46,6 +46,13 @@ type PendingMutation =
       instanceId?: string;
       newType: null;
       preserveInstance: boolean;
+    }
+  | {
+      kind: 'spawn';
+      square: string;
+      pieceType: string;
+      color: 'white' | 'black' | 'neutral';
+      overwrite: boolean;
     };
 
 export class ChessGameEngine extends GameEngine {
@@ -444,13 +451,44 @@ export class ChessGameEngine extends GameEngine {
     this.registerCommand(
       'SpawnPiece',
       async (params: any, context: GameContext) => {
-        const pieceType = params.pieceType || 'pawn';
-        const color = params.color || 'white';
+        const pieceType =
+          params.pieceType ||
+          params.pieceTypeId ||
+          params.type ||
+          params.newType;
+        const rawColor =
+          params.color === 'source_piece' || params.color === 'source'
+            ? context.sourcePiece?.color
+            : params.color === 'target_piece' || params.color === 'target'
+              ? context.targetPiece?.color
+              : params.color;
+        const color =
+          rawColor === 'white' || rawColor === 'black' || rawColor === 'neutral'
+            ? rawColor
+            : context.sourcePiece?.color || 'white';
         const location =
-          params.location || context.targetSquare || context.sourceSquare;
+          params.location ||
+          params.square ||
+          params.destination ||
+          params.targetSquare ||
+          context.targetSquare ||
+          context.sourceSquare;
+
+        if (!pieceType || !location) {
+          console.warn(
+            `[SpawnPiece] Invalid parameters: pieceType=${pieceType}, location=${location}`
+          );
+          return;
+        }
 
         console.log(`[Chess] Spawning ${color} ${pieceType} at ${location}`);
-        // TODO: Implement actual piece spawning logic
+        this.pendingMutations.push({
+          kind: 'spawn',
+          square: location,
+          pieceType,
+          color,
+          overwrite: !!params.overwrite,
+        });
       }
     );
 
@@ -555,50 +593,53 @@ export class ChessGameEngine extends GameEngine {
     );
 
     // GoToSquare command
-    this.registerCommand('GoToSquare', async (params: any, context: GameContext) => {
-      const piece = this.getPieceFromContext(
-        params.piece || 'source_piece',
-        context
-      );
-
-      const rawDestination =
-        (typeof params.destination === 'string' && params.destination) ||
-        (typeof params.square === 'string' && params.square) ||
-        (params.file !== undefined || params.rank !== undefined
-          ? `${params.file || ''}${params.rank || ''}`
-          : '');
-
-      const destinationMatch = rawDestination
-        .toString()
-        .trim()
-        .toLowerCase()
-        .match(/^([a-l])(1[0-2]|[1-9])$/);
-
-      if (!piece || !destinationMatch) {
-        console.warn(
-          `[GoToSquare] Invalid parameters: piece=${piece?.name}, destination=${rawDestination}`
+    this.registerCommand(
+      'GoToSquare',
+      async (params: any, context: GameContext) => {
+        const piece = this.getPieceFromContext(
+          params.piece || 'source_piece',
+          context
         );
-        return;
+
+        const rawDestination =
+          (typeof params.destination === 'string' && params.destination) ||
+          (typeof params.square === 'string' && params.square) ||
+          (params.file !== undefined || params.rank !== undefined
+            ? `${params.file || ''}${params.rank || ''}`
+            : '');
+
+        const destinationMatch = rawDestination
+          .toString()
+          .trim()
+          .toLowerCase()
+          .match(/^([a-l])(1[0-2]|[1-9])$/);
+
+        if (!piece || !destinationMatch) {
+          console.warn(
+            `[GoToSquare] Invalid parameters: piece=${piece?.name}, destination=${rawDestination}`
+          );
+          return;
+        }
+
+        const destinationSquare = `${destinationMatch[1]}${destinationMatch[2]}`;
+        const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
+        const sourceSquare =
+          piece.metadata?.['square'] || context.sourceSquare || undefined;
+
+        this.pendingMutations.push({
+          kind: 'relocate',
+          instanceId: pieceInstanceId,
+          square: sourceSquare,
+          destinationSquare,
+          newType: null,
+          preserveInstance: true,
+        });
+
+        console.log(
+          `[GoToSquare] Queued relocation for ${piece.name} (${pieceInstanceId}) to ${destinationSquare}`
+        );
       }
-
-      const destinationSquare = `${destinationMatch[1]}${destinationMatch[2]}`;
-      const pieceInstanceId = piece.metadata?.['instanceId'] || piece.id;
-      const sourceSquare =
-        piece.metadata?.['square'] || context.sourceSquare || undefined;
-
-      this.pendingMutations.push({
-        kind: 'relocate',
-        instanceId: pieceInstanceId,
-        square: sourceSquare,
-        destinationSquare,
-        newType: null,
-        preserveInstance: true,
-      });
-
-      console.log(
-        `[GoToSquare] Queued relocation for ${piece.name} (${pieceInstanceId}) to ${destinationSquare}`
-      );
-    });
+    );
 
     // ExplodeRadius command
     this.registerCommand(
@@ -1755,8 +1796,12 @@ export class ChessGameEngine extends GameEngine {
             continue;
           }
 
-          const { row: sourceRow, col: sourceCol } = squareToCoords(sourceSquare);
-          if (newBoard[sourceRow]?.[sourceCol] === movingPiece && newBoard[sourceRow]) {
+          const { row: sourceRow, col: sourceCol } =
+            squareToCoords(sourceSquare);
+          if (
+            newBoard[sourceRow]?.[sourceCol] === movingPiece &&
+            newBoard[sourceRow]
+          ) {
             newBoard[sourceRow][sourceCol] = null;
           }
 
@@ -1777,6 +1822,43 @@ export class ChessGameEngine extends GameEngine {
           );
         } catch (e) {
           console.warn('[GoToSquare] Relocation failed:', mutation, e);
+        }
+      } else if (mutation.kind === 'spawn') {
+        try {
+          const { row, col } = squareToCoords(mutation.square);
+          const destinationWithinBounds =
+            row >= 0 &&
+            row < newBoard.length &&
+            col >= 0 &&
+            col < (newBoard[row]?.length || 0);
+
+          if (!destinationWithinBounds) {
+            console.warn(
+              `[SpawnPiece] Destination ${mutation.square} is out of bounds. Skipping mutation.`
+            );
+            continue;
+          }
+
+          const existingPiece = newBoard[row]?.[col] || null;
+          if (existingPiece && !mutation.overwrite) {
+            console.warn(
+              `[SpawnPiece] Destination ${mutation.square} is occupied. Set overwrite=true to replace it.`
+            );
+            continue;
+          }
+
+          if (newBoard[row]) {
+            newBoard[row][col] = encodePieceWithInstanceId(
+              mutation.color,
+              mutation.pieceType
+            );
+          }
+
+          console.log(
+            `[SpawnPiece] Spawned ${mutation.color} ${mutation.pieceType} at ${mutation.square}`
+          );
+        } catch (e) {
+          console.warn('[SpawnPiece] Spawn failed:', mutation, e);
         }
       }
     }

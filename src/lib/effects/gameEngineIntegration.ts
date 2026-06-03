@@ -92,10 +92,19 @@ export async function handleMakeMoveWithEffects(
     );
     await gameEngine.triggerEvent('OnMoveValidated', validatedContext);
 
-    // 4. Apply move to position (existing logic)
+    // 4. Trigger the user-facing "I move" event for the moving piece
+    const moveContext = mapMoveToContext(
+      move,
+      state,
+      'OnMove',
+      pieceDefinitions
+    );
+    await gameEngine.triggerEvent('OnMove', moveContext);
+
+    // 5. Apply move to position (existing logic)
     const newPosition = applyMoveToPosition(state.position, move);
 
-    // 5. Handle captured piece (existing logic)
+    // 6. Handle captured piece (existing logic)
     let capturedPiece: CapturedPiece | undefined;
     const toCoords = squareToCoords(move.to);
     const destinationPiece = state.position.board[toCoords.row]?.[toCoords.col];
@@ -122,7 +131,7 @@ export async function handleMakeMoveWithEffects(
       };
     }
 
-    // 6. Trigger OnCapture event if piece was captured
+    // 7. Trigger OnCapture event if piece was captured
     if (capturedPiece) {
       // Determine the capturing piece from the source square in the pre-move state
       const capturingSourcePiece = getPieceFromSquare(
@@ -139,7 +148,7 @@ export async function handleMakeMoveWithEffects(
       );
       await gameEngine.triggerEvent('OnCapture', captureContext);
 
-      // 6b. Trigger OnCaptured event for the captured piece
+      // 7b. Trigger OnCaptured event for the captured piece
       const capturedContext = mapCaptureToContext(
         capturedPiece,
         capturingSourcePiece,
@@ -150,7 +159,7 @@ export async function handleMakeMoveWithEffects(
       await gameEngine.triggerEvent('OnCaptured', capturedContext);
     }
 
-    // 7. Update captured pieces (existing logic)
+    // 8. Update captured pieces (existing logic)
     const newCapturedPieces = { ...state.capturedPieces };
     if (capturedPiece) {
       const { color: capturedColor } = decodePiece(capturedPiece.piece);
@@ -163,7 +172,7 @@ export async function handleMakeMoveWithEffects(
       }
     }
 
-    // 8. Apply any queued mutations from commands (e.g., TransformPiece)
+    // 9. Apply any queued mutations from commands (e.g., TransformPiece)
     const mutationResult = gameEngine.applyQueuedMutations({
       ...state,
       position: newPosition,
@@ -171,7 +180,7 @@ export async function handleMakeMoveWithEffects(
     });
     const stateAfterMutations = mutationResult.state;
 
-    // 8b. Trigger OnTransformed events for each transformed piece
+    // 9b. Trigger OnTransformed events for each transformed piece
     if (mutationResult.transformations.length > 0) {
       console.log(
         `[OnTransform] Processing ${mutationResult.transformations.length} transformation(s)`
@@ -211,7 +220,7 @@ export async function handleMakeMoveWithEffects(
       }
     }
 
-    // 9. Generate legal moves and determine game status
+    // 10. Generate legal moves and determine game status
     console.log('About to determine game status...');
     const newLegalMoves = generateAllLegalMoves(
       stateAfterMutations.position,
@@ -233,7 +242,7 @@ export async function handleMakeMoveWithEffects(
     );
     console.log('New game status determined:', newGameStatus);
 
-    // 10. Create new game state
+    // 11. Create new game state
     const newState: GameCoreState = {
       ...stateAfterMutations,
       moveCount: state.moveCount + 1,
@@ -262,7 +271,7 @@ export async function handleMakeMoveWithEffects(
       currentHistoryIndex: state.history.length,
     };
 
-    // 11. Trigger OnMoveApplied event
+    // 12. Trigger OnMoveApplied event
     const appliedContext = mapMoveToContext(
       move,
       newState,
@@ -271,11 +280,11 @@ export async function handleMakeMoveWithEffects(
     );
     await gameEngine.triggerEvent('OnMoveApplied', appliedContext);
 
-    // 12. Check for game end conditions and trigger appropriate events
+    // 13. Check for game end conditions and trigger appropriate events
     const gameEndContext = createEventContext('OnGameEndCheck', newState);
     await gameEngine.triggerEvent('OnGameEndCheck', gameEndContext);
 
-    // 13. Trigger OnMoveComplete event
+    // 14. Trigger OnMoveComplete event
     const completeContext = mapMoveToContext(
       move,
       newState,
@@ -436,6 +445,7 @@ export function setupChessGameEngine(): ChessGameEngine {
   const gameEngine = getGameEngine();
 
   // Clear existing listeners to prevent duplicates
+  gameEngine.removeAllListeners('OnMove');
   gameEngine.removeAllListeners('OnMoveStart');
   gameEngine.removeAllListeners('OnMoveComplete');
   gameEngine.removeAllListeners('OnCapture');
@@ -454,20 +464,23 @@ export function setupChessGameEngine(): ChessGameEngine {
   gameEngine.removeAllListeners('OnMoveError');
 
   // Register additional chess-specific commands
-  gameEngine.registerCommand('CheckGameEnd', async (params, context) => {
+  gameEngine.registerCommand('CheckGameEnd', async (_params, _context) => {
     // Check for checkmate, stalemate, etc.
     console.log('Checking game end conditions...');
   });
 
-  gameEngine.registerCommand('UpdateGameStatus', async (params, context) => {
+  gameEngine.registerCommand('UpdateGameStatus', async (params, _context) => {
     // Update game status based on conditions
     console.log(`Updating game status to: ${params.status}`);
   });
 
-  gameEngine.registerCommand('AddToCapturedPieces', async (params, context) => {
-    // Add piece to captured pieces list
-    console.log(`Adding ${params.piece} to captured pieces`);
-  });
+  gameEngine.registerCommand(
+    'AddToCapturedPieces',
+    async (params, _context) => {
+      // Add piece to captured pieces list
+      console.log(`Adding ${params.piece} to captured pieces`);
+    }
+  );
 
   // Register event listeners for common chess events
   gameEngine.addEventListener('OnMoveStart', async context => {
@@ -492,6 +505,27 @@ export function setupChessGameEngine(): ChessGameEngine {
           await gameEngine.executePieceEffects(piece, 'OnMoveStart', context);
         }
       }
+    }
+  });
+
+  gameEngine.addEventListener('OnMove', async context => {
+    console.log(
+      `[DEDUP] Move: ${context.sourceSquare} to ${context.targetSquare}`
+    );
+
+    if (
+      context.sourcePiece &&
+      context.sourcePiece.effects &&
+      Array.isArray(context.sourcePiece.effects)
+    ) {
+      console.log(
+        `[DEDUP] OnMove: Executing ${context.sourcePiece.effects.length} effects for moving piece ${context.sourcePiece.name}`
+      );
+      await gameEngine.executePieceEffects(
+        context.sourcePiece,
+        'OnMove',
+        context
+      );
     }
   });
 
